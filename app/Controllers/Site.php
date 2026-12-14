@@ -35,7 +35,7 @@ abstract class Site extends BaseController
                 $dates = session('cart_dates') ?? [];
                 unset($cart[$id], $dates[$id]);
                 session()->set(['cart' => $cart, 'cart_dates' => $dates]);
-                $url = '/bookings/'.$result;
+                $url = '/bookings/'.$result.'/receipt';
             }
         } catch (\DomainException $error) {
             $message = $error->getMessage();

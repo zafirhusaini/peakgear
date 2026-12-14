@@ -15,6 +15,8 @@ $routes->group('', ['filter'=>'role:hiker'], static function ($r) {
     $r->post('checkout', 'Shop::checkout');
     $r->get('bookings', 'Bookings::listing');
     $r->get('bookings/(:num)', 'Bookings::detail/$1');
+    $r->get('bookings/(:num)/receipt', 'Bookings::receipt/$1');
+    $r->get('bookings/(:num)/payment-demo', 'Bookings::paymentDemo/$1');
     $r->get('bookings/(:num)/pdf', 'Bookings::slip/$1');
     $r->post('bookings/(:num)/cancel', 'Bookings::cancel/$1');
 });

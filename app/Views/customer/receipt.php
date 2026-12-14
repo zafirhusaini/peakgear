@@ -1,0 +1,29 @@
+<main class="page-wrap">
+    <article class="panel mx-auto" style="max-width:48rem">
+        <span class="eyebrow">PeakGear Rent</span>
+        <h1>Booking receipt</h1>
+        <p>Reference <strong><?= esc($r['rental_code']) ?></strong> · <?= esc(ucfirst(str_replace('_', ' ', $r['status']))) ?></p>
+        <p><?= esc($r['customer_name']) ?></p>
+        <dl class="row">
+            <dt class="col-sm-4">Pickup date</dt><dd class="col-sm-8"><?= esc($r['pickup_date']) ?></dd>
+            <dt class="col-sm-4">Return date</dt><dd class="col-sm-8"><?= esc($r['return_due_date']) ?></dd>
+            <dt class="col-sm-4">Billing days</dt><dd class="col-sm-8"><?= (int) $r['rental_days'] ?></dd>
+        </dl>
+        <?php foreach ($rows as $line): ?>
+            <div class="d-flex justify-content-between flex-wrap gap-2 border-top py-3">
+                <div><strong><?= esc($line['equipment_name']) ?></strong><br>
+                    <?= (int) $line['quantity'] ?> × RM <?= esc($line['daily_rate']) ?> per day
+                </div>
+                <strong>RM <?= esc($line['subtotal']) ?></strong>
+            </div>
+        <?php endforeach ?>
+        <p class="h4 border-top pt-3">Booking total RM <?= esc($r['total_amount']) ?></p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <?php if ($r['status'] === 'confirmed'): ?>
+                <a class="btn btn-green" href="/bookings/<?= (int) $r['id'] ?>/payment-demo">Continue to demo payment</a>
+            <?php endif ?>
+            <a class="btn btn-outline-green" href="/bookings/<?= (int) $r['id'] ?>/pdf">Download rental slip</a>
+            <a class="btn btn-outline-green" href="/cart">Return to cart</a>
+        </div>
+    </article>
+</main>

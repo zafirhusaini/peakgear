@@ -40,6 +40,21 @@ class Bookings extends Site
     {
         return $this->page('Rental details', 'customer/detail', ['r' => $this->rental($id),'rows' => $this->lines($id)]);
     }
+    public function receipt($id)
+    {
+        $r = $this->rental($id);
+        return $this->page('Booking receipt', 'customer/receipt', ['r' => $r, 'rows' => $this->lines($id)]);
+    }
+
+    public function paymentDemo($id)
+    {
+        $r = $this->rental($id);
+        if ($r['status'] !== 'confirmed') {
+            return $this->done('/bookings/'.$id.'/receipt', 'Payment demo is available for confirmed bookings.');
+        }
+        return $this->page('Demo payment', 'customer/payment_demo', ['r' => $r]);
+    }
+
     public function slip($id)
     {
         $r = $this->rental($id);
