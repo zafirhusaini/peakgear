@@ -23,3 +23,4 @@ with ZipFile(sys.argv[1]) as local, ZipFile(sys.argv[2],'w',ZIP_DEFLATED) as hos
             if len(data)>limit: raise ValueError(f'{dest} exceeds the hosted file size limit')
         host.writestr(dest,data)
     host.writestr('htdocs/private/.htaccess','Require all denied\n')
+    host.writestr('offline/MANIFEST.txt', '\n'.join(sorted(host.namelist())) + '\n')

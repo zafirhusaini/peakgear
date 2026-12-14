@@ -31,7 +31,9 @@ class Shop extends Site
         if (!session('uid')) {
             session()->set('pending_item', (int)$id);
         }
-        return $this->page($item['name'], 'item', compact('item'));
+        $today = date('Y-m-d');
+        $available = max(0, (new \App\Libraries\RentalService())->available($item, $today, $today));
+        return $this->page($item['name'], 'item', compact('item', 'available'));
     }
     public function change($id)
     {
