@@ -136,6 +136,9 @@ class Shop extends Site
             }
             $lines[$id] = ['equipment_id' => (int) $id, 'quantity' => $cart[$id]];
         }
+        if (count($lines) !== count($cart)) {
+            return $this->done('/cart', 'Your cart changed. Review all items before booking.');
+        }
         $days = max(1, (new \DateTimeImmutable($start))->diff(new \DateTimeImmutable($end))->days);
         $rows = [];
         $total = 0;
@@ -143,7 +146,7 @@ class Shop extends Site
         foreach ($lines as $line) {
             $item = db_connect()->table('equipment_items')->where('id', $line['equipment_id'])->get()->getRowArray();
             if (!$item || !$item['is_active'] || $line['quantity'] > $service->available($item, $start, $end)) {
-                return $this->done('/cart', 'Some selected equipment is unavailable for these dates. Please revise your selection.');
+                return $this->done('/cart', 'Some equipment is unavailable for these dates. Adjust the dates or remove the item.');
             }
             $rate = (int) str_replace('.', '', $item['daily_rate']);
             if ($rate <= 0 || $line['quantity'] > intdiv(999999999999 - $total, $rate * $days)) {
@@ -173,6 +176,9 @@ class Shop extends Site
                 return $this->done('/cart', 'Your cart changed. Please review it again.');
             }
             $lines[$id] = ['equipment_id' => (int) $id, 'quantity' => $cart[$id]];
+        }
+        if (count($lines) !== count($cart)) {
+            return $this->done('/cart', 'Your cart changed. Review all items before booking.');
         }
         return $this->changeRental('book', [session('uid'), $start, $end, array_values($lines)], '/cart', 'Booking confirmed.');
     }

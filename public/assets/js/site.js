@@ -136,7 +136,7 @@ document.addEventListener('submit', event => {
 const booking = document.querySelector('#group-booking');
 if (booking) {
   const updateEstimate = () => {
-    const selected = [...booking.elements].filter(field => field.name === 'selected[]' && field.checked);
+    const selected = [...booking.elements].filter(field => field.name === 'selected[]');
     const {pickup, due} = booking.elements;
     due.min = pickup.value;
     const days = Math.max(1, (due.valueAsNumber - pickup.valueAsNumber) / 86400000);
@@ -145,7 +145,7 @@ if (booking) {
     const cents = selected.reduce((sum, field) => sum + Number(field.dataset.cents), 0);
     document.querySelector('#booking-estimate').textContent = valid
       ? 'Booking total: RM ' + (cents * days / 100).toFixed(2) + ' · ' + days + ' billing day(s)'
-      : 'Select equipment and valid dates to see the total.';
+      : 'Choose valid dates to see the total.';
   };
   document.addEventListener('input', event => {
     if (event.target.form === booking) updateEstimate();
