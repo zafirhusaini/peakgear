@@ -47,10 +47,10 @@ abstract class Site extends BaseController
         }
         return $this->done($url, $message);
     }
-    protected function pdf($title, $columns, $rows, $summary)
+    protected function pdf($title, $columns, $rows, $summary, $total = null)
     {
         $pdf = new Dompdf();
-        $pdf->loadHtml(view('includes/pdf', compact('title', 'columns', 'rows', 'summary')));
+        $pdf->loadHtml(view('includes/pdf', compact('title', 'columns', 'rows', 'summary', 'total')));
         $pdf->setPaper('A4', count($columns) > 6 ? 'landscape' : 'portrait');
         $pdf->render();
         $pdf->getCanvas()->page_text(36, 22, 'PeakGear Rent   |   {PAGE_NUM} / {PAGE_COUNT}', null, 9);
