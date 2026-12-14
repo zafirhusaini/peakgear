@@ -12,8 +12,6 @@ with ZipFile(sys.argv[1]) as local, ZipFile(sys.argv[2],'w',ZIP_DEFLATED) as hos
             dest='htdocs/'+str(path.relative_to('public'))
             if dest=='htdocs/index.php':
                 data=data.replace(b"FCPATH . '../app/Config/Paths.php'",b"FCPATH . 'private/app/Config/Paths.php'")
-            if dest=='htdocs/.htaccess':
-                data=data.replace(b'RewriteEngine On',b'RewriteEngine On\n    RewriteRule ^private(?:/|$) - [F,END,NC]',1)
         elif top in ('app','vendor','writable','composer.json','composer.lock','.env.hosting.example'):
             dest='htdocs/private/'+str(path)
         elif top in ('HOSTING.md','database','licenses','IMAGE_CREDITS.md','docs'):

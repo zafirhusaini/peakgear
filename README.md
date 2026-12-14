@@ -75,3 +75,7 @@ Do not commit the actual `.env` file, private database exports, customer informa
 ## Credits
 
 PeakGear Rent is an academic web development project. Third-party images, assets and dependencies remain subject to their respective licences and attribution requirements.
+
+## Release setup
+
+For a fresh Laragon database import `database/peakgear.sql` followed by `database/catalogue.sql`. The schema includes the foreign keys and generated rental duration. The catalogue import is reusable. Use PHP 8.3 or later, enable Apache mod_rewrite and AllowOverride, and copy the supplied .env.example before opening the local URL above. See [HOSTING.md](HOSTING.md) for production packaging and rollback.

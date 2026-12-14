@@ -84,7 +84,7 @@ class RentalService
         $this->actor($user, 'hiker');
         $this->requireThat($items && $start >= date('Y-m-d') && $end >= $start, 'Check the rental dates and items.');
         $days = max(1, (new DateTimeImmutable($start))->diff(new DateTimeImmutable($end))->days);
-        $this->db->table('rentals')->insert(['user_id' => $user,'rental_code' => 'PGR-'.bin2hex(random_bytes(10)),'rental_days' => $days,'pickup_date' => $start,'return_due_date' => $end]);
+        $this->db->table('rentals')->insert(['user_id' => $user,'rental_code' => 'PGR-'.bin2hex(random_bytes(10))$days,'pickup_date' => $start,'return_due_date' => $end]);
         $id = $this->db->insertID();
         $total = 0;
         $seen = [];

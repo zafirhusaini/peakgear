@@ -41,37 +41,13 @@ CREATE TABLE `equipment_items` (
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `equipment_items`
 --
 
-INSERT INTO `equipment_items` (`id`, `item_code`, `name`, `category`, `description`, `image`, `daily_rate`, `total_stock`, `company_hold_stock`, `damaged_stock`, `is_active`, `created_at`, `updated_at`) VALUES
-(1, 'PG-TENT-001', '2-Person Camping Tent', 'Camping Tents', 'Lightweight waterproof tent suitable for two campers.', NULL, 25.00, 15, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(2, 'PG-TENT-002', '4-Person Family Tent', 'Camping Tents', 'Spacious camping tent with ventilation and rain protection.', NULL, 45.00, 10, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(3, 'PG-TENT-003', '6-Person Family Tent', 'Camping Tents', 'Large family tent suitable for group camping trips.', NULL, 65.00, 5, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(4, 'PG-BAG-001', '30L Day Hiking Backpack', 'Hiking Backpacks', 'Compact hiking backpack with adjustable shoulder straps.', NULL, 12.00, 20, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(5, 'PG-BAG-002', '50L Trekking Backpack', 'Hiking Backpacks', 'Multi-compartment backpack suitable for overnight trekking.', NULL, 20.00, 12, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(6, 'PG-BAG-003', '70L Expedition Backpack', 'Hiking Backpacks', 'High-capacity backpack for extended outdoor expeditions.', NULL, 30.00, 8, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(7, 'PG-SLEEP-001', 'Lightweight Sleeping Bag', 'Sleeping Equipment', 'Comfortable and portable sleeping bag for outdoor camping.', NULL, 10.00, 20, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(8, 'PG-SLEEP-002', 'Inflatable Sleeping Mat', 'Sleeping Equipment', 'Compact inflatable mat providing cushioning and insulation.', NULL, 12.00, 15, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(9, 'PG-SLEEP-003', 'Camping Air Mattress', 'Sleeping Equipment', 'Inflatable air mattress for comfortable overnight camping.', NULL, 18.00, 10, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(10, 'PG-POLE-001', 'Adjustable Aluminium Trekking Poles', 'Trekking Poles', 'Adjustable aluminium poles for stability during hiking.', NULL, 8.00, 20, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(11, 'PG-POLE-002', 'Carbon Fibre Trekking Poles', 'Trekking Poles', 'Lightweight trekking poles designed for longer hikes.', NULL, 15.00, 10, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(12, 'PG-POLE-003', 'Foldable Trekking Poles', 'Trekking Poles', 'Compact folding trekking poles for convenient transportation.', NULL, 12.00, 12, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(13, 'PG-COOK-001', 'Portable Camping Stove', 'Cooking Equipment', 'Compact camping stove for outdoor meal preparation. Fuel excluded.', NULL, 15.00, 10, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(14, 'PG-COOK-002', 'Camping Cookware Set', 'Cooking Equipment', 'Portable cookware set containing pots, pans and utensils.', NULL, 12.00, 15, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(15, 'PG-COOK-003', 'Portable Camping Grill', 'Cooking Equipment', 'Portable outdoor grill suitable for group camping meals.', NULL, 25.00, 6, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(16, 'PG-LIGHT-001', 'Rechargeable LED Headlamp', 'Lighting Equipment', 'Hands-free rechargeable headlamp for hiking and camping.', NULL, 8.00, 25, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(17, 'PG-LIGHT-002', 'Rechargeable Camping Lantern', 'Lighting Equipment', 'Portable LED lantern with adjustable brightness settings.', NULL, 10.00, 15, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(18, 'PG-LIGHT-003', 'Outdoor LED Flashlight', 'Lighting Equipment', 'Compact flashlight suitable for outdoor nighttime activities.', NULL, 6.00, 20, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(19, 'PG-ACC-001', 'Foldable Camping Chair', 'Outdoor Accessories', 'Portable folding chair for relaxing at campsites.', NULL, 10.00, 20, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(20, 'PG-ACC-002', 'Portable Camping Table', 'Outdoor Accessories', 'Lightweight folding table suitable for outdoor dining.', NULL, 15.00, 10, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(21, 'PG-ACC-003', 'Waterproof Dry Bag 20L', 'Outdoor Accessories', 'Waterproof storage bag for protecting personal belongings.', NULL, 5.00, 20, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(22, 'PG-SAFE-001', 'Outdoor First Aid Kit', 'Safety Equipment', 'Portable first aid kit containing basic emergency supplies.', NULL, 10.00, 15, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(23, 'PG-SAFE-002', 'Emergency Survival Kit', 'Safety Equipment', 'Compact emergency kit containing essential survival accessories.', NULL, 12.00, 10, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59'),
-(24, 'PG-SAFE-003', 'Compass and Navigation Kit', 'Safety Equipment', 'Outdoor navigation kit for basic route finding.', NULL, 8.00, 12, 0, 0, 1, '2026-12-14 07:11:59', '2026-12-14 07:11:59');
+
 
 -- --------------------------------------------------------
 
@@ -96,7 +72,7 @@ CREATE TABLE `rentals` (
   `remarks` text,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -116,7 +92,7 @@ CREATE TABLE `rental_items` (
   `inspection_notes` text,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -132,7 +108,7 @@ CREATE TABLE `stock_adjustments` (
   `quantity` int UNSIGNED NOT NULL,
   `reason` text NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -151,7 +127,7 @@ CREATE TABLE `users` (
   `remember_token` varchar(100) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Indexes for dumped tables

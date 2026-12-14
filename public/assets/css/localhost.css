@@ -1,1 +1,12 @@
 .page-wrap{width:min(100%,1300px);margin:0 auto;padding:clamp(1rem,4vw,3rem)}.filters{display:flex;gap:.8rem;align-items:end;flex-wrap:wrap;margin:1.5rem 0}.filters label{flex:1;min-width:8rem}.panel+.panel{margin-top:1rem}.product-photo{width:100%;height:200px;object-fit:cover}.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.chart-box{height:260px}.table th{white-space:nowrap}.login-header nav a{color:var(--forest)}.login-header nav .btn-green{color:white}@media(max-width:760px){.charts{grid-template-columns:1fr}}
+
+body { background-color: #f7f6ef; color: #20342c; }
+.workspace, .page-wrap { min-width: 0; }
+.product-photo { aspect-ratio: 4 / 3; height: auto; background: #e9eee7; }
+.panel:has(.product-photo) { border: 1px solid #ccd6cd; border-radius: 1rem; }
+.page-wrap > h1 { font-weight: 750; letter-spacing: -.035em; }
+.workspace .panel { border-top: 3px solid #61846c; }
+:focus-visible { outline: 3px solid #aa501c !important; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
+}
