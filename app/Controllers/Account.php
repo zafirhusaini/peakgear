@@ -8,6 +8,18 @@ class Account extends Site
     {
         return $this->page(ucfirst($mode), $mode);
     }
+    private function registrationErrors(array $errors)
+    {
+        if ($this->request->isAJAX()) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'errors' => $errors, 'csrfName' => csrf_token(), 'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        $values = array_filter($this->request->getPost(['fullname', 'email', 'phone', 'emergency']), 'is_string');
+        return $this->page('Register', 'register', compact('errors', 'values'));
+    }
+
     public function register()
     {
         $rules = ['fullname' => 'required|min_length[2]|max_length[100]', 'email' => 'required|valid_email|max_length[191]',
@@ -16,24 +28,28 @@ class Account extends Site
             $rules[$field] = 'required|regex_match[/^[+0-9 ()-]{7,20}$/]';
         }
         if (!$this->validateData($this->request->getPost(), $rules)) {
-            return $this->invalid('/register');
+            return $this->registrationErrors($this->validator->getErrors());
         }
         $p = $this->request->getPost();
         if (mb_strlen(trim($this->request->getPost('fullname'))) < 2) {
-            return $this->done('/register', 'Enter a name of at least two characters.');
+            return $this->registrationErrors(['fullname' => 'Enter a name of at least two characters.']);
         }
         $email = strtolower(trim($p['email']));
         if (str_ends_with($email, '@adminpeakgear.com')) {
-            return $this->done('/register', 'This domain is reserved for management.');
+            return $this->registrationErrors(['email' => 'This domain is reserved for management.']);
         }
         $users = model(\App\Models\UserModel::class);
         if ($users->byEmail($email)) {
-            return $this->done('/register', 'This email is already registered.');
+            return $this->registrationErrors(['email' => 'This email is already registered.']);
         }
         try {
             $users->insert(['name' => trim($p['fullname']),'email' => $email,'phone' => $p['phone'],'emergency_contact' => $p['emergency'],'password' => password_hash($p['password'], PASSWORD_DEFAULT),'role' => 'hiker']);
         } catch (\Throwable $e) {
-            return $this->done('/register', 'Registration failed. Check the details and try again.');
+            return $this->registrationErrors(['form' => 'Registration failed. Check the details and try again.']);
+        }
+        if ($this->request->isAJAX()) {
+            session()->setFlashdata('notice', 'Account created. Sign in to continue.');
+            return $this->response->setJSON(['redirect' => base_url('login')]);
         }
         return $this->done('/login', 'Account created. Sign in to continue.');
     }

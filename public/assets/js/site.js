@@ -34,3 +34,62 @@ document.querySelectorAll('[data-demo-email]').forEach(button => {
     document.querySelector('#password').value = button.dataset.demoPassword;
   });
 });
+
+const registration = document.querySelector('#registration');
+if (registration) {
+  const confirmation = registration.elements.confirm;
+  const clearError = field => {
+    const message = document.getElementById(field.name + '-error');
+    if (message) {
+      message.textContent = '';
+      field.setAttribute('aria-invalid', 'false');
+    }
+  };
+  registration.addEventListener('input', event => {
+    clearError(event.target);
+    if (event.target === confirmation || event.target === registration.elements.password) {
+      clearError(confirmation);
+    }
+  });
+  registration.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = registration.querySelector('button[type=submit], button:not([type])');
+    if (button.disabled) return;
+    const notice = document.querySelector('#error');
+    notice.textContent = '';
+    Array.from(registration.elements).forEach(clearError);
+    const showError = (field, message) => {
+      field.setAttribute('aria-invalid', 'true');
+      document.getElementById(field.name + '-error').textContent = message;
+    };
+    if (confirmation.value !== registration.elements.password.value) {
+      showError(confirmation, 'Enter the same password in both fields.');
+      confirmation.focus();
+      return;
+    }
+    button.disabled = true;
+    try {
+      const response = await fetch(registration.action, {
+        method: 'POST', body: new FormData(registration),
+        headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'}
+      });
+      const result = await response.json();
+      if (response.ok && result.redirect) {
+        window.location.assign(result.redirect);
+        return;
+      }
+      if (response.status !== 422 || !result.errors) throw new Error();
+      registration.elements.namedItem(result.csrfName).value = result.csrfHash;
+      for (const [name, message] of Object.entries(result.errors)) {
+        const field = registration.elements.namedItem(name);
+        if (field) showError(field, message);
+        else notice.textContent = message;
+      }
+      registration.querySelector('[aria-invalid="true"]')?.focus();
+    } catch {
+      notice.textContent = 'Could not confirm registration. Please try again.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
