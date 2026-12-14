@@ -11,6 +11,7 @@ foreach (['login','register'] as $path) {
 $routes->post('logout', 'Account::logout');
 $routes->group('', ['filter'=>'role:hiker'], static function ($r) {
     $r->get('cart', 'Shop::cart');
+    $r->get('cart/availability', 'Shop::availability');
     $r->post('cart/(:num)', 'Shop::change/$1');
     $r->post('checkout', 'Shop::checkout');
     $r->post('checkout/confirm', 'Shop::confirmCheckout');

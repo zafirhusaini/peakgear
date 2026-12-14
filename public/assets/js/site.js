@@ -153,20 +153,50 @@ document.addEventListener('submit', event => {
 
 const booking = document.querySelector('#group-booking');
 if (booking) {
-  const updateEstimate = () => {
-    const selected = [...booking.elements].filter(field => field.name === 'selected[]');
+  let requestNumber = 0;
+  const updateAvailability = async () => {
+    const request = ++requestNumber;
     const {pickup, due} = booking.elements;
+    const button = booking.querySelector('button');
+    const items = [...document.querySelectorAll('[data-equipment-id]')];
     due.min = pickup.value;
+    const valid = pickup.validity.valid && due.validity.valid && due.value >= pickup.value;
+    button.disabled = true;
+    if (!valid) {
+      document.querySelector('#booking-estimate').textContent = 'Choose valid dates to see the total.';
+      items.forEach(item => item.querySelector('[data-availability]').textContent = 'Choose valid dates to check availability.');
+      return;
+    }
     const days = Math.max(1, (due.valueAsNumber - pickup.valueAsNumber) / 86400000);
-    const valid = selected.length && pickup.validity.valid && due.validity.valid && due.value >= pickup.value;
-    booking.querySelector('button').disabled = !valid;
-    const cents = selected.reduce((sum, field) => sum + Number(field.dataset.cents), 0);
-    document.querySelector('#booking-estimate').textContent = valid
-      ? 'Booking total: RM ' + (cents * days / 100).toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' · ' + days + ' billing day(s)'
-      : 'Choose valid dates to see the total.';
+    const cents = [...booking.elements].filter(field => field.name === 'selected[]')
+      .reduce((sum, field) => sum + Number(field.dataset.cents), 0);
+    document.querySelector('#booking-estimate').textContent = 'Booking total: RM ' +
+      (cents * days / 100).toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2}) +
+      ' · ' + days + ' billing day(s)';
+    items.forEach(item => item.querySelector('[data-availability]').textContent = 'Checking availability…');
+    try {
+      const url = new URL(booking.dataset.availabilityUrl, document.baseURI);
+      url.search = new URLSearchParams({pickup: pickup.value, due: due.value});
+      const response = await fetch(url, {cache: 'no-store', headers: {'Accept': 'application/json'}});
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (request !== requestNumber) return;
+      let available = true;
+      items.forEach(item => {
+        const count = result.items[item.dataset.equipmentId];
+        if (!Number.isInteger(count)) throw new Error();
+        const enough = count >= Number(item.dataset.quantity);
+        const label = item.querySelector('[data-availability]');
+        label.textContent = count + ' available for these dates' + (enough ? '' : ' · Reduce quantity or change dates');
+        label.classList.toggle('text-danger', !enough);
+        available = available && enough;
+      });
+      button.disabled = !available;
+    } catch {
+      if (request !== requestNumber) return;
+      items.forEach(item => item.querySelector('[data-availability]').textContent = 'Could not check availability. Change a date to retry.');
+    }
   };
-  document.addEventListener('input', event => {
-    if (event.target.form === booking) updateEstimate();
-  });
-  updateEstimate();
+  booking.addEventListener('input', updateAvailability);
+  updateAvailability();
 }

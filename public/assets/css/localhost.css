@@ -50,3 +50,10 @@ body:is([data-page="catalogue"], [data-page="item"]) {
     min-height: 3em;
     line-height: 1.5;
 }
+
+.payment-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: .75rem; margin-top: 1.75rem; }
+.payment-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 46px; }
+@media (max-width: 575px) {
+    .payment-actions { flex-direction: column; }
+    .payment-actions .btn { width: 100%; }
+}

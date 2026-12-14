@@ -95,6 +95,23 @@ class Shop extends Site
         }
         return $this->page('Your rental cart', 'customer/cart', compact('items', 'today', 'start', 'end'));
     }
+    public function availability()
+    {
+        $start = $this->request->getGet('pickup');
+        $end = $this->request->getGet('due');
+        if (!$this->validDates($start, $end)) {
+            return $this->response->setStatusCode(422)->setJSON(['message' => 'Choose valid rental dates.']);
+        }
+        $availability = [];
+        $service = new \App\Libraries\RentalService();
+        foreach (session('cart') ?? [] as $id => $quantity) {
+            $item = db_connect()->table('equipment_items')->where('id', $id)->get()->getRowArray();
+            $availability[(string) $id] = $item && $item['is_active']
+                ? max(0, $service->available($item, $start, $end)) : 0;
+        }
+        return $this->response->setHeader('Cache-Control', 'no-store')->setJSON(['items' => $availability]);
+    }
+
     private function validDates($start, $end)
     {
         return is_string($start) && is_string($end) && $this->validateData(['pickup' => $start,'due' => $end], ['pickup' => 'required|valid_date[Y-m-d]','due' => 'required|valid_date[Y-m-d]']) && $start >= date('Y-m-d') && $end >= $start;
