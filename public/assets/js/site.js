@@ -93,3 +93,37 @@ if (registration) {
     }
   });
 }
+
+// Submit one addition at a time so every form uses the latest CSRF token.
+let cartQueue = Promise.resolve();
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (!form.matches('[data-cart-add]')) return;
+  event.preventDefault();
+  const button = form.querySelector('button');
+  if (button.disabled) return;
+  const quantity = form.elements.quantity.value;
+  button.disabled = true;
+  const status = form.querySelector('[role=status]');
+  status.textContent = 'Adding…';
+  cartQueue = cartQueue.then(async () => {
+    try {
+      const data = new FormData(form);
+      data.set('quantity', quantity);
+      const response = await fetch(form.action, {
+        method: 'POST', body: data, headers: {'X-Requested-With': 'XMLHttpRequest'}
+      });
+      const result = await response.json();
+      if (!result.csrfHash || !Number.isInteger(result.count)) throw new Error();
+      for (const field of document.getElementsByName(result.csrfName)) {
+        field.value = result.csrfHash;
+      }
+      document.querySelectorAll('.cart-count').forEach(badge => badge.textContent = result.count);
+      status.textContent = result.message;
+    } catch {
+      status.textContent = 'Could not confirm the update. Check your cart before trying again.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+});

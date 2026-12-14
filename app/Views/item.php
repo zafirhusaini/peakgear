@@ -13,11 +13,13 @@
                 <p class="gear-stock"><?= intval($available) ?> available today</p>
             </div>
             <?php if (session('role') === 'hiker'): ?>
-                <form class="gear-order" method="post" action="/cart/<?= intval($item['id']) ?>">
+                <form data-cart-add class="gear-order" method="post" action="/cart/<?= intval($item['id']) ?>">
                     <?= csrf_field() ?>
+                    <input type="hidden" name="from" value="detail">
                     <input type="hidden" name="action" value="add">
                     <label>Quantity<input class="form-control" type="number" name="quantity" min="1" value="1" required></label>
                     <button class="btn btn-green"><i class="bi bi-bag-plus" aria-hidden="true"></i> Add to cart</button>
+                    <small class="w-100" role="status"></small>
                 </form>
             <?php elseif (!session('uid')): ?>
                 <a class="btn btn-green" href="/login">Log in to add to cart</a>

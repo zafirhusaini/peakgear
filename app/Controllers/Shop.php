@@ -37,17 +37,24 @@ class Shop extends Site
     }
     public function change($id)
     {
-        if (!$this->validateData($this->request->getPost(), ['quantity' => 'required|is_natural|less_than[1000000000]'])) {
-            return $this->invalid('/cart');
+        $adding = $this->request->getPost('action') === 'add';
+        $quantityRule = $adding ? 'is_natural_no_zero' : 'is_natural';
+        $cart = session('cart') ?? [];
+        $destination = $adding ? '/equipment' : '/cart';
+        if ($adding && $this->request->getPost('from') === 'detail') {
+            $destination .= '/' . (int) $id;
+        }
+        if (!$this->validateData($this->request->getPost(), ['quantity' => "required|{$quantityRule}|less_than[1000000000]"])) {
+            return $this->cartFeedback($destination, 'Enter a valid whole quantity.', $cart, 422);
         }
         $item = $this->record('equipment_items', $id);
-        $cart = session('cart') ?? [];
-        $qty = (int)$this->request->getPost('quantity');
-        if ($this->request->getPost('action') === 'add') {
-            $qty += ($cart[$id] ?? 0);
+        $qty = (int) $this->request->getPost('quantity');
+        if ($adding) {
+            $qty += $cart[$id] ?? 0;
         }
-        if ($qty && (!$item['is_active'] || $qty > $item['total_stock'])) {
-            return $this->done('/cart', 'Quantity exceeds stock.');
+        $usable = $item['total_stock'] - $item['company_hold_stock'] - $item['damaged_stock'];
+        if ($qty && (!$item['is_active'] || $qty > $usable)) {
+            return $this->cartFeedback($destination, 'Requested quantity exceeds rentable stock. Your cart is unchanged.', $cart, 422);
         }
         if ($qty) {
             $cart[$id] = $qty;
@@ -55,7 +62,18 @@ class Shop extends Site
             unset($cart[$id]);
         }
         session()->set('cart', $cart);
-        return redirect()->to(base_url('cart'));
+        return $this->cartFeedback($destination, $adding ? $item['name'] . ' added to cart.' : 'Cart updated.', $cart);
+    }
+
+    private function cartFeedback(string $destination, string $message, array $cart, int $status = 200)
+    {
+        if ($this->request->isAJAX()) {
+            return $this->response->setStatusCode($status)->setJSON([
+                'message' => $message, 'count' => array_sum($cart),
+                'csrfName' => csrf_token(), 'csrfHash' => csrf_hash(),
+            ]);
+        }
+        return $this->done($destination, $message);
     }
     public function cart()
     {
