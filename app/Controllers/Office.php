@@ -23,7 +23,7 @@ class Office extends Site
                 $series[$row['month']] = (int)$row['n'];
             }
         }
-        $recent = \App\Libraries\Reports::query('rental_report')->orderBy('id', 'DESC')->limit(6)->get()->getResultArray();
+        $recent = \App\Libraries\Reports::query('rental_report')->orderBy('id', 'DESC')->limit(5)->get()->getResultArray();
         $upcoming = \App\Libraries\Reports::query('rental_report')->whereIn('status', ['confirmed','picked_up'])->orderBy("CASE WHEN status='confirmed' THEN pickup_date ELSE return_due_date END", 'ASC', false)->limit(8)->get()->getResultArray();
         // Demand can increase after collection becomes overdue or usable units are damaged.
         // In the future, demand can rise at a confirmed pickup boundary, or be high today.
@@ -38,7 +38,15 @@ class Office extends Site
             JOIN rental_items ri ON ri.rental_id=r.id JOIN equipment_items e ON e.id=ri.equipment_id
             GROUP BY d.day,e.id,e.name,e.total_stock,e.company_hold_stock,e.damaged_stock
         ) SELECT day,name,usable,reserved FROM demand WHERE reserved>usable ORDER BY day,name")->getResultArray();
-        return $this->page('Dashboard', 'management/dashboard', compact('summary', 'series', 'months', 'recent', 'upcoming', 'shortages'));
+        $operations = $db->query("SELECT
+            SUM(status='confirmed' AND pickup_date=CURDATE()) pickups,
+            SUM(status='picked_up' AND return_due_date=CURDATE()) returns_today,
+            SUM(status='picked_up' AND return_due_date<CURDATE()) overdue,
+            SUM(status='confirmed' AND pickup_date>CURDATE() AND pickup_date<=DATE_ADD(CURDATE(), INTERVAL 7 DAY)) upcoming
+            FROM rentals")->getRowArray();
+        $top = $db->query("SELECT e.name, SUM(i.quantity) AS units FROM rental_items i JOIN equipment_items e ON e.id=i.equipment_id JOIN rentals r ON r.id=i.rental_id WHERE r.status <> 'cancelled' GROUP BY e.id,e.name ORDER BY units DESC LIMIT 5")->getResultArray();
+        $rented = $db->query("SELECT COALESCE(SUM(i.quantity),0) n FROM rental_items i JOIN rentals r ON r.id=i.rental_id WHERE r.status='picked_up'")->getRow()->n;
+        return $this->page('Dashboard', 'management/dashboard', compact('summary', 'series', 'months', 'recent', 'upcoming', 'shortages', 'operations', 'top', 'rented'));
     }
     public function reports($format = null)
     {
@@ -70,7 +78,7 @@ class Office extends Site
         }
         $rows = $q->orderBy('id', 'DESC')->get()->getResultArray();
         $totalColumn = ['rentals' => 'total_amount','inventory' => 'total_stock','adjustments' => 'quantity'][$type];
-        $summary = implode(' · ', $filters).' · '.count($rows).' records · '.str_replace('_', ' ', $totalColumn).' '.($type === 'rentals' ? \App\Libraries\RentalService::decimal(array_sum(array_map(static fn ($value) => (int)str_replace('.', '', $value), array_column($rows, $totalColumn)))) : array_sum(array_column($rows, $totalColumn)));
+        $summary = implode(' · ', $filters).' · '.count($rows).' records · '.str_replace('_', ' ', $totalColumn).' '.($type === 'rentals' ? 'RM '.\App\Libraries\RentalService::decimal(array_sum(array_map(static fn ($value) => (int)str_replace('.', '', $value), array_column($rows, $totalColumn)))) : array_sum(array_column($rows, $totalColumn)));
         if ($format === 'pdf') {
             return $this->pdf(ucfirst($type).' report', $columns, $rows, $summary);
         }

@@ -136,6 +136,45 @@ class Shop extends Site
             }
             $lines[$id] = ['equipment_id' => (int) $id, 'quantity' => $cart[$id]];
         }
+        $days = max(1, (new \DateTimeImmutable($start))->diff(new \DateTimeImmutable($end))->days);
+        $rows = [];
+        $total = 0;
+        $service = new \App\Libraries\RentalService();
+        foreach ($lines as $line) {
+            $item = db_connect()->table('equipment_items')->where('id', $line['equipment_id'])->get()->getRowArray();
+            if (!$item || !$item['is_active'] || $line['quantity'] > $service->available($item, $start, $end)) {
+                return $this->done('/cart', 'Some selected equipment is unavailable for these dates. Please revise your selection.');
+            }
+            $rate = (int) str_replace('.', '', $item['daily_rate']);
+            if ($rate <= 0 || $line['quantity'] > intdiv(999999999999 - $total, $rate * $days)) {
+                return $this->done('/cart', 'The selected booking exceeds the supported total.');
+            }
+            $subtotal = $rate * $days * $line['quantity'];
+            $total += $subtotal;
+            $rows[] = ['item' => $item, 'quantity' => $line['quantity'], 'subtotal' => \App\Libraries\RentalService::decimal($subtotal)];
+        }
+        $total = \App\Libraries\RentalService::decimal($total);
+        return $this->page('Review booking', 'customer/checkout', compact('rows', 'start', 'end', 'days', 'total'));
+    }
+    public function confirmCheckout()
+    {
+        $start = $this->request->getPost('pickup');
+        $end = $this->request->getPost('due');
+        $selected = $this->request->getPost('selected');
+        $quantities = $this->request->getPost('quantities');
+        $cart = session('cart') ?? [];
+        if (!$this->validDates($start, $end) || !is_array($selected) || !$selected || !is_array($quantities)) {
+            return $this->done('/cart', 'Please review your booking again.');
+        }
+        $lines = [];
+        foreach ($selected as $id) {
+            if (!is_string($id) || !ctype_digit($id) || !isset($cart[$id]) || isset($lines[$id])
+                || ($quantities[$id] ?? null) !== (string) $cart[$id]) {
+                return $this->done('/cart', 'Your cart changed. Please review it again.');
+            }
+            $lines[$id] = ['equipment_id' => (int) $id, 'quantity' => $cart[$id]];
+        }
         return $this->changeRental('book', [session('uid'), $start, $end, array_values($lines)], '/cart', 'Booking confirmed.');
     }
+
 }

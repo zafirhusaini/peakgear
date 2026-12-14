@@ -20,7 +20,7 @@
                 </form>
             </article>
         <?php endforeach ?>
-        <form id="group-booking" method="post" action="/checkout" class="panel" data-confirm="Book the selected equipment for these dates?">
+        <form id="group-booking" method="post" action="/checkout" class="panel" >
             <?= csrf_field() ?>
             <h2 class="h5">Dates for selected equipment</h2>
             <div class="d-flex flex-wrap gap-3 mb-3">
@@ -28,7 +28,7 @@
                 <label>Return date<input class="form-control" type="date" name="due" min="<?= $today ?>" value="<?= esc($items[0]['end']) ?>" required></label>
             </div>
             <p role="status" id="booking-estimate"></p>
-            <button class="btn btn-green">Book selected equipment</button>
+            <button class="btn btn-green">Proceed to checkout</button>
         </form>
     <?php endif ?>
 </main>

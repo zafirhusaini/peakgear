@@ -13,6 +13,7 @@ $routes->group('', ['filter'=>'role:hiker'], static function ($r) {
     $r->get('cart', 'Shop::cart');
     $r->post('cart/(:num)', 'Shop::change/$1');
     $r->post('checkout', 'Shop::checkout');
+    $r->post('checkout/confirm', 'Shop::confirmCheckout');
     $r->get('bookings', 'Bookings::listing');
     $r->get('bookings/(:num)', 'Bookings::detail/$1');
     $r->get('bookings/(:num)/receipt', 'Bookings::receipt/$1');
