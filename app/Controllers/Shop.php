@@ -33,7 +33,8 @@ class Shop extends Site
         }
         $today = date('Y-m-d');
         $available = max(0, (new \App\Libraries\RentalService())->available($item, $today, $today));
-        return $this->page($item['name'], 'item', compact('item', 'available'));
+        $quantity = session()->getFlashdata('requested_quantity') ?? 1;
+        return $this->page($item['name'], 'item', compact('item', 'available', 'quantity'));
     }
     public function change($id)
     {
@@ -104,16 +105,7 @@ class Shop extends Site
             [$start, $end] = $dates[$id] ?? [session('pickup') ?? $today, session('due') ?? $today];
             $start = max($today, $start);
             $end = max($start, $end);
-            $days = max(1, (new \DateTimeImmutable($start))->diff(new \DateTimeImmutable($end))->days);
-            $item += compact('start', 'end', 'days');
-            $item['available'] = max(0, (new \App\Libraries\RentalService())->available($item, $start, $end));
-            $rate = (int)str_replace('.', '', $item['daily_rate']);
-            if ($rate <= 0 || $qty > intdiv(999999999999, $days * $rate)) {
-                $item['subtotal'] = 'Over limit';
-            } else {
-                $cents = $qty * $days * $rate;
-                $item['subtotal'] = \App\Libraries\RentalService::decimal($cents);
-            }
+            $item += compact('start', 'end');
             $item['quantity'] = $qty;
             $items[] = $item;
         }
@@ -130,15 +122,20 @@ class Shop extends Site
         if (!$this->validDates($start, $end)) {
             return $this->done('/cart', 'Check your rental dates.');
         }
-        $id = $this->request->getPost('equipment_id');
+        $selected = $this->request->getPost('selected');
+        $quantities = $this->request->getPost('quantities');
         $cart = session('cart') ?? [];
-        if (!is_string($id) || !ctype_digit($id) || !isset($cart[$id])) {
-            return $this->done('/cart', 'Choose an item currently in your cart.');
+        if (!is_array($selected) || !$selected || !is_array($quantities)) {
+            return $this->done('/cart', 'Select equipment to book.');
         }
-        if ((string) $cart[$id] !== $this->request->getPost('quantity')) {
-            return $this->done('/cart', 'The quantity changed. Review this item before booking.');
+        $lines = [];
+        foreach ($selected as $id) {
+            if (!is_string($id) || !ctype_digit($id) || !isset($cart[$id]) || isset($lines[$id])
+                || ($quantities[$id] ?? null) !== (string) $cart[$id]) {
+                return $this->done('/cart', 'Your cart changed. Review the selection and try again.');
+            }
+            $lines[$id] = ['equipment_id' => (int) $id, 'quantity' => $cart[$id]];
         }
-        $line = ['equipment_id' => (int) $id, 'quantity' => $cart[$id]];
-        return $this->changeRental('book', [session('uid'), $start, $end, [$line]], '/cart', 'Item booked. Your other items remain in the cart.');
+        return $this->changeRental('book', [session('uid'), $start, $end, array_values($lines)], '/cart', 'Booking confirmed.');
     }
 }

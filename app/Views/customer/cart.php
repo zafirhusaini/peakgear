@@ -1,39 +1,34 @@
 <main class="page-wrap">
     <h1>Your rental cart</h1>
     <?php if (!$items): ?>
-        <p>Your cart is empty.</p>
-        <a class="btn btn-green" href="/equipment">Browse equipment</a>
+        <p>Your cart is empty.</p><a class="btn btn-green" href="/equipment">Browse equipment</a>
     <?php else: ?>
-        <p>Choose dates and confirm each item separately. Each confirmed item gets its own booking reference.</p>
-        <?php foreach ($items as $item): ?>
-            <article class="panel mb-3">
-                <h2 class="h5"><?= esc($item['name']) ?></h2>
-                <p>RM <?= esc($item['daily_rate']) ?> / day</p>
-                <form method="post" action="/cart/<?= intval($item['id']) ?>" class="filters">
+        <p>Select equipment for one booking. Items with different rental dates can stay in your cart.</p>
+        <?php foreach ($items as $item): $id = (int) $item['id']; ?>
+            <article class="panel mb-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <label class="d-flex align-items-center gap-3">
+                    <input class="form-check-input" type="checkbox" form="group-booking" name="selected[]" value="<?= $id ?>" data-cents="<?= (int) str_replace('.', '', $item['daily_rate']) * $item['quantity'] ?>">
+                    <img width="64" height="64" class="rounded" src="<?= esc(base_url(equipment_image($item))) ?>" alt="">
+                    <span><strong><?= esc($item['name']) ?></strong><br>RM <?= esc($item['daily_rate']) ?> / day</span>
+                </label>
+                <input form="group-booking" type="hidden" name="quantities[<?= $id ?>]" value="<?= (int) $item['quantity'] ?>">
+                <form method="post" action="/cart/<?= $id ?>" class="d-flex align-items-end gap-2 flex-wrap">
                     <?= csrf_field() ?>
-                    <label>Pickup date<input class="form-control" type="date" required name="pickup" min="<?= $today ?>" value="<?= esc($item['start']) ?>"></label>
-                    <label>Return date<input class="form-control" type="date" required name="due" min="<?= $today ?>" value="<?= esc($item['end']) ?>"></label>
-                    <label>Quantity<input class="form-control" type="number" required name="quantity" min="1" value="<?= intval($item['quantity']) ?>"></label>
-                    <button class="btn btn-outline-green">Update preview</button>
+                    <label>Quantity<input class="form-control" style="width:6rem" type="number" min="1" name="quantity" required value="<?= (int) $item['quantity'] ?>"></label>
+                    <button class="btn btn-outline-green">Update</button>
+                    <button class="btn btn-outline-danger" name="quantity" value="0" formnovalidate>Remove</button>
                 </form>
-                <p>Reviewed dates: <?= esc($item['start']) ?> to <?= esc($item['end']) ?> · <?= intval($item['days']) ?> billing day(s) · <?= intval($item['available']) ?> available</p>
-                <p><strong><?= intval($item['quantity']) ?> unit(s) · Total <?= $item['subtotal'] === 'Over limit' ? 'over limit' : 'RM '.esc($item['subtotal']) ?></strong></p>
-                <div class="d-flex flex-wrap gap-2">
-                    <form method="post" action="/checkout" data-confirm="Confirm this item for the reviewed dates?">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="equipment_id" value="<?= intval($item['id']) ?>">
-                        <input type="hidden" name="quantity" value="<?= intval($item['quantity']) ?>">
-                        <input type="hidden" name="pickup" value="<?= esc($item['start']) ?>">
-                        <input type="hidden" name="due" value="<?= esc($item['end']) ?>">
-                        <button class="btn btn-green" data-book-item <?= (!$item['is_active'] || $item['quantity'] > $item['available'] || $item['subtotal'] === 'Over limit') ? 'disabled' : '' ?>>Confirm this booking</button>
-                    </form>
-                    <form method="post" action="/cart/<?= intval($item['id']) ?>">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="quantity" value="0">
-                        <button class="btn btn-outline-danger">Remove item</button>
-                    </form>
-                </div>
             </article>
         <?php endforeach ?>
+        <form id="group-booking" method="post" action="/checkout" class="panel" data-confirm="Book the selected equipment for these dates?">
+            <?= csrf_field() ?>
+            <h2 class="h5">Dates for selected equipment</h2>
+            <div class="d-flex flex-wrap gap-3 mb-3">
+                <label>Pickup date<input class="form-control" type="date" name="pickup" min="<?= $today ?>" value="<?= esc($items[0]['start']) ?>" required></label>
+                <label>Return date<input class="form-control" type="date" name="due" min="<?= $today ?>" value="<?= esc($items[0]['end']) ?>" required></label>
+            </div>
+            <p role="status" id="booking-estimate"></p>
+            <button class="btn btn-green">Book selected equipment</button>
+        </form>
     <?php endif ?>
 </main>

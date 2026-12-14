@@ -3,7 +3,11 @@
         <span class="eyebrow">PeakGear Rent</span>
         <h1>Booking receipt</h1>
         <p>Reference <strong><?= esc($r['rental_code']) ?></strong> · <?= esc(ucfirst(str_replace('_', ' ', $r['status']))) ?></p>
-        <p><?= esc($r['customer_name']) ?></p>
+        <h2 class="h5 mt-4">Customer details</h2>
+        <p><?= esc($r['customer_name']) ?><br><?= esc($r['customer_email']) ?>
+            <?php if (!empty($r['customer_phone'])): ?><br><?= esc($r['customer_phone']) ?><?php endif ?>
+        </p>
+        <h2 class="h5">Rental period</h2>
         <dl class="row">
             <dt class="col-sm-4">Pickup date</dt><dd class="col-sm-8"><?= esc($r['pickup_date']) ?></dd>
             <dt class="col-sm-4">Return date</dt><dd class="col-sm-8"><?= esc($r['return_due_date']) ?></dd>
@@ -20,9 +24,8 @@
         <p class="h4 border-top pt-3">Booking total RM <?= esc($r['total_amount']) ?></p>
         <div class="d-flex flex-wrap gap-2 mt-4">
             <?php if ($r['status'] === 'confirmed'): ?>
-                <a class="btn btn-green" href="/bookings/<?= (int) $r['id'] ?>/payment-demo">Continue to demo payment</a>
+                <a class="btn btn-green" href="/bookings/<?= (int) $r['id'] ?>/payment-demo">Pay now</a>
             <?php endif ?>
-            <a class="btn btn-outline-green" href="/bookings/<?= (int) $r['id'] ?>/pdf">Download rental slip</a>
             <a class="btn btn-outline-green" href="/cart">Return to cart</a>
         </div>
     </article>

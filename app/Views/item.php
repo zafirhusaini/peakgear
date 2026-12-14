@@ -12,17 +12,20 @@
                 <p><strong>RM <?= esc($item['daily_rate']) ?></strong> / day</p>
                 <p class="gear-stock"><?= intval($available) ?> available today</p>
             </div>
-            <?php if (session('role') === 'hiker'): ?>
-                <form data-cart-add class="gear-order" method="post" action="/cart/<?= intval($item['id']) ?>">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="from" value="detail">
-                    <input type="hidden" name="action" value="add">
-                    <label>Quantity<input class="form-control" type="number" name="quantity" min="1" value="1" required></label>
+            <?php if (session('role') === 'hiker' || !session('uid')): ?>
+                <?php $guest = !session('uid'); ?>
+                <form class="gear-order" <?= $guest ? '' : 'data-cart-add' ?> method="<?= $guest ? 'get' : 'post' ?>" action="<?= $guest ? '/login' : '/cart/'.intval($item['id']) ?>">
+                    <?php if ($guest): ?>
+                        <input type="hidden" name="item" value="<?= intval($item['id']) ?>">
+                    <?php else: ?>
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="from" value="detail">
+                        <input type="hidden" name="action" value="add">
+                    <?php endif ?>
+                    <label>Quantity<input class="form-control" type="number" name="quantity" min="1" value="<?= (int) ($quantity ?? 1) ?>" required></label>
                     <button class="btn btn-green"><i class="bi bi-bag-plus" aria-hidden="true"></i> Add to cart</button>
                     <small class="w-100" role="status"></small>
                 </form>
-            <?php elseif (!session('uid')): ?>
-                <a class="btn btn-green" href="/login">Log in to add to cart</a>
             <?php endif ?>
             <p class="gear-dates"><i class="bi bi-calendar3" aria-hidden="true"></i> Choose dates in your cart to check availability for your trip.</p>
         </div>

@@ -6,6 +6,13 @@ class Account extends Site
 {
     public function form($mode)
     {
+        $item = $this->request->getGet('item');
+        if ($mode === 'login' && is_string($item) && ctype_digit($item)) {
+            session()->set('pending_item', (int) $item);
+            $quantity = filter_var($this->request->getGet('quantity'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 999999999]]);
+            session()->setFlashdata('requested_quantity', $quantity ?: 1);
+
+        }
         return $this->page(ucfirst($mode), $mode);
     }
     private function registrationErrors(array $errors)
@@ -66,6 +73,7 @@ class Account extends Site
         session()->set(['uid' => $user['id'],'role' => $user['role'],'name' => $user['name'],'cart' => []]);
         $next = session('pending_item');
         session()->remove('pending_item');
+        session()->keepFlashdata('requested_quantity');
         return redirect()->to(base_url($user['role'] === 'admin' ? 'management' : ($next ? 'equipment/'.(int)$next : '')));
     }
     public function logout()

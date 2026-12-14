@@ -30,10 +30,12 @@ abstract class Site extends BaseController
         try {
             $result = (new \App\Libraries\RentalService())->run($action, $args);
             if ($action === 'book') {
-                $id = $args[3][0]['equipment_id'];
                 $cart = session('cart') ?? [];
                 $dates = session('cart_dates') ?? [];
-                unset($cart[$id], $dates[$id]);
+                foreach ($args[3] as $line) {
+                    $id = $line['equipment_id'];
+                    unset($cart[$id], $dates[$id]);
+                }
                 session()->set(['cart' => $cart, 'cart_dates' => $dates]);
                 $url = '/bookings/'.$result.'/receipt';
             }
