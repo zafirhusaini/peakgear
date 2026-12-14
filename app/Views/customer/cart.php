@@ -9,7 +9,7 @@
                 <div class="d-flex align-items-center gap-3">
                     <input type="hidden" form="group-booking" name="selected[]" value="<?= $id ?>" data-cents="<?= (int) str_replace('.', '', $item['daily_rate']) * $item['quantity'] ?>">
                     <img width="64" height="64" class="rounded" src="<?= esc(base_url(equipment_image($item))) ?>" alt="">
-                    <span><strong><?= esc($item['name']) ?></strong><br>RM <?= esc($item['daily_rate']) ?> / day</span>
+                    <span><strong><?= esc($item['name']) ?></strong><br><?= rm_currency($item['daily_rate']) ?> / day</span>
                 </div>
                 <input form="group-booking" type="hidden" name="quantities[<?= $id ?>]" value="<?= (int) $item['quantity'] ?>">
                 <form method="post" action="/cart/<?= $id ?>" class="d-flex align-items-end gap-2 flex-wrap">
@@ -24,8 +24,8 @@
             <?= csrf_field() ?>
             <h2 class="h5">Rental dates for all items</h2>
             <div class="d-flex flex-wrap gap-3 mb-3">
-                <label>Pickup date<input class="form-control" type="date" name="pickup" min="<?= $today ?>" value="<?= esc($items[0]['start']) ?>" required></label>
-                <label>Return date<input class="form-control" type="date" name="due" min="<?= $today ?>" value="<?= esc($items[0]['end']) ?>" required></label>
+                <label>Pickup date<input class="form-control" type="date" name="pickup" min="<?= $today ?>" value="<?= esc($start) ?>" required></label>
+                <label>Return date<input class="form-control" type="date" name="due" min="<?= $today ?>" value="<?= esc($end) ?>" required></label>
             </div>
             <p role="status" id="booking-estimate"></p>
             <button class="btn btn-green">Proceed to checkout</button>

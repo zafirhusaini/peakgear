@@ -16,16 +16,17 @@
         <?php foreach ($rows as $line): ?>
             <div class="d-flex justify-content-between flex-wrap gap-2 border-top py-3">
                 <div><strong><?= esc($line['equipment_name']) ?></strong><br>
-                    <?= (int) $line['quantity'] ?> × RM <?= esc($line['daily_rate']) ?> per day
+                    <?= (int) $line['quantity'] ?> × <?= rm_currency($line['daily_rate']) ?> per day
                 </div>
-                <strong>RM <?= esc($line['subtotal']) ?></strong>
+                <strong><?= rm_currency($line['subtotal']) ?></strong>
             </div>
         <?php endforeach ?>
-        <p class="h4 border-top pt-3">Booking total RM <?= esc($r['total_amount']) ?></p>
+        <p class="h4 border-top pt-3">Booking total <?= rm_currency($r['total_amount']) ?></p>
         <div class="d-flex flex-wrap gap-2 mt-4">
             <?php if ($r['status'] === 'confirmed'): ?>
                 <a class="btn btn-green" href="/bookings/<?= (int) $r['id'] ?>/payment-demo">Pay now</a>
             <?php endif ?>
+            <a class="btn btn-outline-green" href="/bookings/<?= (int) $r['id'] ?>/pdf"><i class="bi bi-download" aria-hidden="true"></i> Download rental slip (PDF)</a>
             <a class="btn btn-outline-green" href="/cart">Return to cart</a>
         </div>
     </article>

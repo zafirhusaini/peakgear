@@ -9,7 +9,7 @@
             <h1><?= esc($item['name']) ?></h1>
             <p class="gear-description"><?= esc($item['description']) ?></p>
             <div class="gear-terms">
-                <p><strong>RM <?= esc($item['daily_rate']) ?></strong> / day</p>
+                <p><strong><?= rm_currency($item['daily_rate']) ?></strong> / day</p>
                 <p class="gear-stock"><?= intval($available) ?> available today</p>
             </div>
             <?php if (session('role') === 'hiker' || !session('uid')): ?>

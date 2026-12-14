@@ -110,7 +110,7 @@ document.addEventListener('submit', event => {
     try {
       const data = new FormData(form);
       data.set('quantity', quantity);
-      const response = await fetch(form.action, {
+      const response = await fetch(form.getAttribute('action'), {
         method: 'POST', body: data, headers: {'X-Requested-With': 'XMLHttpRequest'}
       });
       const type = response.headers.get('content-type') || '';
@@ -162,7 +162,7 @@ if (booking) {
     booking.querySelector('button').disabled = !valid;
     const cents = selected.reduce((sum, field) => sum + Number(field.dataset.cents), 0);
     document.querySelector('#booking-estimate').textContent = valid
-      ? 'Booking total: RM ' + (cents * days / 100).toFixed(2) + ' · ' + days + ' billing day(s)'
+      ? 'Booking total: RM ' + (cents * days / 100).toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' · ' + days + ' billing day(s)'
       : 'Choose valid dates to see the total.';
   };
   document.addEventListener('input', event => {

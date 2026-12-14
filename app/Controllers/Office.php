@@ -78,7 +78,7 @@ class Office extends Site
         }
         $rows = $q->orderBy('id', 'DESC')->get()->getResultArray();
         $totalColumn = ['rentals' => 'total_amount','inventory' => 'total_stock','adjustments' => 'quantity'][$type];
-        $summary = implode(' · ', $filters).' · '.count($rows).' records · '.str_replace('_', ' ', $totalColumn).' '.($type === 'rentals' ? 'RM '.\App\Libraries\RentalService::decimal(array_sum(array_map(static fn ($value) => (int)str_replace('.', '', $value), array_column($rows, $totalColumn)))) : array_sum(array_column($rows, $totalColumn)));
+        $summary = implode(' · ', $filters).' · '.count($rows).' records · '.str_replace('_', ' ', $totalColumn).' '.($type === 'rentals' ? rm_currency(\App\Libraries\RentalService::decimal(array_sum(array_map(static fn ($value) => (int)str_replace('.', '', $value), array_column($rows, $totalColumn))))) : array_sum(array_column($rows, $totalColumn)));
         if ($format === 'pdf') {
             return $this->pdf(ucfirst($type).' report', $columns, $rows, $summary);
         }

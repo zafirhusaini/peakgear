@@ -57,19 +57,6 @@ class Shop extends Site
         if ($qty && (!$item['is_active'] || $qty > $usable)) {
             return $this->cartFeedback($destination, 'Requested quantity exceeds rentable stock. Your cart is unchanged.', $cart, 422);
         }
-        $dates = session('cart_dates') ?? [];
-        if (!$adding && $qty && $this->request->getPost('pickup') !== null) {
-            $start = $this->request->getPost('pickup');
-            $end = $this->request->getPost('due');
-            if (!$this->validDates($start, $end)) {
-                return $this->done('/cart', 'Choose valid pickup and return dates for this item.');
-            }
-            $dates[$id] = [$start, $end];
-        }
-        if (!$qty) {
-            unset($dates[$id]);
-        }
-        session()->set('cart_dates', $dates);
         if ($qty) {
             $cart[$id] = $qty;
         } else {
@@ -93,7 +80,8 @@ class Shop extends Site
     {
         $items = [];
         $today = date('Y-m-d');
-        $dates = session('cart_dates') ?? [];
+        $start = max($today, session('pickup') ?? $today);
+        $end = max($start, session('due') ?? $start);
         foreach (session('cart') ?? [] as $id => $qty) {
             $item = db_connect()->table('equipment_items')->where('id', $id)->get()->getRowArray();
             if (!$item) {
@@ -102,14 +90,10 @@ class Shop extends Site
                 session()->set('cart', $cart);
                 continue;
             }
-            [$start, $end] = $dates[$id] ?? [session('pickup') ?? $today, session('due') ?? $today];
-            $start = max($today, $start);
-            $end = max($start, $end);
-            $item += compact('start', 'end');
             $item['quantity'] = $qty;
             $items[] = $item;
         }
-        return $this->page('Your rental cart', 'customer/cart', compact('items', 'today'));
+        return $this->page('Your rental cart', 'customer/cart', compact('items', 'today', 'start', 'end'));
     }
     private function validDates($start, $end)
     {
@@ -139,6 +123,7 @@ class Shop extends Site
         if (count($lines) !== count($cart)) {
             return $this->done('/cart', 'Your cart changed. Review all items before booking.');
         }
+        session()->set(['pickup' => $start, 'due' => $end]);
         $days = max(1, (new \DateTimeImmutable($start))->diff(new \DateTimeImmutable($end))->days);
         $rows = [];
         $total = 0;

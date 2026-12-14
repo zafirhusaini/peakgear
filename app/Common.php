@@ -27,3 +27,8 @@ function equipment_image(array $item): string
     }
     return $image ?: 'assets/images/fallback.svg';
 }
+
+function rm_currency($amount): string
+{
+    return 'RM ' . number_format((float) $amount, 2, '.', ',');
+}

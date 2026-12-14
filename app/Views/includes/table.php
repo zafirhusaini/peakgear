@@ -5,5 +5,5 @@
 <?php elseif (!empty($dashboardFormatting) && in_array($col, ['pickup_date','return_due_date'], true) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) && ($date = DateTimeImmutable::createFromFormat('!Y-m-d', $value)) && $date->format('Y-m-d') === $value): ?>
     <?=esc($date->format('d M Y'))?>
 <?php else: ?>
-    <?=in_array($col, ['daily_rate','subtotal','total_amount'], true) && isset($row[$col]) ? 'RM ' : ''?><?=esc($value)?>
+    <?=in_array($col, ['daily_rate','subtotal','total_amount'], true) && isset($row[$col]) ? rm_currency($value) : esc($value)?>
 <?php endif ?></td><?php endforeach; if(isset($link)): ?><td><a class="btn btn-outline-green btn-sm" href="<?=esc($link).intval($row['id'])?>"><i class="bi bi-eye" aria-hidden="true"></i> View</a></td><?php endif ?></tr><?php endforeach ?></tbody></table><?php if(!$rows): ?><p>No matching records.</p><?php endif ?></div>

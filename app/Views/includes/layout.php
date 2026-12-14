@@ -8,7 +8,7 @@ $brand='<span class="brand-mark">⌃</span> PeakGear <span style="color:#6a9078"
 ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/logo/peakgear.svg"><title><?=esc($title)?> | PeakGear Rent</title>
 <?php foreach(['vendor/bootstrap.min.css','vendor/bootstrap-icons.min.css','css/style.css',...($admin?['css/management.css']:[]),'css/localhost.css'] as $css): ?><link rel="stylesheet" href="<?=base_url('assets/'.$css)?>?v=shop2"><?php endforeach ?>
-<script defer src="<?=base_url('assets/vendor/bootstrap.bundle.min.js')?>"></script><script defer src="<?=base_url('assets/js/site.js')?>?v=shop2"></script></head>
+<script defer src="<?=base_url('assets/vendor/bootstrap.bundle.min.js')?>"></script><script defer src="<?=base_url('assets/js/site.js')?>?v=cart3"></script></head>
 <body data-page="<?=esc(basename($template))?>">
 <?php if($admin): ?><div class="layout"><aside class="side" id="side"><a class="logo" href="/management"><i class="bi bi-triangle-half"></i><span class="logo-text">PeakGear Rent</span></a><nav aria-label="Management">
 <?php foreach([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVENTORY MANAGEMENT','box-seam'],['/rentals','Rentals','RENTAL OPERATIONS','calendar-check'],['/reports','Reports','REPORTING','file-earmark-bar-graph']] as [$path,$name,$group,$icon]): ?>
@@ -24,7 +24,7 @@ $brand='<span class="brand-mark">⌃</span> PeakGear <span style="color:#6a9078"
     <p data-cart-message></p>
     <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-green" href="/cart">View cart</a>
-        <form method="dialog"><button class="btn btn-outline-green">Keep browsing</button></form>
+        <form method="dialog"><button class="btn btn-outline-green">Continue shopping</button></form>
     </div>
 </dialog>
 <?php endif ?>

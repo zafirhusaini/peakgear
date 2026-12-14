@@ -62,7 +62,7 @@ class Bookings extends Site
             $r['rental_code'],
             ['equipment_name','quantity','daily_rate','subtotal'],
             $this->lines($id),
-            $r['customer_name'].' · '.$r['pickup_date'].' to '.$r['return_due_date'].' · '.$r['status'].' · Total RM '.$r['total_amount']
+            $r['customer_name'].' · '.$r['pickup_date'].' to '.$r['return_due_date'].' · '.$r['status'].' · Total '.rm_currency($r['total_amount'])
         );
     }
     public function cancel($id)
