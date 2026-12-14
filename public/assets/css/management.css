@@ -24,3 +24,28 @@
 .dash-status-returned { color: #174e66; background: #dceef3; }
 .dash-status-cancelled { color: #82353a; background: #f9e6e6; }
 .dash-status-other { color: #47564e; background: #edf0ed; }
+
+/* Dashboard spacing */
+.dashboard { padding-top: clamp(1.5rem, 3vw, 2.5rem); padding-bottom: 3rem; }
+.dashboard > .dash-heading { margin-bottom: 1.5rem; }
+.dashboard .dash-heading p { margin-top: .5rem; }
+.dashboard .dash-kpis { gap: 1rem; margin: 0 0 1.5rem; }
+.dashboard .dash-kpi { min-height: 7rem; padding: 1.15rem !important; gap: .6rem; }
+.dashboard .dash-kpi span { line-height: 1.4; }
+.dashboard .dash-kpi strong { line-height: 1.1; }
+.dashboard .dash-section { padding: 1.35rem !important; margin-bottom: 1.5rem !important; }
+.dashboard .dash-section h2 { margin-bottom: 1rem; }
+.dashboard .dash-title { margin: 1.5rem 0 .85rem; }
+.dashboard .dash-operations { gap: 1rem; }
+.dashboard .dash-operations strong { margin-top: .35rem; }
+.dashboard .dash-analytics, .dashboard .dash-inventory { gap: 1rem; margin-bottom: 1.5rem; }
+.dashboard .dash-analytics .dash-section, .dashboard .dash-inventory .dash-section { margin-bottom: 0 !important; }
+.dashboard .chart-box { height: 240px; }
+.dashboard .dash-row { padding: .45rem 0; }
+.dashboard .table th, .dashboard .table td { padding-top: .65rem; padding-bottom: .65rem; }
+@media (max-width: 700px) {
+    .dashboard { padding-top: 1.25rem; }
+    .dashboard .dash-kpis, .dashboard .dash-analytics, .dashboard .dash-inventory { gap: .75rem; }
+    .dashboard .dash-kpi { min-height: 6rem; }
+    .dashboard .chart-box { height: 210px; }
+}
