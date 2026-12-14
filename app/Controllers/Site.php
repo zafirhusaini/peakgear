@@ -30,7 +30,11 @@ abstract class Site extends BaseController
         try {
             $result = (new \App\Libraries\RentalService())->run($action, $args);
             if ($action === 'book') {
-                session()->remove('cart');
+                $id = $args[3][0]['equipment_id'];
+                $cart = session('cart') ?? [];
+                $dates = session('cart_dates') ?? [];
+                unset($cart[$id], $dates[$id]);
+                session()->set(['cart' => $cart, 'cart_dates' => $dates]);
                 $url = '/bookings/'.$result;
             }
         } catch (\DomainException $error) {

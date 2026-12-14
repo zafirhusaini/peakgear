@@ -127,3 +127,11 @@ document.addEventListener('submit', event => {
     }
   });
 });
+
+document.querySelectorAll('article [data-book-item]').forEach(button => {
+  const preview = button.closest('article').querySelector('.filters');
+  preview.addEventListener('input', () => {
+    button.disabled = true;
+    button.textContent = 'Update preview to confirm';
+  });
+});
