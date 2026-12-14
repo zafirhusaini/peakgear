@@ -44,3 +44,9 @@ body:is([data-page="catalogue"], [data-page="item"]) {
 .cart-link .cart-count { position: absolute; right: -4px; top: -4px; background: #b52232; color: white; border: 2px solid white; border-radius: 2rem; min-width: 1.45rem; text-align: center; font: bold .75rem/1.2rem sans-serif; }
 #cart-popup { border: 0; border-radius: 1rem; padding: 2rem; max-width: min(26rem, 92vw); color: #20342c; box-shadow: 0 1rem 4rem #16261b33; }
 #cart-popup::backdrop { background: #10231bb3; }
+
+/* Reserve feedback space so adding an item does not shift the card actions. */
+.gear-card-body [data-cart-add] [role="status"] {
+    min-height: 3em;
+    line-height: 1.5;
+}
