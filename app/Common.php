@@ -13,3 +13,17 @@
  *
  * @see: https://codeigniter.com/user_guide/extending/common.html
  */
+
+function equipment_image(array $item): string
+{
+    $image = $item['image'] ?? '';
+    $code = strtolower($item['item_code'] ?? '');
+    if (preg_match('/^pg-[a-z]+-[0-9]{3}$/D', $code)) {
+        $base = 'assets/images/' . $code;
+        if (in_array($image, ['', 'assets/images/fallback.svg', $base . '.svg'], true)
+            && is_file(FCPATH . $base . '.webp')) {
+            return $base . '.webp';
+        }
+    }
+    return $image ?: 'assets/images/fallback.svg';
+}
