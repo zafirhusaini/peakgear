@@ -113,16 +113,34 @@ document.addEventListener('submit', event => {
       const response = await fetch(form.action, {
         method: 'POST', body: data, headers: {'X-Requested-With': 'XMLHttpRequest'}
       });
-      const result = await response.json();
-      if (!result.csrfHash || !Number.isInteger(result.count)) throw new Error();
-      for (const field of document.getElementsByName(result.csrfName)) {
-        field.value = result.csrfHash;
+      const type = response.headers.get('content-type') || '';
+      if (!type.includes('application/json')) {
+        status.textContent = response.redirected
+          ? 'Your session may have expired. Refresh the page and sign in again.'
+          : 'The cart could not be updated. Refresh the page and try again.';
+        return;
       }
-      document.querySelectorAll('.cart-count').forEach(badge => badge.textContent = result.count);
-      status.textContent = result.message;
+      const result = await response.json();
+      if (result.csrfName && result.csrfHash) {
+        for (const field of document.getElementsByName(result.csrfName)) {
+          field.value = result.csrfHash;
+        }
+      }
+      if (!response.ok) {
+        status.textContent = result.message || 'The cart could not be updated.';
+        return;
+      }
+      const count = Number(result.count);
+      if (!Number.isFinite(count)) {
+        status.textContent = 'Check your cart to see the updated quantity.';
+        return;
+      }
+      document.querySelectorAll('.cart-count').forEach(badge => badge.textContent = count);
+      status.textContent = result.message || 'Added to cart.';
       const popup = document.querySelector('#cart-popup');
-      if (response.ok && popup) {
-        popup.querySelector('[data-cart-message]').textContent = result.message;
+      if (popup && typeof popup.showModal === 'function') {
+        const message = popup.querySelector('[data-cart-message]');
+        if (message) message.textContent = status.textContent;
         if (!popup.open) popup.showModal();
       }
     } catch {
