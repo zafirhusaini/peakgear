@@ -26,7 +26,6 @@
             <?php if ($r['status'] === 'confirmed'): ?>
                 <a class="btn btn-green" href="/bookings/<?= (int) $r['id'] ?>/payment-demo">Pay now</a>
             <?php endif ?>
-            <a class="btn btn-outline-green" href="/bookings/<?= (int) $r['id'] ?>/pdf"><i class="bi bi-download" aria-hidden="true"></i> Download rental slip (PDF)</a>
             <a class="btn btn-outline-green" href="/cart">Return to cart</a>
         </div>
     </article>
