@@ -49,3 +49,13 @@
     .dashboard .dash-kpi { min-height: 6rem; }
     .dashboard .chart-box { height: 210px; }
 }
+
+/* Grid gaps provide spacing between dashboard cards. */
+.dashboard .dash-kpis > .panel,
+.dashboard .dash-analytics > .panel,
+.dashboard .dash-inventory > .panel {
+    margin: 0;
+    height: auto;
+    align-self: stretch;
+    min-width: 0;
+}
