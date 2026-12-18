@@ -10,6 +10,15 @@ class Account extends Site
         'phone'=>'required|string|regex_match[/^(?=(?:\D*\d){7})[+0-9 ()-]{7,20}$/]',
         'emergency'=>'required|string|regex_match[/^(?=(?:\D*\d){7})[+0-9 ()-]{7,20}$/]',
     ];
+    public static function malaysiaPhone(string $value): ?string
+    {
+        $number = preg_replace('/[ ()-]/', '', trim($value));
+        if (str_starts_with($number, '+60')) $number = substr($number, 3);
+        elseif (str_starts_with($number, '0')) $number = substr($number, 1);
+        if (!preg_match('/^(?:11[0-9]{8}|1[02-9][0-9]{7}|3[0-9]{8}|[4-79][0-9]{7}|8[0-9]{7})$/D', $number)) return null;
+        return '+60'.$number;
+    }
+
     public const PASSWORD_RULES = [
         'password'=>'required|string|min_length[8]|max_length[72]',
         'confirm'=>'required|string|matches[password]',
@@ -50,6 +59,10 @@ class Account extends Site
         }
         if (strlen($p['password']) > 72 || str_contains($p['password'], "\0")) {
             return $this->registrationErrors(['password'=>'Use at most 72 bytes without null characters.']);
+        }
+        foreach (['phone', 'emergency'] as $field) {
+            $p[$field] = self::malaysiaPhone($p[$field]);
+            if ($p[$field] === null) return $this->registrationErrors([$field => 'Enter a valid Malaysian phone number, e.g. +60 12 345 6789.']);
         }
         $email = strtolower(trim($p['email']));
         if (str_ends_with($email, '@adminpeakgear.com')) {
