@@ -511,3 +511,14 @@ for (const back of document.querySelectorAll('[data-booking-back]')) {
   } catch { /* Keep bookings fallback. */ }
 }
 
+
+const loginForm = document.querySelector('#login-form');
+if (loginForm) {
+  const submit = loginForm.querySelector('[type=submit]');
+  loginForm.addEventListener('submit', event => {
+    if (event.defaultPrevented) return;
+    if (submit.disabled) { event.preventDefault(); return; }
+    submit.disabled = true; submit.textContent = 'Signing in…';
+  });
+  window.addEventListener('pageshow', () => { submit.disabled = false; submit.textContent = 'Sign in'; });
+}
