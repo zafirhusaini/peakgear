@@ -1,10 +1,11 @@
-<main class="page-wrap cart-page">
+<main class="page-wrap rental-flow cart-page">
     <a class="page-back" href="<?=esc(base_url('equipment'))?>">← Back to equipment</a>
-    <span class="eyebrow">01 / Your selection</span><h1>Your rental cart</h1>
+    <nav class="review-progress" aria-label="Booking progress"><span aria-current="step">1. Cart</span><span>2. Review booking</span><span>3. Confirmation</span></nav>
+    <header class="review-heading"><h1>Your rental cart</h1><p>All items in your cart will share the same pickup and return dates.</p></header>
     <?php if (!$items): ?>
         <p>Your cart is empty.</p><a class="btn btn-green" href="/equipment">Browse equipment</a>
     <?php else: ?>
-        <p>All items in your cart will share the same pickup and return dates.</p>
+        <div class="review-grid cart-grid"><section class="cart-items" aria-label="Rental equipment">
         <?php foreach ($items as $item): $id = (int) $item['id']; ?>
             <article data-equipment-id="<?= $id ?>" data-quantity="<?= (int) $item['quantity'] ?>" class="panel mb-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-3">
@@ -24,6 +25,7 @@
                 </form>
             </article>
         <?php endforeach ?>
+        </section>
         <form id="group-booking" data-availability-url="<?= esc(base_url('cart/availability'), 'attr') ?>" method="post" action="/checkout" class="panel" >
             <?= csrf_field() ?>
             <h2 class="h5">Rental dates for all items</h2>
@@ -32,8 +34,8 @@
                 <label>Return date<input class="form-control" type="date" aria-describedby="due-error" name="due" min="<?= esc($start) ?>" value="<?= esc($end) ?>" required><small id="due-error" class="cart-error" aria-live="polite"></small></label>
             </div>
             <div class="cart-total"><small>Estimated rental total</small><p role="status" id="booking-estimate"></p></div>
-            <button class="btn btn-green">Proceed to checkout</button>
+            <button class="btn btn-green">Review booking</button>
             <button class="btn btn-outline-green" type="button" data-retry hidden>Retry availability</button>
-        </form>
+        </form></div>
     <?php endif ?>
 </main>
