@@ -112,7 +112,7 @@ class Account extends Site
         }
         $quantity = max(1, (int) session('pending_quantity'));
         session()->remove(['pending_item','pending_quantity']);
-        return redirect()->to(base_url($user['role'] === 'admin' ? 'management' : ($next ? 'equipment/'.(int)$next.'?quantity='.$quantity : 'dashboard')));
+        return redirect()->to(base_url($user['role'] === 'admin' ? 'management' : ($next ? 'equipment/'.(int)$next.'?quantity='.$quantity : '')));
     }
     public function logout()
     {
