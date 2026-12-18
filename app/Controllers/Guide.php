@@ -11,7 +11,7 @@ class Guide extends Site
 
     public function show(string $slug)
     {
-        $email = filter_var(env('contact.email', ''), FILTER_VALIDATE_EMAIL);
+        $email = filter_var(env('contact.email', ''), FILTER_VALIDATE_EMAIL) ?: 'customerservice@peakgear.com';
         return $this->page(self::PAGES[$slug], 'guide', compact('slug','email'));
     }
 }
