@@ -365,6 +365,7 @@ for (const form of document.querySelectorAll('form.filters')) {
   if (form.method !== 'get' || form.hasAttribute('data-confirm')) continue;
   const submit = form.querySelector('button[type=submit], button:not([type])');
   if (!submit || submit.name || submit.hasAttribute('formaction')) continue;
+  const manual = form.hasAttribute('data-manual-filters');
   let timer;
   let navigating = false;
   const fields = form.elements;
@@ -386,6 +387,7 @@ for (const form of document.querySelectorAll('form.filters')) {
     clearTimeout(timer);
     timer = setTimeout(apply, 600);
   };
+  if (!manual) {
   form.addEventListener('input', event => {
     if (event.isComposing || !event.target.name) return;
     if (isTyping(event.target)) schedule();
@@ -399,6 +401,7 @@ for (const form of document.querySelectorAll('form.filters')) {
     if (isTyping(field)) schedule();
     else if (field.matches('select, input[type=date], input[type=checkbox], input[type=radio]')) apply();
   });
+  }
   form.addEventListener('submit', event => {
     clearTimeout(timer);
     if (navigating || !ordered('pickup', 'due') || !ordered('from', 'until') || !ordered('min', 'max', true)) {
@@ -418,7 +421,7 @@ for (const form of document.querySelectorAll('form.filters')) {
   window.addEventListener('pageshow', () => { navigating = false; });
   // Retain the manual action for invalid ranges and as an accessible fallback.
   submit.textContent = 'Apply filters';
-  submit.title = 'Filters apply automatically; you can also apply them manually.';
+  submit.title = manual ? 'Apply selected filters' : 'Filters apply automatically; you can also apply them manually.';
   if (form.classList.contains('catalogue-filters')) {
     submit.hidden = true;
     for (const field of form.elements) {
