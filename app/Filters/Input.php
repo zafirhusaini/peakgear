@@ -22,7 +22,7 @@ class Input implements FilterInterface
             'status'=>$path==='management/equipment' ? ['Available','Unavailable','Inactive'] : ['confirmed','picked_up','returned','cancelled'],
             'action'=>\App\Controllers\Gear::TYPES,
             'type'=>['rentals','inventory','adjustments'],
-            'overdue'=>['1'], 'due_today'=>['1'], 'missed'=>['1'], 'damaged'=>['1'],
+            'condition'=>['damaged','undamaged','held'], 'overdue'=>['1'], 'due_today'=>['1'], 'missed'=>['1'], 'damaged'=>['1'],
             'months'=>['all','6','12','24','36'], 'sort'=>['low','high'],
         ];
         foreach ($enums as $key=>$values) {
