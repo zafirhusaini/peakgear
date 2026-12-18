@@ -12,14 +12,15 @@ foreach ($fields as $key):
     [$label,$type,$autocomplete]=$definitions[$key];
 ?>
 <div>
-<label for="<?=$key?>"><?=$label?></label>
+<label for="<?=$key?>"><?=$label?> <span aria-hidden="true">*</span></label>
 <div class="input-group">
 <input class="form-control" id="<?=$key?>" name="<?=$key?>" type="<?=$type?>" autocomplete="<?=$autocomplete?>" required
 <?php if ($type!=='password'): ?>value="<?=esc($values[$key]??'')?>"<?php elseif ($autocomplete==='new-password'): ?>minlength="8" maxlength="72"<?php endif ?>
-aria-invalid="<?=isset($errors[$key])?'true':'false'?>" aria-describedby="<?=$key?>-error"
-<?php if ($type==='tel'): ?>maxlength="20" pattern="[+0-9 \(\)\-]{7,20}"<?php elseif ($type==='email'): ?>maxlength="191"<?php elseif ($key==='fullname'): ?>minlength="2" maxlength="100"<?php endif ?>>
+aria-invalid="<?=isset($errors[$key])?'true':'false'?>" aria-describedby="<?=$key?>-error<?php if (in_array($type,['tel','email'],true)): ?> <?=$key?>-hint<?php endif ?>"
+<?php if ($type==='tel'): ?>placeholder="+60 12 345 6789" inputmode="tel" maxlength="20" pattern="[+0-9 \(\)\-]{7,20}"<?php elseif ($type==='email'): ?>placeholder="name@example.com" maxlength="191"<?php elseif ($key==='fullname'): ?>minlength="2" maxlength="100"<?php endif ?>>
 <?php if ($type==='password'): ?><button type="button" class="btn btn-outline-secondary" data-show="<?=$key?>" aria-controls="<?=$key?>">Show</button><?php endif ?>
 </div>
-<small class="text-danger" id="<?=$key?>-error"><?=esc($errors[$key]??'')?></small>
+<?php if ($type==='tel'): ?><small class="text-muted" id="<?=$key?>-hint">Malaysia (+60) · Example: +60 12 345 6789 or 012-3456789</small><?php elseif ($type==='email'): ?><small class="text-muted" id="<?=$key?>-hint">Example: name@example.com</small><?php endif ?>
+<small class="text-danger d-block" aria-live="polite" id="<?=$key?>-error"><?=esc($errors[$key]??'')?></small>
 </div>
 <?php endforeach ?>
