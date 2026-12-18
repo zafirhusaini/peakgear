@@ -308,6 +308,7 @@ if (booking) {
   due.addEventListener('change',()=>{rows.forEach(row=>delete row.dataset.stock);controls();schedule();});
   retry.addEventListener('click',refresh);
   booking.addEventListener('submit',event=>{if(saving||dirty()||uncertain||!datesValid()||checkout.disabled)event.preventDefault();});
+  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
   controls();refresh();
 }
 
@@ -497,6 +498,6 @@ const policyBack = document.querySelector('[data-policy-back]');
 if (policyBack && document.referrer) {
   try {
     const previous = new URL(document.referrer);
-    if (previous.origin === location.origin && previous.pathname !== location.pathname && !/\\/checkout(?:\\/|$)/.test(previous.pathname)) policyBack.href = previous.href;
+    if (previous.origin === location.origin && previous.pathname !== location.pathname && !/\/checkout(?:\/|$)/.test(previous.pathname)) policyBack.href = previous.href;
   } catch { /* Keep the safe fallback link. */ }
 }
