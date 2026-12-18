@@ -7,12 +7,7 @@ class Hiker extends Site
 {
     public function dashboard()
     {
-        $base = db_connect()->table('rentals')->where('user_id', session('uid'));
-        $upcoming = (clone $base)->where('status','confirmed')->where('return_due_date >=',date('Y-m-d'))
-            ->orderBy('pickup_date')->limit(4)->get()->getResultArray();
-        $active = (clone $base)->where('status','picked_up')->orderBy('return_due_date')->limit(4)->get()->getResultArray();
-        $recent = $base->orderBy('id','DESC')->limit(4)->get()->getResultArray();
-        return $this->page('My dashboard','customer/dashboard',compact('active','upcoming','recent'));
+        return redirect()->to(base_url('bookings'));
     }
 
     public function profile()
