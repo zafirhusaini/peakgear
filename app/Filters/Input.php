@@ -22,6 +22,7 @@ class Input implements FilterInterface
             'status'=>$path==='management/equipment' ? ['Available','Unavailable','Inactive'] : ['confirmed','picked_up','returned','cancelled'],
             'action'=>\App\Controllers\Gear::TYPES,
             'type'=>['rentals','inventory','adjustments'],
+            'period'=>['all','today','week','month','last_month','year','custom'],
             'condition'=>['damaged','undamaged','held'], 'overdue'=>['1'], 'due_today'=>['1'], 'missed'=>['1'], 'damaged'=>['1'],
             'months'=>['all','6','12','24','36'], 'sort'=>['low','high'],
         ];
@@ -30,8 +31,8 @@ class Input implements FilterInterface
         }
         $from = queryValue('from');
         $until = queryValue('until');
-        if (($from!=='' && !validDay($from)) || ($until!=='' && !validDay($until))
-            || ($from && $until && $until<$from)) return $this->invalid();
+        if (!in_array($path,['management/reports','management/reports/pdf','management/reports/excel'],true) && (($from!=='' && !validDay($from)) || ($until!=='' && !validDay($until))
+            || ($from && $until && $until<$from))) return $this->invalid();
         if ($path === 'management/calendar' && $from !== '' && ($from < date('Y-m-d') || $from > '9999-11-30' || ($until !== '' && $until > (new \DateTimeImmutable($from))->modify('+30 days')->format('Y-m-d')))) return $this->invalid();
         foreach (['item','customer','quantity'] as $field) {
             if (queryValue($field)!=='' && !preg_match('/^[1-9]\d{0,17}$/D',queryValue($field))) return $this->invalid();
