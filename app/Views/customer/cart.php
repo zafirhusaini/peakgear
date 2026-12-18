@@ -1,5 +1,5 @@
-<main class="page-wrap">
-    <a class="btn btn-outline-green page-back" href="<?=esc(base_url('equipment'))?>">← Back to equipment</a>
+<main class="page-wrap cart-page">
+    <a class="page-back" href="<?=esc(base_url('equipment'))?>">← Back to equipment</a>
     <span class="eyebrow">01 / Your selection</span><h1>Your rental cart</h1>
     <?php if (!$items): ?>
         <p>Your cart is empty.</p><a class="btn btn-green" href="/equipment">Browse equipment</a>
