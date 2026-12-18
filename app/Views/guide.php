@@ -1,4 +1,21 @@
 <main class="page-wrap guide">
+<?php if ($slug==='rental-policy'): ?>
+<?php $reviewQuote = session('quote'); ?>
+<?php if (session('role')==='hiker' && service('request')->getGet('from')==='review' && is_array($reviewQuote) && !empty($reviewQuote['cart']) && $reviewQuote['cart']===session('cart')): ?>
+<form method="post" action="<?=esc(base_url('checkout'))?>" class="page-back-form">
+<?=csrf_field()?>
+<input type="hidden" name="pickup" value="<?=esc($reviewQuote['start'],'attr')?>">
+<input type="hidden" name="due" value="<?=esc($reviewQuote['end'],'attr')?>">
+<?php foreach ($reviewQuote['cart'] as $id=>$quantity): ?>
+<input type="hidden" name="selected[]" value="<?= (int)$id ?>">
+<input type="hidden" name="quantities[<?= (int)$id ?>]" value="<?= (int)$quantity ?>">
+<?php endforeach ?>
+<button type="submit" class="btn btn-outline-green page-back">← Back to booking review</button>
+</form>
+<?php else: ?>
+<a class="btn btn-outline-green page-back" href="<?=esc(base_url(session('role')==='hiker'?'cart':'equipment'))?>" data-policy-back>← Go back</a>
+<?php endif ?>
+<?php endif ?>
 <span class="eyebrow">PeakGear Rent</span><h1><?=esc($title)?></h1>
 <nav class="guide-links"><a href="/how-it-works">Rental steps</a><a href="/gear-guide">Packing guide</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></nav>
 <?php if ($slug==='gear-guide'): ?>
