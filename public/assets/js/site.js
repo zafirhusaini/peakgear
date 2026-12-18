@@ -491,3 +491,12 @@ if (reviewConfirm) {
   });
   window.addEventListener('pageshow', () => { submitting=false; submit.disabled=false; submit.textContent='Confirm rental booking'; status.textContent=''; });
 }
+
+// Return to the previous internal page when policy was opened outside checkout.
+const policyBack = document.querySelector('[data-policy-back]');
+if (policyBack && document.referrer) {
+  try {
+    const previous = new URL(document.referrer);
+    if (previous.origin === location.origin && previous.pathname !== location.pathname && !/\\/checkout(?:\\/|$)/.test(previous.pathname)) policyBack.href = previous.href;
+  } catch { /* Keep the safe fallback link. */ }
+}
