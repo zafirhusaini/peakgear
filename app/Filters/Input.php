@@ -23,7 +23,7 @@ class Input implements FilterInterface
             'action'=>\App\Controllers\Gear::TYPES,
             'type'=>['rentals','inventory','adjustments'],
             'overdue'=>['1'], 'due_today'=>['1'], 'missed'=>['1'], 'damaged'=>['1'],
-            'months'=>['3','6','12'], 'sort'=>['low','high'],
+            'months'=>['all','1','3','6','12','24','36'], 'sort'=>['low','high'],
         ];
         foreach ($enums as $key=>$values) {
             if (queryValue($key)!=='' && !in_array(queryValue($key),$values,true)) return $this->invalid();
