@@ -85,8 +85,19 @@ class Office extends Site
         $params=['type'=>$type,'q'=>queryValue('q')];
         if ($type !== 'inventory') { $params['period']=$period; if ($period==='custom') $params += compact('from','until'); }
         if ($type==='adjustments') $params['action']=queryValue('action');
-        $sort = $type==='adjustments' ? (queryValue('sort') ?: 'newest') : 'newest';
-        if ($type==='adjustments') $params['sort']=$sort;
+        $sortOptions = [
+            'rentals'=>['newest'=>'Newest booking first','oldest'=>'Oldest booking first','pickup_asc'=>'Pickup date (earliest first)','pickup_desc'=>'Pickup date (latest first)','amount_high'=>'Booking value (high to low)','amount_low'=>'Booking value (low to high)','customer_az'=>'Customer (A–Z)'],
+            'inventory'=>['equipment_az'=>'Equipment (A–Z)','equipment_za'=>'Equipment (Z–A)','stock_high'=>'Total stock (high to low)','stock_low'=>'Total stock (low to high)','available_high'=>'Available stock (high to low)','available_low'=>'Available stock (low to high)'],
+            'adjustments'=>['newest'=>'Newest first','oldest'=>'Oldest first','equipment_az'=>'Equipment (A–Z)','quantity_high'=>'Quantity (high to low)','quantity_low'=>'Quantity (low to high)','adjustment_type'=>'Adjustment type'],
+        ];
+        $sort = queryValue('sort');
+        if (!isset($sortOptions[$type][$sort])) $sort = array_key_first($sortOptions[$type]);
+        $params['sort']=$sort;
+        $category = $type==='inventory' ? queryValue('category') : '';
+        if ($type==='inventory') {
+            $params['category']=$category;
+            if ($category!=='') { $q->where('category',$category); $filters[]='Category: '.$category; }
+        }
         $periodLabel=$type==='inventory'?'Current inventory':($periods[$period]??'All Time').($from && $until && !$error ? ' ('.$from.' to '.$until.')' : '');
         $filters[]=$periodLabel;
         if ($error && $format) return $this->done('/management/reports?'.http_build_query($params),$error);
@@ -108,12 +119,19 @@ class Office extends Site
         }
         $column = ['rentals'=>'total_amount','inventory'=>'total_stock','adjustments'=>'quantity'][$type];
         $sum = (clone $q)->selectSum($column,'amount')->get()->getRow()->amount ?? 0;
-        if ($type==='adjustments') {
-            [$sortColumn,$direction] = match($sort) {
-                'oldest'=>['created_at','ASC'], 'equipment_az'=>['equipment_name','ASC'], 'quantity_high'=>['quantity','DESC'], 'quantity_low'=>['quantity','ASC'], 'adjustment_type'=>['adjustment_type','ASC'], default=>['created_at','DESC'],
-            };
-            $q->orderBy($sortColumn,$direction);
-        }
+        [$sortColumn,$direction] = match($sort) {
+            'oldest'=>[$type==='rentals'?'id':'created_at','ASC'],
+            'newest'=>[$type==='rentals'?'id':'created_at','DESC'],
+            'equipment_az'=>['equipment_name','ASC'], 'equipment_za'=>['equipment_name','DESC'],
+            'pickup_asc'=>['pickup_date','ASC'], 'pickup_desc'=>['pickup_date','DESC'],
+            'amount_high'=>['total_amount','DESC'], 'amount_low'=>['total_amount','ASC'],
+            'customer_az'=>['customer_name','ASC'],
+            'stock_high'=>['total_stock','DESC'], 'stock_low'=>['total_stock','ASC'],
+            'available_high'=>['available_stock','DESC'], 'available_low'=>['available_stock','ASC'],
+            'quantity_high'=>['quantity','DESC'], 'quantity_low'=>['quantity','ASC'],
+            'adjustment_type'=>['adjustment_type','ASC'],
+        };
+        $q->orderBy($sortColumn,$direction);
         if (in_array($format,['pdf','excel'],true)) {
             $rows=$q->orderBy('id','DESC')->get()->getResultArray();
             $results=['rows'=>$rows,'count'=>count($rows)];
@@ -147,6 +165,6 @@ class Office extends Site
             $xml->endElement(); $xml->endElement(); $xml->endElement(); $xml->endDocument();
             return $this->response->download('peakgear-'.$type.'.xml',$xml->outputMemory())->setContentType('application/vnd.ms-excel');
         }
-        return $this->page('Reports','management/reports',compact('type','columns','summary','period','periods','from','until','params','error')+$results);
+        return $this->page('Reports','management/reports',compact('type','columns','summary','period','periods','from','until','params','error','sortOptions','sort','category')+$results);
     }
 }
