@@ -10,7 +10,7 @@ class Office extends Site
         $summary = \App\Libraries\Reports::query('dashboard_summary')->get()->getRowArray();
         $period = queryValue('months');
         $months = $period === 'all' ? 'all' : (int)$period;
-        if (!in_array($months, ['all',1,3,6,12,24,36], true)) {
+        if (!in_array($months, ['all',6,12,24,36], true)) {
             $months = 6;
         }
         $current = new \DateTimeImmutable('first day of this month');
