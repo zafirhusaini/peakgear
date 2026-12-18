@@ -363,4 +363,10 @@ for (const form of document.querySelectorAll('form.filters')) {
   // Retain the manual action for invalid ranges and as an accessible fallback.
   submit.textContent = 'Apply filters';
   submit.title = 'Filters apply automatically; you can also apply them manually.';
+  if (form.classList.contains('catalogue-filters')) {
+    submit.hidden = true;
+    for (const field of form.elements) {
+      if (!form.contains(field)) field.addEventListener('change', apply);
+    }
+  }
 }
