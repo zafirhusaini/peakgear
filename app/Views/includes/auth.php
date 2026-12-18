@@ -7,7 +7,7 @@
 <form <?=$login?'':'id="registration"'?> method="post" class="fields account-fields">
 <?=csrf_field()?>
 <?=view('includes/fields',['errors'=>$errors??session('errors'),'values'=>$values??[],'login'=>$login,'fields'=>$login?['email','password']:['fullname','email','phone','emergency','password','confirm']])?>
-<?php if (!$login): ?><small class="account-password-hint">Use at least 8 characters.</small><?php endif ?>
+
 <button class="btn btn-green account-submit" type="submit"><?=$login?'Sign in':'Create account'?></button>
 </form>
 <p class="account-switch"><?=$login?'New here? <a href="/register">Create an account</a>':'Already registered? <a href="/login">Log in</a>'?></p></section>
