@@ -205,11 +205,19 @@ if (booking) {
     }
     return !a && !b;
   };
+  const withinStock = row => !row.hasAttribute('data-stock') || Number(inputOf(row).value) <= Number(row.dataset.stock);
   const controls = () => rows.forEach(row => {
     const input = inputOf(row), count = Number(row.dataset.stock ?? 999999999);
     row.querySelector('[data-step="-1"]').disabled = uncertain || Number(input.value)<=1;
     row.querySelector('[data-step="1"]').disabled = uncertain || Number(input.value)>=count;
     input.readOnly = uncertain;
+    const invalid = !input.validity.valid || !withinStock(row);
+    input.setAttribute('aria-invalid',String(invalid));
+    if (row.hasAttribute('data-stock')) {
+      const label = row.querySelector('[data-availability]');
+      label.textContent = !withinStock(row) ? (count === 0 ? 'Unavailable for these dates. Change dates or remove item.' : 'Only '+count+' available. Reduce quantity to '+count+' or change dates.') : count+' available';
+      label.classList.toggle('text-danger',!withinStock(row));
+    }
   });
   const refresh = async () => {
     const rev = ++revision;
@@ -222,7 +230,8 @@ if (booking) {
     const cents = rows.reduce((sum,row)=>sum+BigInt(row.querySelector('[data-cents]').dataset.cents)*BigInt(inputOf(row).value),0n)*BigInt(days);
     const over = cents > 999999999999n;
     estimate.textContent = over ? 'Total exceeds booking limit' : 'RM '+(cents/100n).toLocaleString('en-MY')+'.'+String(cents%100n).padStart(2,'0')+' · '+days+(days===1?' day':' days');
-    if (saving || dirty() || uncertain) return;
+    controls();
+    if (saving || uncertain) return;
     pending = new AbortController();
     try {
       const url = new URL(booking.dataset.availabilityUrl,document.baseURI);
@@ -243,6 +252,7 @@ if (booking) {
         enough = enough && ok;
       }
       controls();
+      if (rows.some(r=>inputOf(r).value!==inputOf(r).defaultValue && inputOf(r).validity.valid && withinStock(r))) { clearTimeout(timer); timer=setTimeout(save,500); }
       checkout.disabled = !enough || over || dirty() || saving || uncertain;
     } catch {
       if (rev!==revision) return;
@@ -252,8 +262,8 @@ if (booking) {
   };
   const save = async () => {
     if (saving || uncertain || !datesValid()) return;
-    const row = rows.find(row=>inputOf(row).value!==inputOf(row).defaultValue && inputOf(row).validity.valid);
-    if (!row) { refresh(); return; }
+    const row = rows.find(row=>inputOf(row).value!==inputOf(row).defaultValue && inputOf(row).validity.valid && withinStock(row));
+    if (!row) { controls(); return; }
     const input = inputOf(row), form = input.form, msg = row.querySelector('.cart-item-message');
     if (!input.validity.valid) { msg.textContent='Enter a whole number of at least 1'; return; }
     saving=true; checkout.disabled=true; controls();
@@ -276,9 +286,9 @@ if (booking) {
         msg.textContent='';
       }
     } catch { uncertain=true; msg.textContent='Could not confirm update. Refresh the cart before continuing.'; }
-    finally { saving=false; controls(); refresh(); if (dirty()&&!uncertain) { clearTimeout(timer); timer=setTimeout(save,350); } }
+    finally { saving=false; controls(); refresh(); if (!uncertain && rows.some(r=>inputOf(r).value!==inputOf(r).defaultValue && inputOf(r).validity.valid && withinStock(r))) { clearTimeout(timer); timer=setTimeout(save,350); } }
   };
-  const schedule = () => { clearTimeout(timer); refresh(); timer=setTimeout(save,500); };
+  const schedule = () => { clearTimeout(timer); controls(); refresh(); timer=setTimeout(save,500); };
   for (const row of rows) {
     const input=inputOf(row), form=input.form;
     row.querySelector('[data-manual]').hidden=true;
