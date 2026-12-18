@@ -17,7 +17,7 @@
 <?php endif ?>
 <?php endif ?>
 <?php if ($slug==='rental-policy'): ?><header class="review-heading"><h1><?=esc($title)?></h1><p>Understand rental charges, collection and returns.</p></header><?php else: ?><span class="eyebrow">PeakGear Rent</span><h1><?=esc($title)?></h1><?php endif ?>
-<nav class="guide-links"><a href="/how-it-works">Rental steps</a><a href="/gear-guide">Packing guide</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></nav>
+<?php if ($slug!=='rental-policy'): ?><nav class="guide-links"><a href="/how-it-works">Rental steps</a><a href="/gear-guide">Packing guide</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></nav><?php endif ?>
 <?php if ($slug==='gear-guide'): ?>
 <img class="panorama" src="/assets/images/traverse.webp" alt="Two backpackers on a mountain trail">
 <h2>Start with the route</h2>
