@@ -8,7 +8,7 @@
 <label data-report-category <?=$type!=='inventory'?'hidden':''?>>Category<select class="form-select" name="category" <?=$type!=='inventory'?'disabled':''?>><option value="">All categories</option><?php foreach(\App\Controllers\Shop::CATEGORIES as $c): ?><option value="<?=esc($c)?>" <?=$category===$c?'selected':''?>><?=esc($c)?></option><?php endforeach ?></select></label>
 <label data-report-sort>Sort by<select class="form-select" name="sort"><?php foreach($sortOptions[$type] as $key=>$label): ?><option value="<?=esc($key)?>" <?=$sort===$key?'selected':''?>><?=esc($label)?></option><?php endforeach ?></select></label>
 <?php foreach(['from'=>'Start date','until'=>'End date'] as $k=>$label): ?><label data-report-date <?=$type==='inventory'||$period!=='custom'?'hidden':''?>><?=$label?><input type="date" class="form-control" name="<?=$k?>" aria-describedby="report-date-error" <?=$type==='inventory'||$period!=='custom'?'disabled':'required'?> value="<?=esc($period==='custom'?($k==='from'?$from:$until):'')?>"></label><?php endforeach ?>
-<button class="btn btn-green" type="submit">Apply filters</button><a class="btn btn-outline-green" href="<?=esc(base_url('management/reports'))?>">Reset filters</a>
+<div class="report-filter-actions"><button class="btn btn-green" type="submit">Apply filters</button><a class="btn btn-outline-green" href="<?=esc(base_url('management/reports'))?>">Reset filters</a></div>
 <p class="admin-date-error text-danger" id="report-date-error" aria-live="polite" <?=$error?'':'hidden'?>><?=esc($error)?></p></form>
 <section class="panel admin-results"><div class="admin-heading"><div><h2><?=esc($labels[$type])?></h2><p class="admin-note"><?=esc($summary)?></p></div><?php if($count && !$error): ?><div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-green" href="<?=esc(base_url('management/reports/pdf').'?'.http_build_query($params))?>"><i class="bi bi-download" aria-hidden="true"></i> Download PDF</a></div><?php endif ?></div>
 <?=view('includes/table',compact('columns','rows'))?></section><?=view('includes/pages',compact('pages','page'))?></main>
@@ -20,7 +20,11 @@
 .report-filter-panel label[hidden],.report-filter-panel p[hidden]{display:none!important}
 .report-filter-panel label input,.report-filter-panel label select{width:100%;margin-top:6px}
 .report-filter-panel [data-report-date]{grid-column:span 3}
-.report-filter-panel .btn{grid-column:span 1;min-width:0;white-space:normal}
+.report-filter-panel .report-filter-actions{grid-column:5/-1;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.report-filter-panel .report-filter-actions .btn{white-space:nowrap;min-width:0}
+.report-filter-panel[data-custom="true"] .report-filter-actions{grid-column:1/-1}
+@media(max-width:1100px){.report-filter-panel .report-filter-actions{grid-column:1/-1}}
+@media(max-width:550px){.report-filter-panel .report-filter-actions .btn{flex:1}}
 .report-filter-panel .admin-date-error{grid-column:1/-1;margin:0;font-size:13px}
 .report-filter-panel .report-invalid{border-color:#a32232!important}
 @media(max-width:1100px){.layout .report-page>.report-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.report-filter-panel label,.report-filter-panel [data-report-date]{grid-column:auto}}
