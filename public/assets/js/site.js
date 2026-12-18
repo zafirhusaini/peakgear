@@ -510,3 +510,20 @@ for (const back of document.querySelectorAll('[data-booking-back]')) {
     if (previous.origin === list.origin && previous.pathname !== location.pathname && (previous.pathname === list.pathname || previous.pathname.startsWith(list.pathname + '/')) && !previous.pathname.endsWith('/pdf')) back.href = previous.href;
   } catch { /* Keep bookings fallback. */ }
 }
+
+const bookingFilters = document.querySelector('#booking-filters');
+if (bookingFilters) {
+  const from = bookingFilters.elements.from, until = bookingFilters.elements.until;
+  const error = bookingFilters.querySelector('.booking-filter-error');
+  const validate = () => {
+    const invalid = Boolean(from.value && until.value && from.value > until.value);
+    until.setCustomValidity(invalid ? 'Choose an end date on or after the start date.' : '');
+    until.setAttribute('aria-invalid', String(invalid));
+    error.hidden = !invalid;
+    error.textContent = invalid ? 'Pickup until must be on or after Pickup from.' : '';
+    return !invalid;
+  };
+  from.addEventListener('input', validate); until.addEventListener('input', validate);
+  bookingFilters.addEventListener('submit', event => { if (!validate()) { event.preventDefault(); until.reportValidity(); } });
+  validate();
+}
