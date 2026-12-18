@@ -193,3 +193,8 @@ form[aria-busy="true"] button{opacity:.65;pointer-events:none;cursor:wait}
     .products > .gear-card-body { padding: 9px; border-radius: 11px; }
     .products > .gear-card-body .card-actions > * { flex-basis: 100%; }
 }
+
+/* Keep public and management navigation visible while scrolling. */
+.mast, .workspace > .topbar { position: sticky; top: 0; z-index: 1030; background: #fff; box-shadow: 0 2px 8px #173d2e0d; }
+html { scroll-padding-top: 92px; }
+@media (max-width: 760px) { html { scroll-padding-top: 78px; } }
