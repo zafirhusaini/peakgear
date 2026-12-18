@@ -475,3 +475,19 @@ for (const form of document.querySelectorAll('.account-fields')) {
     }
   }, true);
 }
+
+// Prevent accidental duplicate confirmation while the booking is being processed.
+const reviewConfirm = document.querySelector('#review-confirm');
+if (reviewConfirm) {
+  const submit = reviewConfirm.querySelector('button[type=submit]');
+  const status = reviewConfirm.querySelector('[role=status]');
+  let submitting = false;
+  document.addEventListener('submit', event => {
+    if (event.target !== reviewConfirm || event.defaultPrevented) return;
+    if (submitting) { event.preventDefault(); return; }
+    submitting = true; submit.disabled = true;
+    submit.textContent = 'Confirming booking…';
+    status.textContent = 'Please wait while we confirm your booking.';
+  });
+  window.addEventListener('pageshow', () => { submitting=false; submit.disabled=false; submit.textContent='Confirm rental booking'; status.textContent=''; });
+}
