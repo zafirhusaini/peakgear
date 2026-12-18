@@ -1,6 +1,7 @@
-<main class="page-wrap">
-    <article class="panel mx-auto" style="max-width:48rem">
-        <span class="eyebrow">PeakGear Rent</span>
+<main class="page-wrap rental-flow receipt-page">
+    <a class="page-back" href="<?=esc(base_url('bookings'))?>">← Back to bookings</a>
+    <?php if ($r['status']==='confirmed'): ?><nav class="review-progress" aria-label="Booking progress"><span>1. Cart</span><span>2. Review booking</span><span aria-current="step">3. Confirmation</span></nav><?php endif ?>
+    <article class="panel receipt-panel">
         <h1><?=$r['status']==='confirmed'?'Booking confirmed':'Booking receipt'?></h1>
         <p><?= $r['status']==='confirmed' ? 'Save your reference for collection.' : 'Keep this reference for your records.' ?> No online payment was taken.</p>
         <a class="btn btn-green" href="/bookings/<?=$r['id']?>">Track booking</a>
