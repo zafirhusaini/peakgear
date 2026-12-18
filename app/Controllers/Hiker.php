@@ -29,6 +29,14 @@ class Hiker extends Site
         if (!$this->validateData($fields, Account::PROFILE_RULES)) {
             return $this->invalid('/profile');
         }
+        $existing = $this->record('users', session('uid'));
+        foreach (['phone'=>'phone', 'emergency'=>'emergency_contact'] as $field=>$column) {
+            $normalized = Account::malaysiaPhone($fields[$field]);
+            if ($normalized === null && $fields[$field] !== $existing[$column]) {
+                return $this->fieldError('/profile', $field, 'Enter a valid Malaysian phone number, e.g. +60 12 345 6789.');
+            }
+            $fields[$field] = $normalized ?? $existing[$column];
+        }
         $email = strtolower(trim($fields['email']));
         if (str_ends_with($email,'@adminpeakgear.com') || mb_strlen(trim($fields['fullname'])) < 2) {
             return $this->fieldError('/profile', mb_strlen(trim($fields['fullname'])) < 2 ? 'fullname' : 'email', 'Check the name and email domain.');
