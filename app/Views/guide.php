@@ -1,7 +1,7 @@
 <main class="page-wrap guide">
 <?php if ($slug==='rental-policy'): ?>
 <?php $reviewQuote = session('quote'); ?>
-<?php if (session('role')==='hiker' && service('request')->getGet('from')==='review' && is_array($reviewQuote) && !empty($reviewQuote['cart']) && $reviewQuote['cart']===session('cart')): ?>
+<?php if (session('role')==='hiker' && service('request')->getGet('source')==='review' && is_array($reviewQuote) && !empty($reviewQuote['cart']) && $reviewQuote['cart']===session('cart')): ?>
 <form method="post" action="<?=esc(base_url('checkout'))?>" class="page-back-form">
 <?=csrf_field()?>
 <input type="hidden" name="pickup" value="<?=esc($reviewQuote['start'],'attr')?>">
