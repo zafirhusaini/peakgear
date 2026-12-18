@@ -81,3 +81,5 @@
 .workspace .admin-empty{text-align:center;padding:28px;color:#61736a}
 .workspace .admin-date-error{flex-basis:100%;margin:0}
 @media(max-width:700px){.workspace .filters label{flex-basis:100%}.workspace .admin-results{padding:12px}}
+
+.layout .admin-field-error{display:block;color:#a32232;font-size:13px;margin-top:5px;line-height:1.4}.layout .admin-field-error[hidden]{display:none!important}.layout .admin-invalid{border-color:#a32232!important}.layout .admin-invalid:focus{box-shadow:0 0 0 2px rgba(163,34,50,.12)}
