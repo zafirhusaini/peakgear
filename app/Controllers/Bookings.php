@@ -30,7 +30,7 @@ class Bookings extends Site
         if (($search = queryValue('q')) !== '') {
             $q->groupStart()->like('r.rental_code', $search)->orLike('r.customer_name', $search)->groupEnd();
         }
-        foreach (['status' => 'r.status','from' => 'r.pickup_date >=','until' => 'r.pickup_date <='] as $key => $col) {
+        foreach (($admin ? ['status' => 'r.status','from' => 'r.pickup_date >=','until' => 'r.pickup_date <='] : ['status' => 'r.status']) as $key => $col) {
             if ($value = queryValue($key)) {
                 $q->where($col, $value);
             }
