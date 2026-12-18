@@ -392,7 +392,7 @@ for (const form of document.querySelectorAll('.account-fields')) {
     let message = '';
     if (!v.trim()) message = 'Please enter ' + ({fullname:'your full name',email:'your email address',phone:'your phone number',emergency:'an emergency contact number',current:'your current password',password:'your password',confirm:'your password again'}[key] || 'a value') + '.';
     else if (key === 'fullname' && v.trim().length < 2) message = 'Enter at least 2 characters for your name.';
-    else if (key === 'email' && (field.validity.typeMismatch || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(v))) message = 'Enter an email in the format name@example.com.';
+    else if (key === 'email' && (field.validity.typeMismatch || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(v))) message = 'Enter an email in the format name@example.com';
     else if (field.type === 'tel') {
       const n = v.replace(/[ ()-]/g,'').replace(/^(?:\+60|0)/,'');
       if (!/^(?:11[0-9]{8}|1[02-9][0-9]{7}|3[0-9]{8}|[4-79][0-9]{7}|8[0-9]{7})$/.test(n) && !(form.classList.contains('account-profile') && v === field.dataset.initial)) message = 'Use a Malaysian number, e.g. 12 345 6789 or 11 1234 5678.';
