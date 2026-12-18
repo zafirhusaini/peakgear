@@ -207,9 +207,9 @@ if (booking) {
   };
   const controls = () => rows.forEach(row => {
     const input = inputOf(row), count = Number(row.dataset.stock ?? 999999999);
-    row.querySelector('[data-step="-1"]').disabled = saving || uncertain || Number(input.value)<=1;
-    row.querySelector('[data-step="1"]').disabled = saving || uncertain || Number(input.value)>=count;
-    input.readOnly = saving || uncertain;
+    row.querySelector('[data-step="-1"]').disabled = uncertain || Number(input.value)<=1;
+    row.querySelector('[data-step="1"]').disabled = uncertain || Number(input.value)>=count;
+    input.readOnly = uncertain;
   });
   const refresh = async () => {
     const rev = ++revision;
@@ -252,7 +252,7 @@ if (booking) {
   };
   const save = async () => {
     if (saving || uncertain || !datesValid()) return;
-    const row = rows.find(row=>inputOf(row).value!==inputOf(row).defaultValue);
+    const row = rows.find(row=>inputOf(row).value!==inputOf(row).defaultValue && inputOf(row).validity.valid);
     if (!row) { refresh(); return; }
     const input = inputOf(row), form = input.form, msg = row.querySelector('.cart-item-message');
     if (!input.validity.valid) { msg.textContent='Enter a whole number of at least 1'; return; }
@@ -266,18 +266,19 @@ if (booking) {
       const result = await response.json();
       if (!result.csrfName || !result.csrfHash) throw Error();
       for (const field of document.getElementsByName(result.csrfName)) field.value=result.csrfHash;
-      if (!response.ok) { input.value=input.defaultValue; msg.textContent=result.message; }
+      if (!response.ok) { if (input.value === requested) input.value=input.defaultValue; msg.textContent=result.message; }
       else {
-        input.defaultValue=requested; row.dataset.quantity=requested;
+        const latest = input.value;
+        input.defaultValue=requested; input.value=latest; row.dataset.quantity=requested;
         row.querySelector('[data-units]').dataset.units=requested;
         row.querySelector('input[name^="quantities"]').value=requested;
         document.querySelectorAll('.cart-count').forEach(el=>el.textContent=result.count);
-        msg.textContent='Quantity updated';
+        msg.textContent='';
       }
     } catch { uncertain=true; msg.textContent='Could not confirm update. Refresh the cart before continuing.'; }
-    finally { saving=false; controls(); refresh(); if (dirty()&&!uncertain) { const next=rows.find(r=>inputOf(r).value!==inputOf(r).defaultValue); if(inputOf(next).validity.valid) save(); } }
+    finally { saving=false; controls(); refresh(); if (dirty()&&!uncertain) { clearTimeout(timer); timer=setTimeout(save,350); } }
   };
-  const schedule = () => { clearTimeout(timer); refresh(); timer=setTimeout(save,350); };
+  const schedule = () => { clearTimeout(timer); refresh(); timer=setTimeout(save,500); };
   for (const row of rows) {
     const input=inputOf(row), form=input.form;
     row.querySelector('[data-manual]').hidden=true;
