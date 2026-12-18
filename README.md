@@ -1,6 +1,6 @@
 # PeakGear Rent
 
-A CodeIgniter 4 rental application with a date-aware catalogue, Hiker accounts, grouped checkout, inventory and return inspections. [Test evidence](TESTING.md) · [Screenshots](docs/home.webp) · [Photography](IMAGE_CREDITS.md) · [Hosting](HOSTING.md)
+A CodeIgniter 4 rental application with a date-aware catalogue, Hiker accounts, grouped checkout, inventory and return inspections. [Pilot results](docs/qa/PILOT_TEST_REPORT.md) · [Release checklist](docs/qa/RELEASE_READINESS.md) · [Screenshots](docs/home.webp) · [Photography](IMAGE_CREDITS.md) · [Hosting](HOSTING.md)
 
 ## Local setup on Windows with Laragon
 
@@ -20,7 +20,7 @@ Use PHP 8.3 or later, MySQL 8 with InnoDB, Composer 2, and a current browser. En
    notepad .env
    ```
 
-2. In phpMyAdmin create an empty local database called peakgear (utf8mb4). Select it and use Import twice, first **database/peakgear.sql** for the five tables and constraints, then **database/catalogue.sql** for 24 items. Skip both imports if using an existing populated installation. Verify that rentals.rental_days is generated and the schema matches the release. No migration is required.
+2. In phpMyAdmin create an empty local database called peakgear (utf8mb4). Select it and use Import, first **database/peakgear.sql** for the five tables and constraints, then optionally **database/catalogue.sql** for 24 sample items. For zero business records import only the schema. Skip both imports if using an existing populated installation. Verify that rentals.rental_days is generated and the schema matches the release. No migration is required. The new PeakGear session cookie requires signing in again after this update.
 3. In .env set database.default.database to the actual database name. Set database.default.username and database.default.password to your MySQL login. Some fresh Laragon installations use root with an empty password. Use that only if it matches your local settings. The database name and login are separate values. Match the port to MySQL (normally 3306). Use a dedicated restricted account for hosting. Keep .env private.
 4. Choose **one** URL below. Save the matching app.baseURL with a trailing slash. Give PHP write access to writable/ and public/uploads/equipment/. Preserve hidden files.
 
@@ -42,7 +42,7 @@ For Spark, keep MySQL and the terminal running. Stop the server with Ctrl+C. To 
 
 ### Accounts and walkthrough
 
-Register a Hiker through Sign up. For an administrator register a separate local test account, then edit just that row in phpMyAdmin under users and change role from hiker to admin. Log out and sign back in. Keep password hashes intact.
+Register a Hiker through Sign up. Provision staff with `php spark peakgear:admin` in a private terminal using an owner-approved identity ending in `@adminpeakgear.com`. Store the generated secret securely and rotate it in Management → Change password.
 
 1. Select today for both dates, filter for tents and add two units. Review the cart, confirm and download the slip.
 2. Open a separate administrator browser profile. Follow Today's Pickups to the reference and record collection. Check the active rental on the Hiker dashboard.
@@ -52,8 +52,8 @@ Register a Hiker through Sign up. For an administrator register a separate local
 ### Routes and operating rules
 
 - Guests use /equipment, /equipment/{id}, /how-it-works, /gear-guide, /about, /contact, /faq, /rental-policy, /privacy and /terms.
-- Hikers use /dashboard, /profile, /password, /cart, /bookings and booking detail, receipt, confirmation, demo and PDF routes. Review and confirmation are separate POST actions. The payment simulation charges nothing.
-- Staff use /management and its equipment, rentals, calendar, customers, condition, utilisation and reports routes. The sidebar links directly to overdue rentals and the filtered stock history. Run `php spark routes` for exact methods and filters.
-- Dates use Asia/Kuala_Lumpur. Both dates reserve stock. Billing uses the difference between dates, minimum one day. Returns are complete inspections. Overdue collected units remain unavailable. The user, role, dates, price and availability are checked server-side. A new checkout review supersedes an earlier one. Session locking and single-use tokens cannot guarantee durable idempotency across independent sessions or crashes.
+- Hikers use /dashboard, /profile, /password, /cart, /bookings and booking detail, receipt, confirmation and PDF routes. Review and confirmation are separate POST actions. PeakGear records bookings only. No online payment is taken.
+- Staff use /management and its equipment, rentals, calendar, customers, condition, password, utilisation and reports routes. Staff can cancel confirmed rentals with a private reason and review missed collections after the due date. The sidebar links directly to overdue rentals and the filtered stock history. Run `php spark routes` for exact methods and filters.
+- Dates use Asia/Kuala_Lumpur. Both dates reserve stock. Billing uses the difference between dates, minimum one day. Returns are complete inspections. Overdue collected units remain unavailable. The user, role, dates, price and availability are checked server-side. A new checkout review supersedes an earlier one. The same server review always maps to the same unique rental reference. Separate reviews are independent requests. Check My bookings after an interrupted confirmation.
 - Report values include cancelled booking amounts and do not represent payments. Utilisation measures the share of reserved units collected for the scheduled pickup period. Narrow searches to 500 matching rows or fewer for report PDFs. The calendar shows up to 31 days per view.
 - Configure contact.email locally with an approved address for the email link. Collection arrangements, fees, privacy and terms need owner/legal review. Password recovery, notifications, real payments and asset-level maintenance remain outside this five-table implementation.

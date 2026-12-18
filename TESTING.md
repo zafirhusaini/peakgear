@@ -1,4 +1,6 @@
-# PeakGear v2 verification
+# PeakGear v2 verification archive
+
+For current results and commands see the [December pilot](docs/qa/PILOT_TEST_REPORT.md). The earlier run below predates removal of the payment simulation and the new staff workflows.
 
 Tests used synthetic data in an isolated Linux environment with PHP 8.4.27, CodeIgniter 4.7.7, MySQL 8.4.13, Apache 2.4 and Chromium. The baseline was bf642ac1fa0f462f0ebeb74281fea2771e05f63f. These results apply to the tested local configurations.
 
