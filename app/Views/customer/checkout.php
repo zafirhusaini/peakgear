@@ -1,11 +1,33 @@
-<main class="page-wrap">
-<section class="panel mx-auto" style="max-width:48rem">
-<span class="eyebrow">02 / Check your dates</span><h1>Review your booking</h1>
-<p>Pickup <?=esc($start)?> · Return <?=esc($end)?> · <?=$days?> billing day(s)</p>
-<?php foreach($rows as $row): ?><div class="d-flex justify-content-between border-top py-3 gap-3"><div><strong><?=esc($row['item']['name'])?></strong><br><?=$row['quantity']?> × <?= rm_currency($row['item']['daily_rate']) ?> / day</div><strong><?= rm_currency($row['subtotal']) ?></strong></div><?php endforeach ?>
-<p class="h4 border-top pt-3">Total <?= rm_currency($total) ?></p>
-<p>The return day reserves stock. Billing uses the difference between dates, with a one-day minimum. <a href="/rental-policy">Rental policy</a></p>
-<form method="post" action="/checkout/confirm" data-confirm="Confirm your rental for these dates?">
+<main class="page-wrap review-page">
+<nav class="review-progress" aria-label="Booking progress"><a href="<?=esc(base_url('cart'))?>">1. Cart</a><span aria-current="step">2. Review booking</span><span>3. Confirmation</span></nav>
+<header class="review-heading"><h1>Review your booking</h1><p>Check your equipment, rental dates and total before confirming.</p></header>
+<div class="review-grid">
+<section class="panel review-details" aria-labelledby="review-dates">
+<h2 id="review-dates">Rental dates</h2>
+<div class="review-dates">
+<div><small>Pickup date</small><strong><?=esc(date('D, j M Y', strtotime($start)))?></strong></div>
+<div><small>Return date</small><strong><?=esc(date('D, j M Y', strtotime($end)))?></strong></div>
+<div><small>Rental duration</small><strong><?= (int)$days ?> <?= $days == 1 ? 'day' : 'days' ?></strong></div>
+</div>
+<div class="review-section-heading"><h2>Rental equipment</h2><a href="<?=esc(base_url('cart'))?>">Edit cart</a></div>
+<?php foreach($rows as $row): ?>
+<article class="review-item">
+<img width="56" height="56" src="<?=esc(base_url(equipment_image($row['item'])))?>" alt="">
+<div class="review-item-info"><strong><?=esc($row['item']['name'])?></strong><small><?= (int)$row['quantity'] ?> × <?=rm_currency($row['item']['daily_rate'])?> / day × <?= (int)$days ?> <?= $days == 1 ? 'day' : 'days' ?></small></div>
+<strong class="review-price"><?=rm_currency($row['subtotal'])?></strong>
+</article>
+<?php endforeach ?>
+</section>
+<aside class="panel review-summary" aria-labelledby="review-summary-title">
+<h2 id="review-summary-title">Booking summary</h2>
+<dl><div><dt>Total quantity</dt><dd><?=array_sum(array_column($rows,'quantity'))?> items</dd></div><div><dt>Rental duration</dt><dd><?= (int)$days ?> <?= $days == 1 ? 'day' : 'days' ?></dd></div></dl>
+<div class="review-total"><span>Total rental cost</span><strong><?=rm_currency($total)?></strong></div>
+<p class="review-note">Rental charges are based on the days between pickup and return, with a minimum of one day. Equipment is reserved through the return date. <a href="<?=esc(base_url('rental-policy'))?>">Rental policy</a></p>
+<form id="review-confirm" method="post" action="<?=esc(base_url('checkout/confirm'))?>" data-confirm="Confirm this rental booking for <?=esc(rm_currency($total),'attr')?>?">
 <?=csrf_field()?><input type="hidden" name="token" value="<?=esc($token)?>">
-<button class="btn btn-green">Confirm rental booking</button> <a class="btn btn-outline-green" href="/cart">Back to cart</a>
-</form></section></main>
+<button type="submit" class="btn btn-green">Confirm rental booking</button>
+<a class="btn btn-outline-green" href="<?=esc(base_url('cart'))?>">Back to cart</a>
+<p class="review-submit-status" role="status"></p>
+</form>
+</aside>
+</div></main>
