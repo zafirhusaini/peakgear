@@ -187,6 +187,12 @@ with sync_playwright() as p:
         "equipment/1",
     ]:
         go("/management/" + url)
+        nav = t.locator("nav a[aria-current=page]")
+        assert nav.count() == 1
+        if url == "rentals?overdue=1":
+            assert nav.get_attribute("aria-label") == "Overdue"
+        if url.startswith("reports?type=adjustments"):
+            assert nav.get_attribute("aria-label") == "Stock history"
     pdf("/management/utilisation/pdf")
     go("/management/reports?type=rentals&q=missing-ref-xyz")
     assert "0 records" in t.locator("main").inner_text()

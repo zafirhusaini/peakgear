@@ -97,3 +97,5 @@ body{background:var(--cream)}
 .side .navitem{min-height:44px}
 .side small{letter-spacing:.09em}
 @media(max-width:800px){.workspace .crumb{display:none}.workspace .table-responsive{max-width:100%}.side.open{overflow-y:auto}}
+.workspace .crumb{color:#506058}
+.btn-outline-secondary[data-show]{--bs-btn-color:#40554a;--bs-btn-border-color:#62746b;--bs-btn-hover-bg:#40554a;--bs-btn-hover-border-color:#40554a}
