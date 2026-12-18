@@ -26,8 +26,8 @@ class Operations extends Site
                 SUM(CASE WHEN a.adjustment_type='repaired' THEN a.quantity ELSE 0 END) AS repairs_recorded", false)
             ->join('stock_adjustments a','a.equipment_id=e.id','left')
             ->groupBy('e.id')->orderBy('e.damaged_stock','DESC')->orderBy('e.name')->orderBy('e.id');
-        $category = queryValue('category') ?: Shop::CATEGORIES[0];
-        $query->where('e.category',$category);
+        $category = queryValue('category') ?: 'all';
+        if ($category !== 'all') $query->where('e.category',$category);
         if (queryValue('damaged')==='1' || queryValue('condition')==='damaged') $query->where('e.damaged_stock >',0);
         if (queryValue('condition')==='undamaged') $query->where('e.damaged_stock',0);
         if (queryValue('condition')==='held') $query->where('e.company_hold_stock >',0);
@@ -43,13 +43,13 @@ class Operations extends Site
         $selectedId = (int) queryValue('item');
         $byId = array_column($gear,null,'id');
         if ($category === '' && isset($byId[$selectedId])) $category = $byId[$selectedId]['category'];
-        if ($category === '') $category = $gear[0]['category'] ?? $categories[0];
-        $matching = array_values(array_filter($gear, static fn($g) => $g['category'] === $category));
+        if ($category === '') $category = 'all';
+        $matching = array_values(array_filter($gear, static fn($g) => $category === 'all' || $g['category'] === $category));
         if ($selectedId && (!isset($byId[$selectedId]) || $byId[$selectedId]['category'] !== $category)) {
             $selectedId = 0;
             session()->setFlashdata('notice','Select equipment from the chosen category.');
         }
-        $items = $selectedId ? [$byId[$selectedId]] : $matching;
+        $items = $matching;
         $from = queryValue('from',date('Y-m-d'));
         if (!validDay($from) || $from < date('Y-m-d') || $from > '9999-11-30') {
             $from = date('Y-m-d');
@@ -108,8 +108,8 @@ class Operations extends Site
             COALESCE(ROUND(100*SUM(IF(i.actual_pickup_date IS NOT NULL,i.quantity,0))/NULLIF(SUM(i.quantity),0),1),0) collected_percent
             ",false)->join('('.$lines->getCompiledSelect().') i','e.id=i.equipment_id','left',false)
             ->groupBy('e.id')->orderBy('collected_units','DESC')->orderBy('e.name')->orderBy('e.id');
-        $category = queryValue('category') ?: Shop::CATEGORIES[0];
-        $query->where('e.category',$category);
+        $category = queryValue('category') ?: 'all';
+        if ($category !== 'all') $query->where('e.category',$category);
         $results = resultPage($query,$format==='pdf'?500:25);
         $columns = ['item_code','name','booked_units','collected_units','collected_percent'];
         $summary = "Scheduled pickup $from through $until inclusive. Collection rate = units with a recorded pickup divided by booked units, excluding cancellations. Repeated rentals count separately. Zero when no bookings. This measures booking fulfilment, not time in use.";
