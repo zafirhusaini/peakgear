@@ -84,3 +84,58 @@ check($db->table('rentals')->where('id',$exact)->get()->getRow()->status==='pick
 $service->run('inspect',[$exact,$admin,[$id=>['damaged_qty'=>0]]]);
 check($service->available($item(),$today,$next)===3,'returned lines release stock');
 $db->table('equipment_items')->where('id',$id)->update(['is_active'=>0]);
+
+// A grouped checkout and its retry share one immutable, server-generated review.
+$db->table('equipment_items')->where('id',$id)->update(['is_active'=>1]);
+$db->table('equipment_items')->insert(['item_code'=>$tag.'B','category'=>'Camping Tents',
+    'name'=>'Second item','total_stock'=>2,'daily_rate'=>'0.09']);
+$second = $db->insertID();
+$kit = [
+    ['equipment_id'=>$second,'quantity'=>2,'rate'=>'0.09'],
+    ['equipment_id'=>$id,'quantity'=>1,'rate'=>'1.23'],
+];
+$review = bin2hex(random_bytes(24));
+$confirm = fn () => $service->run('book', [$user,$today,$end,$kit,$review]);
+$group = $confirm();
+check((int) $confirm() === (int) $group, 'same review resolves to the original booking');
+$totals = $db->query('SELECT COUNT(*) n, SUM(i.subtotal) amount, r.total_amount
+    FROM rental_items i JOIN rentals r ON r.id=i.rental_id WHERE r.id=? GROUP BY r.id', [$group])->getRowArray();
+check($totals['n']==2 && $totals['amount']==='4.23' && $totals['total_amount']==='4.23', 'MYR group total equals both lines');
+$db->table('equipment_items')->where('id',$second)->update(['daily_rate'=>'10.00']);
+check($db->table('rental_items')->where(['rental_id'=>$group,'equipment_id'=>$second])->get()->getRow()->daily_rate==='0.09', 'historical rate retained');
+reject(fn () => $service->run('staff_cancel',[$group,$admin,['reason'=>'   ']]));
+reject(fn () => $service->run('staff_cancel',[$group,$user,['reason'=>'invalid role']]));
+$service->run('collect',[$group,$admin]);
+reject(fn () => $service->run('staff_cancel',[$group,$admin,['reason'=>'already out']]));
+reject(fn () => $service->run('inspect',[$group,$admin,[$second=>['damaged_qty'=>1],$id=>['damaged_qty'=>2]]]));
+check($db->table('rental_items')->where('rental_id',$group)->where('returned_qty >',0)->countAllResults()===0
+    && !$db->table('stock_adjustments')->where('equipment_id',$second)->countAllResults(), 'failed return rolls back the entire kit and audit');
+$service->run('inspect',[$group,$admin,[$second=>['damaged_qty'=>1],$id=>['damaged_qty'=>0]]]);
+$record = $db->table('rentals')->where('id',$group)->get()->getRowArray();
+check($record['returned_by']==$admin && $record['collected_by']==$admin && $record['actual_pickup_date']
+    && $record['actual_return_date'] && $record['status']==='returned', 'staff and timestamps on both transitions');
+$move = fn ($type, $n=1, $reason='Pilot') => $service->run('adjust',[$second,$admin,$type,$n,$reason]);
+reject(fn () => $move('stock_out',2));
+reject(fn () => $move('stock_in',1,'  '));
+reject(fn () => $move('stock_in',0));
+reject(fn () => $move('repaired',2));
+foreach (['repaired','company_hold','company_release','stock_in','stock_out','damaged','repaired'] as $type) $move($type);
+reject(fn () => $move('company_release'));
+$balance = $db->table('equipment_items')->where('id',$second)->get()->getRowArray();
+check($balance['total_stock']==2 && !$balance['company_hold_stock'] && !$balance['damaged_stock']
+    && $db->table('stock_adjustments')->where(['equipment_id'=>$second,'admin_id'=>$admin])->countAllResults()===8, 'six adjustment types reconcile with damage audit');
+$before = $db->table('rentals')->countAllResults();
+foreach ([0, -1, 1.5, '2', 999999999] as $quantity) reject(fn () => $book($today,$today,$quantity));
+foreach (['2020-01-01','2029-02-29','not-a-date'] as $bad) reject(fn () => $book($bad,$end,1));
+reject(fn () => $service->run('book',[$user,$today,$end,[$kit[1],$kit[1]]]));
+reject(fn () => $service->run('book',[$user,$today,$end,array_reverse($kit)]));
+check($db->table('rentals')->countAllResults()===$before, 'invalid lines and stale second rate leave no bookings');
+$cancel = $book($today,$end,3);
+$service->run('staff_cancel',[$cancel,$admin,['reason'=>'Missed pickup']]);
+$closed = $db->table('rentals')->where('id',$cancel)->get()->getRowArray();
+check($closed['cancelled_at'] && str_contains($closed['remarks'], 'staff #'.$admin.' ')
+    && str_contains($closed['remarks'],'Missed pickup') && $service->available($item(),$today,$end)===3, 'staff cancellation audit and released stock');
+reject(fn () => $service->run('staff_cancel',[$cancel,$admin,['reason'=>'duplicate']]));
+$db->table('equipment_items')->whereIn('id',[$id,$second])->update(['is_active'=>0]);
+check(\App\Libraries\Reports::query('inventory_report')->where('id',$second)->get()->getRow()->available_stock==0,
+    'inactive inventory reports zero bookable units');

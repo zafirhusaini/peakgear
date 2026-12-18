@@ -1,6 +1,7 @@
 from playwright.sync_api import sync_playwright
 import secrets, subprocess, os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 # This script creates local fixtures, including a temporary administrator.
 if os.getenv("PGR_ISOLATED") != "yes":
@@ -9,7 +10,10 @@ if not __debug__:
     raise SystemExit("Assertions must be enabled.")
 errors = []
 
-base = "http://127.0.0.1:8088"
+base = os.getenv("PGR_BASE", "http://127.0.0.1:8088").rstrip("/")
+origin = urlsplit(base)
+if origin.scheme != "http" or origin.hostname not in ("localhost", "127.0.0.1") or origin.path not in ("", "/peakgear"):
+    raise SystemExit("Expected local test URL")
 
 
 def sql(q):
@@ -28,11 +32,18 @@ def sql(q):
     ).strip()
 
 
-if (
-    "database.default.database = pgr_v3_test"
-    not in Path(".env").read_text().splitlines()
-):
-    raise SystemExit("Expected database.default.database = pgr_v3_test in .env")
+config = Path(".env").read_text().splitlines()
+if not {
+    "database.default.database = pgr_v3_test",
+    "database.default.hostname = 127.0.0.1",
+    "database.default.port = " + os.getenv("PGR_PORT", "3306"),
+    f"app.baseURL = '{base}/'",
+}.issubset(config):
+    raise SystemExit("Verify that the isolated database, port and base URL match .env")
+
+
+if sql("SELECT database(), @@port") != "pgr_v3_test\t" + os.getenv("PGR_PORT", "3306"):
+    raise SystemExit("Test database mismatch")
 
 
 def go(path):
@@ -102,8 +113,13 @@ with sync_playwright() as p:
     email = register()
     login(email)
     page()
+    for expired in ("/checkout", "/checkout/confirm"):
+        go(expired)
+        assert t.url == base + "/cart" and "expired" in t.content()
     go("/equipment/1")
     fill(quantity=2)
+    submit("button.btn-outline-green")
+    assert t.url.endswith("/equipment/1?quantity=2")
     submit("[data-add]")
     page()
     submit("[data-days] button")
@@ -117,7 +133,10 @@ with sync_playwright() as p:
 
     pdf(path + "/pdf")
     assert t.request.get(base + "/management").status == 403
-    go(path + "/payment-demo")
+    assert "payment-demo" not in t.content()
+    assert t.request.get(base + path + "/payment-demo").status == 404
+    go(path + "/confirmed")
+    go(path + "/receipt")
     go("/bookings")
     go("/profile")
     fill(fullname="QA Updated")
@@ -158,13 +177,14 @@ with sync_playwright() as p:
     submit()
     assert "Password changed" in t.content()
     t.click('[aria-label="Account menu"]')
-    submit('[action="/logout"] button')
+    submit('[action$="/logout"] button')
     assert t.url == base + "/"
     admin = register()
     sql("update users set role='admin' where email='" + admin + "'")
     login(admin)
     page()
     go("/management/rentals/" + ref)
+    pdf("/management/rentals/" + ref + "/pdf")
     submit("[data-confirm] button")
     t.locator("input[type=number]").first.fill("1")
     submit("[data-confirm] button")
@@ -207,6 +227,10 @@ with sync_playwright() as p:
     adminpage = t
     create()
     guest = t
+    for path_part in ("/", "/equipment", "/equipment/1", "/login", "/register", "/gear-guide",
+                      "/about", "/how-it-works", "/contact", "/faq", "/privacy", "/terms", "/rental-policy"):
+        assert t.request.head(base + path_part).status == 200
+    print("Public HEAD routes passed")
     for who, urls in [
         (
             guest,
@@ -226,11 +250,13 @@ with sync_playwright() as p:
                 "/register",
             ],
         ),
-        (owner, ["/dashboard", "/profile", "/password", "/bookings", path, "/cart"]),
+        (owner, ["/dashboard", "/profile", "/password", "/bookings", path, path + "/receipt", path + "/confirmed", "/cart"]),
         (
             adminpage,
             [
                 "/management",
+                "/management/password",
+                "/management/equipment/new",
                 "/management/rentals",
                 "/management/calendar",
                 "/management/equipment",
@@ -254,6 +280,8 @@ with sync_playwright() as p:
         for u in urls:
             go(u)
             t.evaluate("document.fonts.ready")
+            if u == "/cart":
+                t.wait_for_selector("#group-booking button.btn-green:enabled")
             assert t.evaluate("""async () => {
               const images = Array.from(document.images);
               images.forEach(i=>i.loading='eager');
@@ -409,19 +437,36 @@ with sync_playwright() as p:
     submit("button.btn-green")
     assert "Equipment saved" in t.content(), t.locator("body").inner_text()[:300]
     i = sql("select id from equipment_items where name='" + code + "'")
+    original = Path("public") / sql("select image from equipment_items where id=" + i)
+    assert original.is_file()
     go("/management/equipment/" + i)
+    t.locator("[name=photo]").set_input_files("public/assets/images/dusk.webp")
     fill(name=code + "edit")
     submit("button.btn-green")
     assert sql("select name from equipment_items where id=" + i) == code + "edit"
+    replacement = Path("public") / sql("select image from equipment_items where id=" + i)
+    assert replacement.is_file() and not original.exists()
     go("/management/equipment/" + i)
     submit("form[action$=delete] button")
     assert not sql("select id from equipment_items where id=" + i)
+    assert not replacement.exists()
     print("CRUD with WebP passed")
     go("/management/equipment/new")
+    uploads = set(Path("public/uploads/equipment").iterdir())
     fill(name=code, daily_rate="2.49", total_stock="1")
     t.locator("[name=photo]").set_input_files("README.md")
     submit("button.btn-green")
     assert not sql("select id from equipment_items where name='" + code + "'")
+    go("/management/equipment/new")
+    fill(name=code, daily_rate="2.49", total_stock="1")
+    t.locator("[name=photo]").set_input_files({
+        "name": "mistake.png", "mimeType": "image/webp",
+        "buffer": Path("public/assets/images/dusk.webp").read_bytes(),
+    })
+    submit("button.btn-green")
+    assert "matching file extension" in t.content()
+    assert not sql("select id from equipment_items where name='" + code + "'")
+    assert uploads == set(Path("public/uploads/equipment").iterdir())
     print("Invalid upload rejected")
     create()
     go("/register")
@@ -438,6 +483,17 @@ with sync_playwright() as p:
     go("/register")
     response = post_form("/register", {**registration, "email": "bad", "password": "x"})
     assert 'aria-invalid="true"' in response.text() and pw not in response.text()
+    for key, value in (("fullname", "   "), ("fullname", "x"*101), ("phone", "123"),
+                       ("emergency", ""), ("confirm", pw+"x")):
+        go("/register")
+        response = post_form("/register", {**registration, key: value})
+        assert 'aria-invalid="true"' in response.text() and pw not in response.text()
+    go("/register")
+    assert post_form("/register", {**registration, "role": "admin"}).status == 400
+    for invalid in ("/equipment?min=1.999", "/equipment?sort=none", "/equipment/0",
+                    "/equipment?page=0", "/equipment?quantity=1000000000"):
+        assert t.request.get(base + invalid).status == 400
+    print("Registration and filter validation passed")
     for k in range(12):
         go("/login")
         fill(email=admin, password="invalid")
