@@ -23,7 +23,7 @@ class Input implements FilterInterface
             'action'=>\App\Controllers\Gear::TYPES,
             'type'=>['rentals','inventory','adjustments'],
             'overdue'=>['1'], 'due_today'=>['1'], 'missed'=>['1'], 'damaged'=>['1'],
-            'months'=>['all','1','3','6','12','24','36'], 'sort'=>['low','high'],
+            'months'=>['all','6','12','24','36'], 'sort'=>['low','high'],
         ];
         foreach ($enums as $key=>$values) {
             if (queryValue($key)!=='' && !in_array(queryValue($key),$values,true)) return $this->invalid();
@@ -32,6 +32,7 @@ class Input implements FilterInterface
         $until = queryValue('until');
         if (($from!=='' && !validDay($from)) || ($until!=='' && !validDay($until))
             || ($from && $until && $until<$from)) return $this->invalid();
+        if ($path === 'management/calendar' && $from !== '' && ($from < date('Y-m-d') || $from > '9999-11-30' || ($until !== '' && $until > (new \DateTimeImmutable($from))->modify('+30 days')->format('Y-m-d')))) return $this->invalid();
         foreach (['item','customer','quantity'] as $field) {
             if (queryValue($field)!=='' && !preg_match('/^[1-9]\d{0,17}$/D',queryValue($field))) return $this->invalid();
         }
