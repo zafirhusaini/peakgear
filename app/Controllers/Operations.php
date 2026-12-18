@@ -34,11 +34,19 @@ class Operations extends Site
     public function calendar()
     {
         $db = db_connect();
-        $gear = $db->table('equipment_items')->select('id,name,is_active,total_stock,company_hold_stock,damaged_stock')->orderBy('name')->orderBy('id')->get()->getResultArray();
-        $item = array_column($gear,null,'id')[(int)queryValue('item')] ?? $gear[0] ?? null;
-        if (queryValue('item') !== '' && (!$item || (int) $item['id'] !== (int) queryValue('item'))) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        $gear = $db->table('equipment_items')->select('id,name,category,is_active,total_stock,company_hold_stock,damaged_stock')->orderBy('name')->orderBy('id')->get()->getResultArray();
+        $categories = Shop::CATEGORIES;
+        $category = queryValue('category');
+        $selectedId = (int) queryValue('item');
+        $byId = array_column($gear,null,'id');
+        if ($category === '' && isset($byId[$selectedId])) $category = $byId[$selectedId]['category'];
+        if ($category === '') $category = $gear[0]['category'] ?? $categories[0];
+        $matching = array_values(array_filter($gear, static fn($g) => $g['category'] === $category));
+        if ($selectedId && (!isset($byId[$selectedId]) || $byId[$selectedId]['category'] !== $category)) {
+            $selectedId = 0;
+            session()->setFlashdata('notice','Select equipment from the chosen category.');
         }
+        $items = $selectedId ? [$byId[$selectedId]] : $matching;
         $from = queryValue('from',date('Y-m-d'));
         if (!validDay($from) || $from < date('Y-m-d') || $from > '9999-11-30') {
             $from = date('Y-m-d');
@@ -49,8 +57,9 @@ class Operations extends Site
             $until = $start->modify('+6 days')->format('Y-m-d');
             session()->setFlashdata('notice','Select up to 31 consecutive days. Showing one week.');
         }
-        $days = [];
-        if ($item) {
+        $availability = [];
+        foreach ($items as $item) {
+            $days = [];
             $reservations = $db->query("SELECT r.id,r.rental_code,r.pickup_date,r.return_due_date,
                 r.status,i.quantity FROM rentals r JOIN rental_items i ON i.rental_id=r.id
                 WHERE i.equipment_id=? AND ((r.status='confirmed' AND r.pickup_date<=? AND r.return_due_date>=?)
@@ -74,8 +83,9 @@ class Operations extends Site
                     $days[$day]['events'][] = $r + compact('label');
                 }
             }
+            $availability[$item['id']] = $days;
         }
-        return $this->page('Availability calendar','management/calendar',compact('gear','item','from','until','days'));
+        return $this->page('Availability calendar','management/calendar',compact('gear','categories','category','selectedId','items','from','until','availability'));
     }
 
     public function utilisation($format = null)
