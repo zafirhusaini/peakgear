@@ -8,14 +8,17 @@ class Office extends Site
     {
         $db = db_connect();
         $summary = \App\Libraries\Reports::query('dashboard_summary')->get()->getRowArray();
-        $months = (int)queryValue('months');
-        if (!in_array($months, [3,6,12], true)) {
+        $period = queryValue('months');
+        $months = $period === 'all' ? 'all' : (int)$period;
+        if (!in_array($months, ['all',1,3,6,12,24,36], true)) {
             $months = 6;
         }
-        $first = (new \DateTimeImmutable('first day of this month'))->modify('-'.($months - 1).' months');
+        $current = new \DateTimeImmutable('first day of this month');
+        $earliest = $months === 'all' ? $db->table('rentals')->selectMin('created_at')->get()->getRow()->created_at : null;
+        $first = $months === 'all' ? ($earliest ? new \DateTimeImmutable(substr($earliest,0,7).'-01') : $current) : $current->modify('-'.($months - 1).' months');
         $series = [];
-        for ($i = 0;$i < $months;$i++) {
-            $series[$first->modify("+$i months")->format('Y-m')] = 0;
+        for ($month = $first; $month <= $current; $month = $month->modify('+1 month')) {
+            $series[$month->format('Y-m')] = 0;
         }
         $counts = $db->query("SELECT DATE_FORMAT(created_at,'%Y-%m') month, COUNT(*) n FROM rentals WHERE created_at >= ? GROUP BY month", [$first->format('Y-m-d')])->getResultArray();
         foreach ($counts as $row) {
