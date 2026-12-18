@@ -211,3 +211,6 @@ html { scroll-padding-top: 92px; }
 @media(max-width:999px){.account-auth{grid-template-columns:minmax(0,1fr);max-width:640px;margin-block:18px;gap:16px}.account-auth .feature{height:140px}.account-auth .account-panel{padding:20px}}
 
 .account-validation-summary{grid-column:1/-1;border:1px solid #e7b4ad;background:#fff5f3;color:#9b241a;border-radius:8px;padding:10px 12px;font-size:.875rem}.account-validation-summary[hidden]{display:none}.account-field small.text-danger:not(:empty){font-weight:500;color:#b42318!important}.account-field input[aria-invalid=true]:focus{box-shadow:0 0 0 3px #b4231822}.account-field small.text-muted{line-height:1.35}
+
+/* Minimal account form: show guidance or error, never both. */
+.account-field:has(input[aria-invalid=true]) small.text-muted{display:none}.account-field small.text-muted{color:#66756c!important;font-size:.76rem}.account-field small.text-danger:not(:empty){font-size:.78rem;line-height:1.35}.account-validation-summary{background:transparent;border:0;border-left:3px solid #b42318;border-radius:0;padding:5px 10px}.account-country{font-size:.85rem;background:#f3f5f1}.account-input button[data-show]{font-size:.8rem;padding-inline:10px}.account-auth .account-fields{row-gap:14px}.account-auth .account-panel{box-shadow:none}
