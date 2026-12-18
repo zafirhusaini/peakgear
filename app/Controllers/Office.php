@@ -85,6 +85,8 @@ class Office extends Site
         $params=['type'=>$type,'q'=>queryValue('q')];
         if ($type !== 'inventory') { $params['period']=$period; if ($period==='custom') $params += compact('from','until'); }
         if ($type==='adjustments') $params['action']=queryValue('action');
+        $sort = $type==='adjustments' ? (queryValue('sort') ?: 'newest') : 'newest';
+        if ($type==='adjustments') $params['sort']=$sort;
         $periodLabel=$type==='inventory'?'Current inventory':($periods[$period]??'All Time').($from && $until && !$error ? ' ('.$from.' to '.$until.')' : '');
         $filters[]=$periodLabel;
         if ($error && $format) return $this->done('/management/reports?'.http_build_query($params),$error);
@@ -106,6 +108,12 @@ class Office extends Site
         }
         $column = ['rentals'=>'total_amount','inventory'=>'total_stock','adjustments'=>'quantity'][$type];
         $sum = (clone $q)->selectSum($column,'amount')->get()->getRow()->amount ?? 0;
+        if ($type==='adjustments') {
+            [$sortColumn,$direction] = match($sort) {
+                'oldest'=>['created_at','ASC'], 'equipment_az'=>['equipment_name','ASC'], 'quantity_high'=>['quantity','DESC'], 'quantity_low'=>['quantity','ASC'], 'adjustment_type'=>['adjustment_type','ASC'], default=>['created_at','DESC'],
+            };
+            $q->orderBy($sortColumn,$direction);
+        }
         if (in_array($format,['pdf','excel'],true)) {
             $rows=$q->orderBy('id','DESC')->get()->getResultArray();
             $results=['rows'=>$rows,'count'=>count($rows)];
