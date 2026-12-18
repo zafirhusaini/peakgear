@@ -1,81 +1,59 @@
 # PeakGear Rent
 
-PeakGear Rent is a web-based outdoor equipment rental system developed using PHP, CodeIgniter 4 and MySQL. It allows customers to browse camping and hiking equipment, manage a rental cart and make bookings. Administrators can manage equipment, inventory and rental operations.
+A CodeIgniter 4 rental application with a date-aware catalogue, Hiker accounts, grouped checkout, inventory and return inspections. [Test evidence](TESTING.md) · [Screenshots](docs/home.webp) · [Photography](IMAGE_CREDITS.md) · [Hosting](HOSTING.md)
 
-## Features
+## Local setup on Windows with Laragon
 
-- Customer registration, login and logout
-- Equipment catalogue and rental cart
-- Rental booking and booking history
-- Administrator dashboard and equipment management
-- Stock adjustments and rental status management
-- Password hashing and role-based access
+Use PHP 8.3 or later, MySQL 8 with InnoDB, Composer 2, and a current browser. Enable mysqli, intl, mbstring, DOM, XML, fileinfo, iconv and ctype. Use the same PHP version in Apache and the terminal. No Node build or external API is needed.
 
-## Technologies
+1. Start MySQL and Apache in Laragon. For a fresh installation open Laragon Terminal (cmd) in your www directory. Use an empty destination. If peakgear already contains your application, back up the project, .env, uploads and database and use a separate folder or an existing clean Git checkout.
 
-- PHP and CodeIgniter 4
-- MySQL
-- HTML, CSS and JavaScript
-- Composer
-- Laragon and phpMyAdmin for local development
+   ```bat
+   cd /d D:\app\laragon\www
+   git clone --branch feature/peakgear-v2 --single-branch https://github.com/zafirhusaini/pgr.git peakgear
+   cd peakgear
+   php --version
+   composer --version
+   composer install
+   composer check-platform-reqs
+   if not exist .env copy .env.example .env
+   notepad .env
+   ```
 
-## Local installation
+2. In phpMyAdmin create an empty local database called peakgear (utf8mb4). Select it and use Import twice, first **database/peakgear.sql** for the five tables and constraints, then **database/catalogue.sql** for 24 items. Skip both imports if using an existing populated installation. Verify that rentals.rental_days is generated and the schema matches the release. No migration is required.
+3. In .env set database.default.database to the actual database name. Set database.default.username and database.default.password to your MySQL login. Some fresh Laragon installations use root with an empty password. Use that only if it matches your local settings. The database name and login are separate values. Match the port to MySQL (normally 3306). Use a dedicated restricted account for hosting. Keep .env private.
+4. Choose **one** URL below. Save the matching app.baseURL with a trailing slash. Give PHP write access to writable/ and public/uploads/equipment/. Preserve hidden files.
 
-1. Clone or download this repository into your Laragon `www` directory and name the folder `peakgear`.
-2. Start Apache and MySQL in Laragon.
-3. Open a terminal in the project directory and run `composer install`.
-4. Create a MySQL database named `peakgear` in phpMyAdmin and import the project SQL schema. Import sample equipment data separately if available.
-5. Copy `.env.example` to `.env` (or create `.env` locally if the template is missing) and configure the settings below.
+| Method | app.baseURL | How to open |
+| --- | --- | --- |
+| Laragon Apache | 'http://localhost/peakgear/' | Enable mod_rewrite and AllowOverride All for the local folder. Keep both .htaccess files. Open http://localhost/peakgear/ |
+| Spark | 'http://localhost:8080/' | Run `php spark serve` in the project root. Open http://localhost:8080/ |
+| Spark on an alternate port | 'http://127.0.0.1:8088/' | Run `php spark serve --host 127.0.0.1 --port 8088`. Open http://127.0.0.1:8088/ |
 
-```ini
-CI_ENVIRONMENT = development
-app.baseURL = 'http://localhost/peakgear/'
-app.indexPage = ''
-database.default.hostname = localhost
-database.default.database = peakgear
-database.default.username = root
-database.default.password =
-database.default.DBDriver = MySQLi
-database.default.port = 3306
-```
+For Spark, keep MySQL and the terminal running. Stop the server with Ctrl+C. To avoid exposing files through a second server, stop Apache when using Spark if Apache lists the project directory. A dedicated virtual host can instead use public/ as its document root. Change the example base URL to match the virtual host or folder you actually use.
 
-Adjust the database credentials to match your local installation. Ensure the original `.htaccess` files are present, Composer dependencies are installed, and the `writable` directory and its required subdirectories exist and are writable. CodeIgniter's web entry point is `public/index.php`; the example URL assumes the project's root rewrite configuration is in place.
+### Troubleshooting
 
-6. Open `http://localhost/peakgear/` in your browser.
+- **Index of /peakgear** means Apache is listing private application files. Stop Apache, restore the root and public rewrite files and enable the settings above. Confirm requests for .env, vendor/autoload.php, database/peakgear.sql and writable/logs/ return 403 or 404 before using this setup.
+- **Whoops** means the production error page hid an exception. Check the latest ERROR or CRITICAL in writable/logs/log-YYYY-MM-DD.log. Access denied from MySQL normally means wrong login, password or grants. Unknown database means the name differs. Check .env is saved without .txt. Never post passwords or full logs.
+- **Missing vendor/autoload.php** means Composer dependencies need installing from the folder containing composer.json. For missing extensions check `php --ini` and `php -m`.
+- **Missing styling or expired forms** can occur when the browser origin or folder differs from app.baseURL. Restart the server, refresh and use one consistent address. Check My bookings before repeating confirmation.
+- **Image upload failed** requires fileinfo, a writable upload directory and PHP limits that allow the chosen file. The app accepts JPEG, PNG or WebP through 4 MiB and 6000 × 6000 pixels.
 
-## Administrator setup
+### Accounts and walkthrough
 
-For a local development installation, register an account through the website, then use phpMyAdmin to change that account's `role` in the `users` table from `hiker` to `admin`. Log out and sign in again. Do not insert plain-text passwords into the database.
+Register a Hiker through Sign up. For an administrator register a separate local test account, then edit just that row in phpMyAdmin under users and change role from hiker to admin. Log out and sign back in. Keep password hashes intact.
 
-## Project structure
+1. Select today for both dates, filter for tents and add two units. Review the cart, confirm and download the slip.
+2. Open a separate administrator browser profile. Follow Today's Pickups to the reference and record collection. Check the active rental on the Hiker dashboard.
+3. Return the complete booking and record one damaged unit. Compare condition, stock history, date availability and the utilisation PDF. Record a repair only when appropriate.
+4. Demonstrate cancellation on a second confirmed booking and check that its reservation is released.
 
-```text
-app/          Application controllers, models, views and configuration
-public/       Web entry point, assets and uploaded images
-database/     Database setup and seed files, if included
-writable/     Runtime cache, logs and sessions
-vendor/       Composer dependencies (generated locally)
-composer.json
-composer.lock
-spark
-```
+### Routes and operating rules
 
-## Database tables
-
-- `users`
-- `equipment_items`
-- `rentals`
-- `rental_items`
-- `stock_adjustments`
-
-## Security and deployment
-
-Do not commit the actual `.env` file, private database exports, customer information, or runtime logs and sessions. Install dependencies using Composer and retain the original routing and access protection configuration. For online hosting, use production settings and hosting-specific database credentials; ensure private application files cannot be accessed from the web.
-
-## Credits
-
-PeakGear Rent is an academic web development project. Third-party images, assets and dependencies remain subject to their respective licences and attribution requirements.
-
-## Release setup
-
-For a fresh Laragon database import `database/peakgear.sql` followed by `database/catalogue.sql`. The schema includes the foreign keys and generated rental duration. The catalogue import is reusable. Use PHP 8.3 or later, enable Apache mod_rewrite and AllowOverride, and copy the supplied .env.example before opening the local URL above. See [HOSTING.md](HOSTING.md) for production packaging and rollback.
+- Guests use /equipment, /equipment/{id}, /how-it-works, /gear-guide, /about, /contact, /faq, /rental-policy, /privacy and /terms.
+- Hikers use /dashboard, /profile, /password, /cart, /bookings and booking detail, receipt, confirmation, demo and PDF routes. Review and confirmation are separate POST actions. The payment simulation charges nothing.
+- Staff use /management and its equipment, rentals, calendar, customers, condition, utilisation and reports routes. The sidebar links directly to overdue rentals and the filtered stock history. Run `php spark routes` for exact methods and filters.
+- Dates use Asia/Kuala_Lumpur. Both dates reserve stock. Billing uses the difference between dates, minimum one day. Returns are complete inspections. Overdue collected units remain unavailable. The user, role, dates, price and availability are checked server-side. A new checkout review supersedes an earlier one. Session locking and single-use tokens cannot guarantee durable idempotency across independent sessions or crashes.
+- Report values include cancelled booking amounts and do not represent payments. Utilisation measures the share of reserved units collected for the scheduled pickup period. Narrow searches to 500 matching rows or fewer for report PDFs. The calendar shows up to 31 days per view.
+- Configure contact.email locally with an approved address for the email link. Collection arrangements, fees, privacy and terms need owner/legal review. Password recovery, notifications, real payments and asset-level maintenance remain outside this five-table implementation.

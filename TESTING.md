@@ -1,38 +1,79 @@
-# Release verification
+# PeakGear v2 verification
 
-Used an isolated Apache 2.4 installation, PHP 8.4.27, MariaDB and Chromium. Test accounts, transactions and session data existed only in the disposable environment.
+Tests used synthetic data in an isolated Linux environment with PHP 8.4.27, CodeIgniter 4.7.7, MySQL 8.4.13, Apache 2.4 and Chromium. The baseline was bf642ac1fa0f462f0ebeb74281fea2771e05f63f. These results apply to the tested local configurations.
 
-| Check | Result |
-|---|---|
-| `composer install --no-dev --no-interaction --optimize-autoloader` and `composer check-platform-reqs --no-dev` | Locked dependencies installed and runtime requirements passed. |
-| `find app public -name '*.php' -exec php84 -l {} +` and `php84 spark routes` | 84 files passed syntax checks. Framework routes loaded. |
-| Import peakgear.sql once and catalogue.sql twice using the MariaDB client | All five tables created. Exactly three items in each of eight categories after the second import. |
-| Packaging commands in HOSTING.md | Both archives built with production dependencies. Apache served the extracted hosting layout and blocked direct access to private configuration, dependencies and dotfiles. |
-| Browser authentication | Registration, duplicate email, wrong and correct password, logout and direct management access as a customer checked. |
-| Rental workflow | Booked one tent for RM 25.00, checked the stored total and booking details, attempted an excessive overlapping reservation, then collected and returned the original booking with one damaged unit. |
-| Inventory | Created and renamed a tent, recorded a company hold and verified deletion deactivated the item to preserve audit history. |
-| Browser layout | Home, catalogue, dashboard and equipment management rendered at 360, 768 and 1440 pixels without horizontal document overflow. Empty catalogue search rendered correctly. |
+## Browser captures
 
-Initial container installation exhausted disk space. Repeating the tests in a smaller Alpine container succeeded. Lint caught a checkout syntax error during implementation; the corrected checkout passed the browser test.
+| View | Desktop | Mobile |
+| --- | --- | --- |
+| Home | [Before](docs/before.webp) · [After](docs/home.webp) | [After](docs/mobile.webp) |
+| Catalogue | [After](docs/catalogue.webp) | |
+| Hiker dashboard | [After](docs/hiker.webp) | [After](docs/hiker-mobile.webp) |
+| Management dashboard | [After](docs/admin.webp) | [After](docs/admin-mobile.webp) |
 
-No existing PHPUnit suite was present. Full accessibility conformance, simultaneous checkout load, image upload edge cases, real FTP and account-specific hosting quotas remain unverified. For a local retest use README.md to set up a disposable database, then repeat the workflows above with a customer and a separate administrator. Use HOSTING.md for the packaged-layout checks.
+## Results
 
-## Final cart regression and Laragon retest
+| Status | Area | Evidence |
+| --- | --- | --- |
+| PASS | Installation | Installed locked dependencies, verified platform requirements, validated Composer metadata and checked advisories. No known advisories reported at test time. |
+| PASS | Source | PHP syntax on 105 files under app, public and tests. JavaScript syntax, route discovery and staged whitespace checks succeeded. |
+| PASS | Database | Fresh schema and catalogue imported in order. Five tables and 24 seeded equipment records. No changes to database/, composer.json or composer.lock relative to the release. |
+| PASS | Authentication | Valid, invalid and duplicate registration, successful and failed login, throttle, profile edit, password change and logout. Hiker requests to management and report PDF returned 403. |
+| PASS | Ownership | Second Hiker received 404 for another user's detail, receipt, confirmation, payment simulation, PDF and cancellation. The booking remained confirmed. |
+| PASS | Catalogue | Empty search, malformed array rejected, category, rates, ordering, dates, estimate, inactive item rejection, mobile filters, AJAX addition and removal. |
+| PASS | Billing and availability | RM 3.69 same day and RM 4.92 for two billed days on synthetic gear. Strict leap dates, reversed dates, shared boundary, disjoint reservations, exact capacity, insufficient stock, holds, inactive gear, overdue collection and released units. |
+| PASS | Checkout | Concurrent attempts for the final unit created one line. Two simultaneous submissions of one review also created one line. Rate change and missing CSRF created none. |
+| PASS | Lifecycle | Cancellation, collection, damaged return, repair, failed booking rollback, excessive damage, missing or unexpected inspection lines and repeated transitions. Failed inspection retained picked_up status. |
+| PASS | Inventory | Negative price and stock rejected, WebP creation, name edit, invalid upload rejection, adjustment, historical deactivation and retained audit record. |
+| PASS | Operations | Overdue, customer and stock history filters, calendar, condition, utilisation and related navigation. Reported rental total compared with SQL. Empty results and invalid date range handled. Rental slip, three report types and utilisation returned PDF signatures. |
+| PASS | Responsive layout | 13 guest, 6 Hiker and 10 admin states at 360, 390, 768, 1024 and 1440 px. No document overflow in 145 checks. Images decoded. No monitored browser errors. Keyboard opened mobile menu. |
+| PASS | Automated accessibility sample | Local axe-core 4.10.3 scan of 24 guest, Hiker and administrator page states with WCAG 2.0 and 2.1 A and AA tags. Fixed password button and breadcrumb contrast and repeated the scan with zero reported violations. Manual checks are still needed for image overlays and interactive states. |
+| PASS | Apache and packaging | Subdirectory and extracted hosted layout on local Apache. At 390 px registered, logged in, added gear, checked out, downloaded a slip, logged out and used staff navigation to collect and return. Checked asset paths and blocked private files. Spark served the extracted local homepage with HTTP 200. |
+| NOT RUN | Other environments | No Windows Laragon machine, physical phones, Safari, Firefox or live InfinityFree account tests. No deployment, real TLS, quotas or FTP tests. |
+| NOT RUN | Extended assurance | No full keyboard or assistive technology audit, manual PDF fidelity review of every export, sustained load, crash recovery or exhaustive malformed input, upload and database fault matrix. |
 
-The catalogue and equipment forms include a hidden input named action. Browsers expose it as form.action, so the previous AJAX handler posted to the wrong URL. The handler now reads the action attribute explicitly. Add requests contain quantity and the session CSRF token. Rental dates belong to the cart.
+Two local Chromium navigation timing samples on the 390 px homepage were approximately 701 and 401 ms under the Apache subdirectory and 298 and 308 ms under the extracted hosted layout. These measurements include local server and browser overhead and cannot predict hosted performance.
 
-From a Laragon terminal with PHP 8.3+ and Composer:
-```bat
-cd /d D:\app\laragon\www\peakgear
-git status --short
-git switch release/infinityfree
-git pull --ff-only origin release/infinityfree
-composer install --no-dev --optimize-autoloader
-composer check-platform-reqs --no-dev
+## Reproduction
+
+Use a **disposable checkout** and a **fresh disposable MySQL database**. The tests leave synthetic users, an administrator, rentals, inventory changes and uploaded files. Never point the test server at existing customer records. Follow [README](README.md) for prerequisites. Example shell commands below use Composer on PATH. The verification environment invoked the same Composer executable through PHP.
+
+```sh
+composer install --no-interaction
+composer validate --no-check-publish
+composer check-platform-reqs
+composer audit --locked
+find app tests public -name '*.php' -print0 | xargs -0 -n1 php -l
+node --check public/assets/js/site.js
 php spark routes
+git diff --exit-code bf642ac -- database composer.json composer.lock
+git diff --cached --check
 ```
-Start Apache and MySQL and visit http://localhost/peakgear/. Keep your existing .env, uploads and database. No schema import is required for this update. For test transactions point a separate checkout at a disposable database and import database/peakgear.sql followed by database/catalogue.sql there.
 
-Register a test customer. Add two 2-person tents and one 4-person tent. Continue shopping, refresh, then view the cart. For a two-day period at seed rates RM 25 and RM 45, expect RM 190.00. Review, confirm once, verify one receipt with two lines, open the PDF and revisit the cart. Use an admin test account to check dashboard counts, the reports PDF, collection, return and damage history.
+Use a protected MySQL client configuration for the local test login. Create an empty pgr_v3_test database with the correct grants. Set .env to use database.default.hostname = 127.0.0.1 and exactly database.default.database = pgr_v3_test on its own line. Use the same login and port as the CLI and set app.baseURL to 'http://127.0.0.1:8088/'. Use production mode for the error handling tests.
 
-Verified in Chromium against Apache, PHP 8.4 and isolated MariaDB: registration and login, customer/admin access, three date-free additions and popups, persistence after refresh, removal and quantity edits, two-day grouped checkout and receipt, rejection of overlapping stock demand, confirmation replay without a second rental, and both slip and report PDF downloads. Also exercised equipment creation/editing, hold adjustment, historical deactivation, collection and damaged return. Checked dashboard counts against SQL and horizontal overflow at 360, 768 and 1440 pixels. The test host initially lacked the XML parser for the optional SVG in PDFs; both downloads passed with the logo fallback. Live InfinityFree and the user's Laragon instance were not exercised.
+```sh
+mysql pgr_v3_test < database/peakgear.sql
+mysql pgr_v3_test < database/catalogue.sql
+PGR_ISOLATED=yes php tests/rentals.php
+PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8088 -t public vendor/codeigniter4/framework/system/rewrite.php
+```
+
+The concurrency checks require multiple workers. Use Linux for this command. In a second terminal use Python with Playwright and Chromium installed. Replace the port, browser path and user with the test configuration. Run with assertions enabled. Allow the login throttle to recover before rerunning.
+
+```sh
+PGR_ISOLATED=yes CHROMIUM=/usr/bin/chromium PGR_DB_USER=your_test_user PGR_PORT=3336 python -u tests/browser.py
+```
+
+For optional screenshots set CAPTURE to an empty directory outside the checkout. The additional axe scan was a separate local browser check. To repeat it, run axe-core with wcag2a, wcag2aa, wcag21a and wcag21aa tags on home, catalogue, an item, login, registration, gear guide, about, how it works, contact, FAQ, the five Hiker dashboard/account/cart/history views and the nine main management views including new equipment.
+
+## Packaging and local server checks
+
+Ran both builders with temporary paths outside the repository and checked archive integrity. For a local retest use the following commands, keeping each archive outside the checkout.
+
+```sh
+python tools/package.py ../local.zip
+python tools/hosting_package.py ../local.zip ../hosting.zip
+```
+
+Use separate local configuration for each extracted layout. The Apache checks used http://127.0.0.1:8181/peakgear/ and http://127.0.0.1:8182/ with the latter rooted at htdocs. Requests for .env, database/peakgear.sql, vendor/autoload.php, writable/logs/, app/Config/App.php, .git/config and private/.env returned 403 or 404. Repeat the README walkthrough on both servers. The Spark smoke check used `php spark serve --host 127.0.0.1 --port 8190` with its own matching base URL.
