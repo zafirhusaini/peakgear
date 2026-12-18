@@ -1,4 +1,4 @@
-<main class="page-wrap guide">
+<main class="page-wrap guide<?= $slug==='rental-policy' ? ' rental-flow policy-page' : '' ?>">
 <?php if ($slug==='rental-policy'): ?>
 <?php $reviewQuote = session('quote'); ?>
 <?php if (session('role')==='hiker' && service('request')->getGet('source')==='review' && is_array($reviewQuote) && !empty($reviewQuote['cart']) && $reviewQuote['cart']===session('cart')): ?>
@@ -16,7 +16,7 @@
 <a class="page-back" href="<?=esc(base_url(session('role')==='hiker'?'cart':'equipment'))?>" data-policy-back>← Go back</a>
 <?php endif ?>
 <?php endif ?>
-<span class="eyebrow">PeakGear Rent</span><h1><?=esc($title)?></h1>
+<?php if ($slug==='rental-policy'): ?><header class="review-heading"><h1><?=esc($title)?></h1><p>Understand rental charges, collection and returns.</p></header><?php else: ?><span class="eyebrow">PeakGear Rent</span><h1><?=esc($title)?></h1><?php endif ?>
 <nav class="guide-links"><a href="/how-it-works">Rental steps</a><a href="/gear-guide">Packing guide</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></nav>
 <?php if ($slug==='gear-guide'): ?>
 <img class="panorama" src="/assets/images/traverse.webp" alt="Two backpackers on a mountain trail">
@@ -84,13 +84,13 @@ $category=\App\Controllers\Shop::CATEGORIES[$i]; ?>
 <details><summary><?=esc($question)?></summary><p><?=esc($answer)?></p></details>
 <?php endforeach ?>
 <?php elseif ($slug==='rental-policy'): ?>
-<h2>Rates and availability</h2>
+<section class="panel policy-content"><h2>Rates and availability</h2>
 <p>Daily RM rate × quantity × calendar days between pickup and return, with a one-day minimum. Both dates reserve inventory. The rate recorded at booking stays with your rental.</p>
 <h2>Cancellation and pickup</h2>
 <p>Cancel a confirmed booking from My bookings before collection. Staff can record pickup only during the reserved period and while physical stock is available.</p>
 <h2>Returns and damage</h2>
 <p>Return all equipment by the due date. A collected rental becomes overdue the following day. Staff inspect each line on return and remove damaged units from circulation until repaired.</p>
-<p>Collection logistics, missed pickups, fees, refunds and damage liability require owner approval. No automatic late or damage fee is calculated here.</p>
+<p>Collection logistics, missed pickups, fees, refunds and damage liability require owner approval. No automatic late or damage fee is calculated here.</p></section>
 <?php else: ?>
 <p class="panel">Draft for owner and legal review before publication.</p>
 <?php if ($slug==='privacy'): ?>
