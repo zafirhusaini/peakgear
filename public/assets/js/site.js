@@ -285,6 +285,25 @@ window.addEventListener('pageshow', () => {
 });
 
 
+// Restore scroll and filter focus after a native GET navigation.
+const filterScrollKey = 'peakgear:filter-scroll';
+try {
+  const saved = JSON.parse(sessionStorage.getItem(filterScrollKey) || 'null');
+  sessionStorage.removeItem(filterScrollKey);
+  if (saved && saved.path === location.pathname && saved.query === new URLSearchParams(location.search).toString() && Date.now() - saved.time < 30000) {
+    const restore = () => {
+      const form = document.querySelector('form.filters');
+      if (form && saved.open && form.hidden) {
+        form.hidden = false;
+        document.querySelector('.mobile-filter')?.setAttribute('aria-expanded', 'true');
+      }
+      if (saved.focus) form?.elements.namedItem(saved.focus)?.focus?.({preventScroll:true});
+      window.scrollTo({top:saved.y, left:saved.x, behavior:'instant'});
+    };
+    requestAnimationFrame(restore);
+  }
+} catch { /* Storage may be disabled; native navigation still works. */ }
+
 // Read-only list filters: keep native GET submission as the no-JS fallback.
 for (const form of document.querySelectorAll('form.filters')) {
   if (form.method !== 'get' || form.hasAttribute('data-confirm')) continue;
@@ -331,6 +350,14 @@ for (const form of document.querySelectorAll('form.filters')) {
       return;
     }
     navigating = true;
+    try {
+      const target = new URL(form.action, location.href);
+      sessionStorage.setItem(filterScrollKey, JSON.stringify({
+        path: target.pathname, query: signature(), x: window.scrollX, y: window.scrollY,
+        focus: form.contains(document.activeElement) ? document.activeElement.name : '',
+        open: !form.hidden, time: Date.now()
+      }));
+    } catch { /* Native navigation remains available. */ }
   });
   window.addEventListener('pageshow', () => { navigating = false; });
   // Retain the manual action for invalid ranges and as an accessible fallback.
