@@ -370,3 +370,10 @@ for (const form of document.querySelectorAll('form.filters')) {
     }
   }
 }
+
+// Present the national number beside the fixed country indicator; accept pasted full numbers.
+for (const field of document.querySelectorAll('.account-field input[type=tel]')) {
+  const national = value => value.trim().replace(/^\+60[ -]*/, '').replace(/^0(?=[1-9])/, '');
+  field.value = national(field.value);
+  field.addEventListener('blur', () => { field.value = national(field.value); });
+}
