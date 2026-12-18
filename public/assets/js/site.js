@@ -501,3 +501,12 @@ if (policyBack && document.referrer) {
     if (previous.origin === location.origin && previous.pathname !== location.pathname && !/\/checkout(?:\/|$)/.test(previous.pathname)) policyBack.href = previous.href;
   } catch { /* Keep the safe fallback link. */ }
 }
+
+// Only return to a safe previous booking page, never a POST checkout or external site.
+for (const back of document.querySelectorAll('[data-booking-back]')) {
+  try {
+    const previous = new URL(document.referrer);
+    const list = new URL(back.href);
+    if (previous.origin === list.origin && previous.pathname !== location.pathname && (previous.pathname === list.pathname || previous.pathname.startsWith(list.pathname + '/')) && !previous.pathname.endsWith('/pdf')) back.href = previous.href;
+  } catch { /* Keep bookings fallback. */ }
+}
