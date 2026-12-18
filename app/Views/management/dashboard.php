@@ -1,5 +1,5 @@
 <main class="page-wrap dashboard">
-<div class="dash-heading"><div><h1>Dashboard</h1><p>Monitor your equipment and rental operations.</p></div><nav><a class="btn btn-green" href="/management/rentals">Manage Rentals</a> <a class="btn btn-outline-green" href="/management/equipment/new">Add Equipment</a></nav></div>
+<div class="dash-heading"><div><h1>Dashboard</h1><p>Monitor your equipment and rental operations.</p></div></div>
 <div class="dash-kpis">
 <?php foreach (['total_equipment_types'=>['Equipment types','box-seam'],'confirmed_bookings'=>['Confirmed bookings','calendar-check'],'active_rentals'=>['Active rentals','box-arrow-up-right'],'available_equipment_units'=>['Available Units','check-circle']] as $key=>[$label,$icon]): ?>
 <div class="panel dash-kpi"><span><i class="bi bi-<?=$icon?>" aria-hidden="true"></i> <?=esc($label)?></span><strong><?=intval($summary[$key])?></strong></div><?php endforeach ?></div>
