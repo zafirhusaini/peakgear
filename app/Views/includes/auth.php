@@ -6,7 +6,7 @@
 <form <?=$login?'':'id="registration"'?> method="post" class="fields">
 <?=csrf_field()?>
 <?=view('includes/fields',['errors'=>$errors??session('errors'),'values'=>$values??[],'login'=>$login,'fields'=>$login?['email','password']:['fullname','email','phone','emergency','password','confirm']])?>
-<?php if (!$login): ?><small>Use at least 8 characters and no more than 72 bytes.</small><?php endif ?>
+<?php if (!$login): ?><small>Use 8–72 characters for your password (72 bytes maximum).</small><?php endif ?>
 <button class="btn btn-green"><?=$login?'Sign in':'Create account'?></button>
 </form>
 <p class="mt-3"><?=$login?'New here? <a href="/register">Create an account</a>':'Already registered? <a href="/login">Log in</a>'?></p></section>
