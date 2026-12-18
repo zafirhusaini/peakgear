@@ -9,17 +9,17 @@ $brand='<img width="46" height="38" alt="" src="/assets/logo/peakgear.svg">PeakG
 <?php foreach(['vendor/bootstrap.min.css','vendor/bootstrap-icons.min.css','css/style.css',...($admin?['css/management.css']:[]),'css/localhost.css'] as $css): ?><link rel="stylesheet" href="<?=base_url('assets/'.$css)?>"><?php endforeach ?>
 <script defer src="<?=base_url('assets/vendor/bootstrap.bundle.min.js')?>"></script><script defer src="<?=base_url('assets/js/site.js')?>"></script></head>
 <body data-page="<?=esc(basename($template))?>">
-<?php if($admin): ?><div class="layout"><aside class="side" id="side"><a class="logo" href="/management"><i class="bi bi-triangle-half"></i><span class="logo-text">PeakGear Rent</span></a><nav aria-label="Management">
+<?php if($admin): ?><div class="layout"><aside class="side" id="side"><a class="logo" href="/management"><img src="<?=esc(base_url('assets/logo/peakgear.svg'))?>" alt="" width="32" height="32"><span class="logo-text">PeakGear Rent<small>Management</small></span></a><nav aria-label="Management">
 <?php
 $section = explode('/', $requestPath)[1] ?? '';
 $current = $section === '' ? '' : '/'.$section;
-if ($section === 'rentals' && service('request')->getGet('overdue') === '1') $current = '/rentals?overdue=1';
-if ($section === 'reports' && service('request')->getGet('type') === 'adjustments') $current = '/reports?type=adjustments';
-foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVENTORY MANAGEMENT','box-seam'],['/rentals','Rentals','RENTAL OPERATIONS','calendar-check'],['/calendar','Availability','', 'calendar3'],
+
+
+foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVENTORY','box-seam'],['/rentals','Rentals','OPERATIONS','calendar-check'],['/calendar','Availability','', 'calendar3'],
 ['/customers','Customers','','people'],
-['/rentals?overdue=1','Overdue','','clock'],
+
 ['/condition','Condition','','tools'],
-['/reports?type=adjustments','Stock history','','journal'],
+
 ['/utilisation','Utilisation','','bar-chart'],
 ['/reports','Reports','REPORTING','file-earmark-bar-graph']] as [$path,$name,$group,$icon]): ?>
 <?php if ($group): ?><small><?=$group?></small><?php endif ?><a class="navitem <?=$current === $path ? 'active' : ''?>" <?=$current === $path ? 'aria-current="page"' : ''?> aria-label="<?=$name?>" href="/management<?=$path?>"><i class="bi bi-<?=$icon?>"></i><span class="label"><?=$name?></span></a><?php endforeach ?></nav></aside><div class="workspace"><header class="topbar"><div class="d-flex align-items-center gap-3"><button id="toggle" class="toggle" aria-label="Toggle management navigation" aria-controls="side" aria-expanded="true"><i class="bi bi-list"></i></button><span class="crumb"><a href="/management">Management</a> › <?=esc($title)?></span></div><?=view('includes/accountmenu')?></header>
@@ -42,7 +42,7 @@ foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVE
 <button class="menu" data-bs-toggle="collapse" data-bs-target="#public-nav" aria-controls="public-nav" aria-expanded="false" aria-label="Toggle navigation"><i class="bi bi-list"></i></button>
 </div></div></header>
 <?php endif ?>
-<?php if($msg=session()->getFlashdata('notice') ?? session()->getFlashdata('error')): ?><div class="alert alert-info mx-auto my-2 container" role="status"><?=esc($msg)?></div><?php endif ?>
+<?php $errorNotice=session()->getFlashdata('error'); $msg=$errorNotice ?? session()->getFlashdata('notice'); if($msg): ?><div class="alert <?=$errorNotice!==null?'alert-danger':'alert-success'?> mx-auto my-2 container" role="<?=$errorNotice!==null?'alert':'status'?>"><?=esc($msg)?></div><?php endif ?>
 <?=view($template,$data+['title'=>$title])?>
 <?php if ($admin): ?></div></div><?php else: ?>
 <footer><div class="wrap foot">
