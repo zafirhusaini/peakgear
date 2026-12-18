@@ -187,73 +187,117 @@ document.addEventListener('submit', event => {
 
 const booking = document.querySelector('#group-booking');
 if (booking) {
-  let requestNumber = 0;
+  const {pickup, due} = booking.elements;
+  const checkout = booking.querySelector('button');
   const retry = booking.querySelector('[data-retry]');
-  let pending;
-  const quantities = [...document.querySelectorAll('[data-equipment-id] input[type=number]')];
-  const dirty = () => quantities.some(input => input.value !== input.defaultValue);
-  for (const input of quantities) input.addEventListener('input', () => {
-    booking.querySelector('button').disabled = true;
-    document.querySelector('#booking-estimate').textContent = 'Update the item quantity before checkout.';
-    if (!dirty()) updateAvailability();
+  const estimate = document.querySelector('#booking-estimate');
+  const rows = [...document.querySelectorAll('[data-equipment-id]')];
+  let revision = 0, pending, saving = false, uncertain = false, timer;
+  const inputOf = row => row.querySelector('input[type=number]');
+  const dirty = () => rows.some(row => inputOf(row).value !== inputOf(row).defaultValue);
+  const datesValid = () => {
+    due.min = pickup.value || pickup.min;
+    const a = !pickup.value ? 'Choose your pickup date.' : !pickup.validity.valid ? 'Pickup must be today or later.' : '';
+    const b = !due.value ? 'Choose your return date.' : due.value < pickup.value ? 'Return must be on or after pickup.' : !due.validity.valid ? 'Choose a valid return date.' : '';
+    for (const [field,msg] of [[pickup,a],[due,b]]) {
+      field.setAttribute('aria-invalid',String(!!msg));
+      document.getElementById(field.name+'-error').textContent = msg;
+    }
+    return !a && !b;
+  };
+  const controls = () => rows.forEach(row => {
+    const input = inputOf(row), count = Number(row.dataset.stock ?? 999999999);
+    row.querySelector('[data-step="-1"]').disabled = saving || uncertain || Number(input.value)<=1;
+    row.querySelector('[data-step="1"]').disabled = saving || uncertain || Number(input.value)>=count;
+    input.readOnly = saving || uncertain;
   });
-  const updateAvailability = async () => {
-    const request = ++requestNumber;
-    retry.hidden = true;
+  const refresh = async () => {
+    const rev = ++revision;
     pending?.abort();
-    pending = new AbortController();
-    const {pickup, due} = booking.elements;
-    const button = booking.querySelector('button');
-    const items = [...document.querySelectorAll('[data-equipment-id]')];
-    due.min = pickup.value;
-    const valid = pickup.validity.valid && due.validity.valid && due.value >= pickup.value;
-    button.disabled = true;
-    if (!valid) {
-      document.querySelector('#booking-estimate').textContent = 'Choose valid dates to see the total.';
-      items.forEach(item => item.querySelector('[data-availability]').textContent = 'Choose valid dates to check availability.');
-      return;
-    }
-    for (const row of items) {
-      row.querySelector('[name=pickup]').value = pickup.value;
-      row.querySelector('[name=due]').value = due.value;
-    }
-    const days = Math.max(1, (due.valueAsNumber - pickup.valueAsNumber) / 86400000);
-    const cents = [...booking.elements].filter(field => field.name === 'selected[]')
-      .reduce((sum, field) => sum + BigInt(field.dataset.cents) * BigInt(field.dataset.units), 0n) * BigInt(days);
+    checkout.disabled = true;
+    retry.hidden = true;
+    if (!datesValid()) { estimate.textContent = 'Check your rental dates'; return; }
+    const days = Math.max(1,(due.valueAsNumber-pickup.valueAsNumber)/86400000);
+    if (rows.some(row => !inputOf(row).validity.valid)) { estimate.textContent='Enter a whole quantity of at least 1'; return; }
+    const cents = rows.reduce((sum,row)=>sum+BigInt(row.querySelector('[data-cents]').dataset.cents)*BigInt(inputOf(row).value),0n)*BigInt(days);
     const over = cents > 999999999999n;
-    document.querySelector('#booking-estimate').textContent = over ? 'Total exceeds booking limit.' :
-      'Total RM ' + (cents / 100n).toLocaleString('en-MY') + '.' + String(cents % 100n).padStart(2,'0') + ' · ' + days + ' billing day(s)';
-    items.forEach(item => item.querySelector('[data-availability]').textContent = 'Checking availability…');
+    estimate.textContent = over ? 'Total exceeds booking limit' : 'RM '+(cents/100n).toLocaleString('en-MY')+'.'+String(cents%100n).padStart(2,'0')+' · '+days+(days===1?' day':' days');
+    if (saving || dirty() || uncertain) return;
+    pending = new AbortController();
     try {
-      const url = new URL(booking.dataset.availabilityUrl, document.baseURI);
-      url.search = new URLSearchParams({pickup: pickup.value, due: due.value});
-      const response = await fetch(url, {
-        cache: 'no-store', signal: AbortSignal.any([pending.signal, AbortSignal.timeout(12000)]),
-        headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}
-      });
-      if (!response.ok) throw new Error();
+      const url = new URL(booking.dataset.availabilityUrl,document.baseURI);
+      url.search = new URLSearchParams({pickup:pickup.value,due:due.value});
+      const response = await fetch(url,{cache:'no-store',signal:AbortSignal.any([pending.signal,AbortSignal.timeout(12000)]),headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}});
+      if (!response.ok) throw Error();
       const result = await response.json();
-      if (request !== requestNumber) return;
-      let available = true;
-      items.forEach(item => {
-        const count = result.items[item.dataset.equipmentId];
-        if (!Number.isInteger(count)) throw new Error();
-        const enough = count >= Number(item.dataset.quantity);
-        const label = item.querySelector('[data-availability]');
-        label.textContent = count + ' available for these dates' + (enough ? '' : ' · Reduce quantity or change dates');
-        label.classList.toggle('text-danger', !enough);
-        available = available && enough;
-      });
-      button.disabled = !available || over || dirty();
+      if (rev!==revision) return;
+      let enough = true;
+      for (const row of rows) {
+        const count = result.items[row.dataset.equipmentId];
+        if (!Number.isInteger(count)) throw Error();
+        row.dataset.stock = count;
+        const ok = count >= Number(inputOf(row).value);
+        const label = row.querySelector('[data-availability]');
+        label.textContent = ok ? count+' available' : count+' available · Reduce quantity or change dates';
+        label.classList.toggle('text-danger',!ok);
+        enough = enough && ok;
+      }
+      controls();
+      checkout.disabled = !enough || over || dirty() || saving || uncertain;
     } catch {
-      if (request !== requestNumber) return;
-      retry.hidden = false;
-      items.forEach(item => item.querySelector('[data-availability]').textContent = 'Could not check availability. Retry or sign in again.');
+      if (rev!==revision) return;
+      retry.hidden=false;
+      rows.forEach(row=>row.querySelector('[data-availability]').textContent='Availability could not be checked');
     }
   };
-  retry.addEventListener('click', updateAvailability);
-  booking.addEventListener('input', updateAvailability);
-  updateAvailability();
+  const save = async () => {
+    if (saving || uncertain || !datesValid()) return;
+    const row = rows.find(row=>inputOf(row).value!==inputOf(row).defaultValue);
+    if (!row) { refresh(); return; }
+    const input = inputOf(row), form = input.form, msg = row.querySelector('.cart-item-message');
+    if (!input.validity.valid) { msg.textContent='Enter a whole number of at least 1'; return; }
+    saving=true; checkout.disabled=true; controls();
+    msg.textContent='Saving…';
+    const data = new FormData(form);
+    data.set('pickup',pickup.value); data.set('due',due.value);
+    const requested = input.value;
+    try {
+      const response = await fetch(form.action,{method:'POST',body:data,signal:AbortSignal.timeout(15000),headers:{'X-Requested-With':'XMLHttpRequest',Accept:'application/json'}});
+      const result = await response.json();
+      if (!result.csrfName || !result.csrfHash) throw Error();
+      for (const field of document.getElementsByName(result.csrfName)) field.value=result.csrfHash;
+      if (!response.ok) { input.value=input.defaultValue; msg.textContent=result.message; }
+      else {
+        input.defaultValue=requested; row.dataset.quantity=requested;
+        row.querySelector('[data-units]').dataset.units=requested;
+        row.querySelector('input[name^="quantities"]').value=requested;
+        document.querySelectorAll('.cart-count').forEach(el=>el.textContent=result.count);
+        msg.textContent='Quantity updated';
+      }
+    } catch { uncertain=true; msg.textContent='Could not confirm update. Refresh the cart before continuing.'; }
+    finally { saving=false; controls(); refresh(); if (dirty()&&!uncertain) { const next=rows.find(r=>inputOf(r).value!==inputOf(r).defaultValue); if(inputOf(next).validity.valid) save(); } }
+  };
+  const schedule = () => { clearTimeout(timer); refresh(); timer=setTimeout(save,350); };
+  for (const row of rows) {
+    const input=inputOf(row), form=input.form;
+    row.querySelector('[data-manual]').hidden=true;
+    for (const button of row.querySelectorAll('[data-step]')) {
+      button.hidden=false;
+      button.addEventListener('click',()=>{input.value=String(Math.max(1,Number(input.value||1)+Number(button.dataset.step))); schedule(); controls();});
+    }
+    input.addEventListener('input',schedule);
+    form.addEventListener('submit',event=>{
+      if(event.submitter?.value==='0') {
+        if(saving||uncertain||!datesValid()){event.preventDefault();return;}
+        form.elements.pickup.value=pickup.value;form.elements.due.value=due.value;
+      } else {event.preventDefault();save();}
+    });
+  }
+  pickup.addEventListener('change',()=>{if(pickup.validity.valid && due.value<pickup.value) due.value=pickup.value; rows.forEach(row=>delete row.dataset.stock);controls();schedule();});
+  due.addEventListener('change',()=>{rows.forEach(row=>delete row.dataset.stock);controls();schedule();});
+  retry.addEventListener('click',refresh);
+  booking.addEventListener('submit',event=>{if(saving||dirty()||uncertain||!datesValid()||checkout.disabled)event.preventDefault();});
+  controls();refresh();
 }
 
 const filtersButton = document.querySelector('.mobile-filter');
