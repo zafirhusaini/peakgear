@@ -23,11 +23,9 @@ $queues=['pickups'=>'status=confirmed&from='.$today.'&until='.$today,'returns_to
 <?=view('includes/table',['rows'=>array_slice($shortages,0,25),'columns'=>['day','name','usable','reserved'],'link'=>null])?>
 <?php if (count($shortages)>25): ?><p>Showing the earliest 25 shortages.</p><?php endif ?>
 <a href="/management/calendar">Check the availability calendar →</a></section><?php endif ?>
-<details><summary>Chart data and definitions (optional)</summary>
-<p>Bookings created per month, including cancellations</p><div id="trend-data">
+<div id="trend-data" hidden style="display:none">
 <?php foreach ($series as $month=>$count): ?><span class="me-3"><?=esc($month)?> · <?=$count?></span><?php endforeach ?></div>
-<p class="mt-3">Current status counts appear above. Top items count units booked across the full history, excluding cancellations.</p>
-<?=view('includes/table',['columns'=>['name','units'],'rows'=>$top,'link'=>null])?></details>
+
 <script src="/assets/vendor/chart.umd.min.js"></script><script>
 const monthlyChart = new Chart(document.getElementById('monthly'),{type:'line',data:{labels:<?=json_encode(array_map(static fn ($month) => (new DateTimeImmutable($month.'-01'))->format('M Y'), array_keys($series)))?>,datasets:[{label:'Bookings',data:<?=json_encode(array_values($series))?>,borderColor:'#245b40',backgroundColor:'#dce9df',tension:.25}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
 new Chart(document.getElementById('statuses'),{type:'doughnut',data:{labels:['Confirmed','Active','Completed','Cancelled'],datasets:[{data:<?=json_encode(array_map('intval',[$summary['confirmed_bookings'],$summary['active_rentals'],$summary['completed_rentals'],$summary['cancelled_rentals']]))?>,backgroundColor:['#587c68','#c58a38','#244737','#aaa89c']}]},options:{maintainAspectRatio:false}});
