@@ -26,9 +26,12 @@ class Operations extends Site
                 SUM(CASE WHEN a.adjustment_type='repaired' THEN a.quantity ELSE 0 END) AS repairs_recorded", false)
             ->join('stock_adjustments a','a.equipment_id=e.id','left')
             ->groupBy('e.id')->orderBy('e.damaged_stock','DESC')->orderBy('e.name')->orderBy('e.id');
-        if (queryValue('q')!=='') $query->like('e.name',queryValue('q'));
-        if (queryValue('damaged')==='1') $query->where('e.damaged_stock >',0);
-        return $this->page('Equipment condition','management/condition',resultPage($query,20));
+        $category = queryValue('category') ?: Shop::CATEGORIES[0];
+        $query->where('e.category',$category);
+        if (queryValue('damaged')==='1' || queryValue('condition')==='damaged') $query->where('e.damaged_stock >',0);
+        if (queryValue('condition')==='undamaged') $query->where('e.damaged_stock',0);
+        if (queryValue('condition')==='held') $query->where('e.company_hold_stock >',0);
+        return $this->page('Equipment condition','management/condition',compact('category')+resultPage($query,20));
     }
 
     public function calendar()
@@ -105,7 +108,8 @@ class Operations extends Site
             COALESCE(ROUND(100*SUM(IF(i.actual_pickup_date IS NOT NULL,i.quantity,0))/NULLIF(SUM(i.quantity),0),1),0) collected_percent
             ",false)->join('('.$lines->getCompiledSelect().') i','e.id=i.equipment_id','left',false)
             ->groupBy('e.id')->orderBy('collected_units','DESC')->orderBy('e.name')->orderBy('e.id');
-        if (queryValue('q')!=='') $query->like('e.name',queryValue('q'));
+        $category = queryValue('category') ?: Shop::CATEGORIES[0];
+        $query->where('e.category',$category);
         $results = resultPage($query,$format==='pdf'?500:25);
         $columns = ['item_code','name','booked_units','collected_units','collected_percent'];
         $summary = "Scheduled pickup $from through $until inclusive. Collection rate = units with a recorded pickup divided by booked units, excluding cancellations. Repeated rentals count separately. Zero when no bookings. This measures booking fulfilment, not time in use.";
@@ -113,6 +117,6 @@ class Operations extends Site
             if ($results['pages']>1) return $this->done('/management/utilisation','Narrow the search to 500 items or fewer.');
             return $this->pdf('Equipment utilisation',$columns,$results['rows'],$summary);
         }
-        return $this->page('Equipment utilisation','management/utilisation',compact('from','until','columns','summary')+$results);
+        return $this->page('Equipment utilisation','management/utilisation',compact('category','from','until','columns','summary')+$results);
     }
 }
