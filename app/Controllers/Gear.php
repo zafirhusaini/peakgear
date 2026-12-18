@@ -9,19 +9,19 @@ class Gear extends Site
     {
         $q = \App\Libraries\Reports::query('inventory_report');
         foreach (['category' => 'category','status' => 'equipment_status'] as $key => $column) {
-            if ($value = $this->request->getGet($key)) {
+            if ($value = queryValue($key)) {
                 $q->where($column, $value);
             }
         }
-        if ($search = $this->request->getGet('q')) {
+        if ($search = queryValue('q')) {
             $q->groupStart()->like('equipment_name', $search)->orLike('item_code', $search)->groupEnd();
         }
-        return $this->page('Equipment', 'management/equipment', ['rows' => $q->orderBy('equipment_name')->get()->getResultArray()]);
+        return $this->page('Equipment', 'management/equipment', resultPage($q->orderBy('equipment_name')->orderBy('id'),20));
     }
     public function form($id = null)
     {
         $item = $id ? $this->record('equipment_items', $id) : [];
-        $history = $id ? \App\Libraries\Reports::query('stock_adjustment_report')->where('item_code', $item['item_code'])->orderBy('id', 'DESC')->get()->getResultArray() : [];
+        $history = $id ? \App\Libraries\Reports::query('stock_adjustment_report')->where('item_code', $item['item_code'])->orderBy('id', 'DESC')->limit(25)->get()->getResultArray() : [];
         return $this->page($id ? $item['name'] : 'Add equipment', 'management/edit_equipment', compact('item', 'history'));
     }
     public function save($id = null)
@@ -52,7 +52,13 @@ class Gear extends Site
         if ($upload) {
             $ext = ['image/jpeg' => 'jpg','image/png' => 'png','image/webp' => 'webp'][$photo->getMimeType()];
             $file = bin2hex(random_bytes(16)).'.'.$ext;
-            $photo->move(FCPATH.'uploads/equipment', $file);
+            try {
+                if (!$photo->move(FCPATH.'uploads/equipment', $file)) {
+                    return $this->done($url, 'Could not save the photograph. Check upload permissions.');
+                }
+            } catch (\Throwable $e) {
+                return $this->done($url, 'Could not save the photograph. Check upload permissions.');
+            }
             $row['image'] = 'uploads/equipment/'.$file;
         }
         $q = db_connect()->table('equipment_items');

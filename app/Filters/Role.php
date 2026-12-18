@@ -22,7 +22,9 @@ class Role implements FilterInterface
             return redirect()->to(base_url('login'));
         }
         if (session('role') !== $arguments[0]) {
-            return service('response')->setStatusCode(403)->setBody('Access denied.');
+            return service('response')->setStatusCode(403)->setBody(view('errors/html/problem',[
+                'status'=>403,'heading'=>'Access denied','help'=>'Sign in with an account that has access to this page.',
+            ]));
         }
     }
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null) {}

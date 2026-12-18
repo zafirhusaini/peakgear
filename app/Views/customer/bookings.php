@@ -1,5 +1,9 @@
 <?php $admin=session('role')==='admin'; ?>
 <main class="page-wrap"><h1><?=esc($title)?></h1>
+<?php if ($customer): ?>
+<a href="/management/customers">← Customers</a><h2><?=esc($customer['name'])?></h2>
+<p>All time · <?=$customer['bookings']?> bookings · <?=$customer['active']?> collected and out · <?=$customer['completed']?> returned</p>
+<?php endif ?>
 <form class="filters">
 <label>Search<input class="form-control" name="q" placeholder="Booking reference" value="<?=esc(queryValue('q'))?>"></label>
 <label>Status<select class="form-select" name="status"><option value="">All statuses</option>
@@ -8,6 +12,7 @@
 <?php endforeach ?></select></label>
 <?php foreach (['from','until'] as $d): ?><label>Pickup <?=$d?><input type="date" class="form-control" name="<?=$d?>" value="<?=esc(queryValue($d))?>"></label><?php endforeach ?>
 <?php if ($admin): ?>
+<?php if (queryValue('due_today')==='1'): ?><input type="hidden" name="due_today" value="1"><b>Due today</b><?php endif ?>
 <label><input type="checkbox" name="overdue" value="1" <?=queryValue('overdue')==='1'?'checked':''?>> Overdue only</label>
 <?php if (ctype_digit(queryValue('customer'))): ?><input name="customer" type="hidden" value="<?=intval(queryValue('customer'))?>"><?php endif; endif ?>
 <button class="btn btn-green">Filter</button><a class="btn" href="<?=$admin?'/management/rentals':'/bookings'?>">Reset</a></form>

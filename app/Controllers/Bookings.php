@@ -17,6 +17,7 @@ class Bookings extends Site
     public function listing()
     {
         $db = db_connect();
+        $customer = null;
         $q = \App\Libraries\Reports::query('rental_report', 'r');
         $admin = session('role') === 'admin';
         if (!$admin) {
@@ -33,11 +34,20 @@ class Bookings extends Site
         if ($admin && queryValue('overdue')==='1') {
             $q->where('is_overdue','Yes');
         }
+        if ($admin && queryValue('due_today')==='1') {
+            $q->where('r.return_due_date',date('Y-m-d'))->where('r.status','picked_up');
+        }
         if ($admin && ctype_digit(queryValue('customer'))) {
+            $customer = $db->table('users u')->select("u.name, COUNT(b.id) bookings,
+                SUM(CASE WHEN b.status='picked_up' THEN 1 ELSE 0 END) active,
+                SUM(CASE WHEN b.status='returned' THEN 1 ELSE 0 END) completed")
+                ->join('rentals b','b.user_id=u.id','left')->where('u.role','hiker')
+                ->where('u.id',queryValue('customer'))->groupBy('u.id,u.name')->get()->getRowArray();
+            if (!$customer) throw PageNotFoundException::forPageNotFound();
             $q->select('r.*')->join('rentals b','b.id=r.id')->where('b.user_id',(int)queryValue('customer'));
         }
         return $this->page($admin ? 'Rentals' : 'My bookings', 'customer/bookings',
-            resultPage($q->orderBy('r.id', 'DESC')));
+            resultPage($q->orderBy('r.id', 'DESC')) + compact('customer'));
     }
 
     public function confirmation($id)
@@ -101,7 +111,7 @@ class Bookings extends Site
             return $this->done('/management/rentals/'.$id, 'Inspect every item.');
         }
         foreach ($inspection as $line) {
-            if (!is_array($line) || !is_string($line['damaged_qty'] ?? null) || !is_string($line['notes'] ?? '') || !$this->validateData($line, ['damaged_qty' => 'required|is_natural','notes' => 'permit_empty|string|max_length[1000]'])) {
+            if (!is_array($line) || array_diff(array_keys($line), ['notes','damaged_qty']) || !is_string($line['damaged_qty'] ?? null) || !is_string($line['notes'] ?? '') || !$this->validateData($line, ['damaged_qty' => 'required|is_natural','notes' => 'permit_empty|string|max_length[1000]'])) {
                 return $this->done('/management/rentals/'.$id, 'Check damaged quantities and notes.');
             }
         }

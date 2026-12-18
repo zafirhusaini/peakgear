@@ -8,7 +8,7 @@ class Office extends Site
     {
         $db = db_connect();
         $summary = \App\Libraries\Reports::query('dashboard_summary')->get()->getRowArray();
-        $months = (int)$this->request->getGet('months');
+        $months = (int)queryValue('months');
         if (!in_array($months, [3,6,12], true)) {
             $months = 6;
         }
@@ -53,35 +53,47 @@ class Office extends Site
         $types = ['rentals' => ['rental_report','rental_code','customer_name','pickup_date','return_due_date','status','total_amount'],
             'inventory' => ['inventory_report','item_code','equipment_name','category','total_stock','available_stock','company_hold_stock','damaged_stock'],
             'adjustments' => ['stock_adjustment_report','created_at','item_code','equipment_name','adjustment_type','quantity','reason','admin_name']];
-        $type = $this->request->getGet('type') ?? 'rentals';
+        $type = queryValue('type') ?? 'rentals';
         if (!isset($types[$type])) {
             $type = 'rentals';
         }
         $columns = $types[$type];
         $q = \App\Libraries\Reports::query(array_shift($columns));
         $filters = [];
-        if ($search = $this->request->getGet('q')) {
+        if ($search = queryValue('q')) {
             $q->groupStart();
             foreach ($columns as $col) {
                 $q->orLike($col, $search);
             }$q->groupEnd();
             $filters[] = 'Search: '.$search;
         }
+        if ($type==='adjustments' && queryValue('action')!=='') {
+            $q->where('adjustment_type',queryValue('action'));
+            $filters[] = queryValue('action');
+        }
         if ($type !== 'inventory') {
             $date = $type === 'rentals' ? 'pickup_date' : 'DATE(created_at)';
             foreach (['from' => ' >=','until' => ' <='] as $key => $op) {
-                if ($v = $this->request->getGet($key)) {
+                if ($v = queryValue($key)) {
                     $q->where($date.$op, $v);
                     $filters[] = ucfirst($key).' '.$v;
                 }
             }
         }
-        $rows = $q->orderBy('id', 'DESC')->get()->getResultArray();
-        $totalColumn = ['rentals' => 'total_amount','inventory' => 'total_stock','adjustments' => 'quantity'][$type];
-        $summary = implode(' · ', $filters).' · '.count($rows).' records · '.str_replace('_', ' ', $totalColumn).' '.($type === 'rentals' ? rm_currency(\App\Libraries\RentalService::decimal(array_sum(array_map(static fn ($value) => (int)str_replace('.', '', $value), array_column($rows, $totalColumn))))) : array_sum(array_column($rows, $totalColumn)));
+        $column = ['rentals'=>'total_amount','inventory'=>'total_stock','adjustments'=>'quantity'][$type];
+        $sum = (clone $q)->selectSum($column,'amount')->get()->getRow()->amount ?? 0;
+        $results = resultPage($q->orderBy('id','DESC'), $format==='pdf' ? 500 : 25);
+        $summary = implode(' · ',array_merge($filters,[$results['count'].' records', match ($type) {
+            'rentals'=>rm_currency($sum).' booking value including cancellations. No payments recorded.',
+            'inventory'=>$sum.' units in physical inventory across matching items.',
+            'adjustments'=>$sum.' units moved across all matching adjustments, counting both directions.',
+        }]));
         if ($format === 'pdf') {
-            return $this->pdf(ucfirst($type).' report', $columns, $rows, $summary);
+            if ($results['pages']>1) {
+                return $this->done('/management/reports?type='.$type,'Narrow filters to 500 records or fewer for PDF export.');
+            }
+            return $this->pdf(ucfirst($type).' report',$columns,$results['rows'],$summary);
         }
-        return $this->page('Reports','management/reports',compact('type','columns','rows','summary'));
+        return $this->page('Reports','management/reports',compact('type','columns','summary')+$results);
     }
 }

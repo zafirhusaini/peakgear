@@ -1,5 +1,5 @@
 <main class="page-wrap">
-<span class="eyebrow">My dashboard</span><h1>Hello, <?=esc(session('name'))?></h1>
+<div class="welcome"><span class="eyebrow">My dashboard</span><h1>Hello, <?=esc(session('name'))?></h1></div>
 <div class="d-flex flex-wrap gap-2 mb-4">
 <a href="/equipment" class="btn btn-green">Find gear</a><a href="/cart" class="btn btn-outline-green">Cart</a>
 <a href="/bookings" class="btn btn-outline-green">My bookings</a>

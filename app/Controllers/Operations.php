@@ -20,12 +20,15 @@ class Operations extends Site
 
     public function condition()
     {
-        $rows = db_connect()->query("SELECT e.id,e.name,e.total_stock,e.damaged_stock,e.company_hold_stock,
-            SUM(CASE WHEN a.adjustment_type='damaged' THEN a.quantity ELSE 0 END) AS damage_recorded,
-            SUM(CASE WHEN a.adjustment_type='repaired' THEN a.quantity ELSE 0 END) AS repairs_recorded
-            FROM equipment_items e LEFT JOIN stock_adjustments a ON a.equipment_id=e.id
-            GROUP BY e.id ORDER BY e.damaged_stock DESC,e.name")->getResultArray();
-        return $this->page('Equipment condition','management/condition', compact('rows'));
+        $query = db_connect()->table('equipment_items e')
+            ->select("e.id,e.name,e.total_stock,e.damaged_stock,e.company_hold_stock,
+                SUM(CASE WHEN a.adjustment_type='damaged' THEN a.quantity ELSE 0 END) AS damage_recorded,
+                SUM(CASE WHEN a.adjustment_type='repaired' THEN a.quantity ELSE 0 END) AS repairs_recorded", false)
+            ->join('stock_adjustments a','a.equipment_id=e.id','left')
+            ->groupBy('e.id')->orderBy('e.damaged_stock','DESC')->orderBy('e.name')->orderBy('e.id');
+        if (queryValue('q')!=='') $query->like('e.name',queryValue('q'));
+        if (queryValue('damaged')==='1') $query->where('e.damaged_stock >',0);
+        return $this->page('Equipment condition','management/condition',resultPage($query,20));
     }
 
     public function calendar()
@@ -79,20 +82,24 @@ class Operations extends Site
         if (!validDay($from) || !validDay($until) || $until < $from) {
             return $this->done('/management/utilisation','Select a valid pickup window.');
         }
-        $rows = db_connect()->query("SELECT e.item_code,e.name,
+        $db = db_connect();
+        $lines = $db->table('rental_items ri')->select('ri.equipment_id, ri.quantity, r.actual_pickup_date')
+            ->join('rentals r','ri.rental_id=r.id')->where('r.status !=','cancelled')
+            ->where('r.pickup_date >=',$from)->where('r.pickup_date <=',$until);
+        $query = $db->table('equipment_items e')->select("e.item_code,e.name,
             COALESCE(SUM(i.quantity),0) booked_units,
             COALESCE(SUM(IF(i.actual_pickup_date IS NOT NULL,i.quantity,0)),0) collected_units,
             COALESCE(ROUND(100*SUM(IF(i.actual_pickup_date IS NOT NULL,i.quantity,0))/NULLIF(SUM(i.quantity),0),1),0) collected_percent
-            FROM equipment_items e LEFT JOIN (
-                SELECT ri.equipment_id,ri.quantity,r.actual_pickup_date
-                FROM rentals r JOIN rental_items ri ON ri.rental_id=r.id
-                WHERE r.status <> 'cancelled' AND r.pickup_date BETWEEN ? AND ?
-            ) i ON e.id=i.equipment_id GROUP BY e.id ORDER BY collected_units DESC,e.name",[$from,$until])->getResultArray();
+            ",false)->join('('.$lines->getCompiledSelect().') i','e.id=i.equipment_id','left',false)
+            ->groupBy('e.id')->orderBy('collected_units','DESC')->orderBy('e.name')->orderBy('e.id');
+        if (queryValue('q')!=='') $query->like('e.name',queryValue('q'));
+        $results = resultPage($query,$format==='pdf'?500:25);
         $columns = ['item_code','name','booked_units','collected_units','collected_percent'];
         $summary = "Scheduled pickup $from through $until inclusive. Collection rate = units with a recorded pickup divided by booked units, excluding cancellations. Repeated rentals count separately. Zero when no bookings. This measures booking fulfilment, not time in use.";
         if ($format==='pdf') {
-            return $this->pdf('Equipment utilisation',$columns,$rows,$summary);
+            if ($results['pages']>1) return $this->done('/management/utilisation','Narrow the search to 500 items or fewer.');
+            return $this->pdf('Equipment utilisation',$columns,$results['rows'],$summary);
         }
-        return $this->page('Equipment utilisation','management/utilisation',compact('from','until','rows','columns','summary'));
+        return $this->page('Equipment utilisation','management/utilisation',compact('from','until','columns','summary')+$results);
     }
 }

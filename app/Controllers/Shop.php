@@ -108,19 +108,17 @@ class Shop extends Site
         }
         $item = $this->record('equipment_items', $id);
         $qty = (int) $this->request->getPost('quantity');
-        if ($adding) {
-            $qty += $cart[$id] ?? 0;
-            if ($this->request->getPost('pickup') !== null) {
+        if ($adding) $qty += $cart[$id] ?? 0;
+        if ($this->request->getPost('pickup') !== null) {
                 $start = $this->request->getPost('pickup');
                 $end = $this->request->getPost('due');
                 if (!$this->validDates($start,$end)) {
                     return $this->cartFeedback($destination,'Check your rental dates.', $cart,422);
                 }
                 session()->set(['pickup'=>$start,'due'=>$end]);
-            }
         }
         $usable = $item['total_stock'] - $item['company_hold_stock'] - $item['damaged_stock'];
-        if ($adding) {
+        if ($adding || $this->request->getPost('pickup')!==null) {
             $dates = $this->dates();
             $usable = (new \App\Libraries\RentalService())->available($item, $dates['start'], $dates['end']);
         }

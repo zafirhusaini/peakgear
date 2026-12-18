@@ -14,7 +14,9 @@
                 <input form="group-booking" type="hidden" name="quantities[<?= $id ?>]" value="<?= (int) $item['quantity'] ?>">
                 <form method="post" action="/cart/<?= $id ?>" class="d-flex align-items-end gap-2 flex-wrap">
                     <?= csrf_field() ?>
-                    <label>Quantity<input class="form-control" style="width:6rem" type="number" min="1" name="quantity" required value="<?= (int) $item['quantity'] ?>"></label>
+                    <input type="hidden" name="pickup" value="<?=$start?>">
+                    <input type="hidden" name="due" value="<?=$end?>">
+                    <label>Quantity<input class="form-control" style="width:6rem" type="number" min="1" max="999999999" name="quantity" required value="<?= (int) $item['quantity'] ?>"></label>
                     <button class="btn btn-outline-green">Update</button>
                     <button class="btn btn-outline-danger" name="quantity" value="0" formnovalidate>Remove</button>
                 </form>

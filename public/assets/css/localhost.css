@@ -80,3 +80,20 @@ body{background:var(--cream)}
 .fields [aria-invalid=true]{border-color:var(--danger)}
 @media(max-width:900px){.categories{grid-template-columns:repeat(2,minmax(0,1fr))}.mobile-filter{display:inline-block}.categories span{padding:12px}.categories{gap:12px}}
 @media(max-width:560px){.categories a{aspect-ratio:.95}.categories span{font-size:15px}.hero .wrap{padding-block:50px 104px}.hero h1{font-size:clamp(3rem,13vw,4rem)}.hero:before{background:linear-gradient(90deg,#071910ce,#07191055)}.card-actions .btn{padding-inline:11px}.product h3{font-size:1rem}.filters label{min-width:min(100%,145px)}}
+.welcome{background:linear-gradient(90deg,#0b2b20df,#102c200a),url(../images/traverse.webp) center 47%/cover;color:white;padding:clamp(24px,5vw,70px);border-radius:16px;margin-bottom:24px}
+.welcome .eyebrow{color:white}.welcome h1{margin-bottom:0}
+.workspace h1{font-size:clamp(1.85rem,3vw,2.55rem)}
+.workspace .panel{border-radius:10px;padding:clamp(14px,2vw,24px);border-top:1px solid #ccd8cf}
+.workspace .page-wrap{padding:clamp(16px,2.6vw,36px)}
+.workspace .table th{font-size:.8rem;background:#eff4ee;color:#2a4d3d}
+.workspace .table td{font-size:.88rem}
+.workspace .table a.btn{min-height:40px;white-space:nowrap;padding:.55rem .8rem}
+.workspace .dash-operations a{font-weight:650}
+.workspace .dash-kpi{border-left:4px solid #4e7559}
+.workspace .filters input,.workspace .filters select{font-size:.94rem}
+.workspace .table-responsive:focus-visible{outline-offset:-3px}
+.workspace .panel .btn:focus-visible{outline-offset:-3px}
+.workspace .dash-heading h1{margin-bottom:8px}
+.side .navitem{min-height:44px}
+.side small{letter-spacing:.09em}
+@media(max-width:800px){.workspace .crumb{display:none}.workspace .table-responsive{max-width:100%}.side.open{overflow-y:auto}}

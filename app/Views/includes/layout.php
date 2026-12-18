@@ -17,7 +17,7 @@ $brand='<img width="46" height="38" alt="" src="/assets/logo/peakgear.svg">PeakG
 ['/reports?type=adjustments','Stock history','','journal'],
 ['/utilisation','Utilisation','','bar-chart'],
 ['/reports','Reports','REPORTING','file-earmark-bar-graph']] as [$path,$name,$group,$icon]): ?>
-<?php if ($group): ?><small><?=$group?></small><?php endif ?><a class="navitem <?=($path?str_contains(service('uri')->getPath(),$path):$template==='management/dashboard')?'active':''?>" aria-label="<?=$name?>" href="/management<?=$path?>"><i class="bi bi-<?=$icon?>"></i><span class="label"><?=$name?></span></a><?php endforeach ?></nav></aside><div class="workspace"><header class="topbar"><div class="d-flex align-items-center gap-3"><button id="toggle" class="toggle" aria-label="Toggle management navigation" aria-controls="side" aria-expanded="true"><i class="bi bi-list"></i></button><span class="crumb">Management › <?=esc($title)?></span></div><?=view('includes/accountmenu')?></header>
+<?php if ($group): ?><small><?=$group?></small><?php endif ?><a class="navitem <?=($path?str_contains(service('uri')->getPath(),$path):$template==='management/dashboard')?'active':''?>" aria-label="<?=$name?>" href="/management<?=$path?>"><i class="bi bi-<?=$icon?>"></i><span class="label"><?=$name?></span></a><?php endforeach ?></nav></aside><div class="workspace"><header class="topbar"><div class="d-flex align-items-center gap-3"><button id="toggle" class="toggle" aria-label="Toggle management navigation" aria-controls="side" aria-expanded="true"><i class="bi bi-list"></i></button><span class="crumb"><a href="/management">Management</a> › <?=esc($title)?></span></div><?=view('includes/accountmenu')?></header>
 <?php else: ?>
 <header class="mast">
 <div class="wrap bar">

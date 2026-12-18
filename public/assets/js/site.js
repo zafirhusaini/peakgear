@@ -102,7 +102,8 @@ if (registration) {
         return;
       }
       if (response.status !== 422 || !result.errors) throw new Error();
-      registration.elements.namedItem(result.csrfName).value = result.csrfHash;
+      for (const field of document.getElementsByName(result.csrfName)) field.value = result.csrfHash;
+      registration.elements.password.value = confirmation.value = '';
       for (const [name, message] of Object.entries(result.errors)) {
         const field = registration.elements.namedItem(name);
         if (field) showError(field, message);
@@ -198,6 +199,10 @@ if (booking) {
       document.querySelector('#booking-estimate').textContent = 'Choose valid dates to see the total.';
       items.forEach(item => item.querySelector('[data-availability]').textContent = 'Choose valid dates to check availability.');
       return;
+    }
+    for (const row of items) {
+      row.querySelector('[name=pickup]').value = pickup.value;
+      row.querySelector('[name=due]').value = due.value;
     }
     const days = Math.max(1, (due.valueAsNumber - pickup.valueAsNumber) / 86400000);
     const cents = [...booking.elements].filter(field => field.name === 'selected[]')

@@ -5,7 +5,7 @@
 <img loading="lazy" src="<?=esc(base_url(equipment_image($item)))?>" alt="">
 <small><?=esc($item['category'])?></small>
 <h3><?=esc($item['name'])?></h3></a>
-<strong><?=rm_currency($item['daily_rate'])?></strong> / day
+<span><strong><?=rm_currency($item['daily_rate'])?></strong> / day</span>
 <?php if (isset($item['available'])): ?><div class="stock"><?=$item['available']?> available for your dates</div><?php endif ?>
 <div class="card-actions">
 <?php if (session('role') === 'hiker'): ?>
