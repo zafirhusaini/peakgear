@@ -153,3 +153,43 @@ form[aria-busy="true"] button{opacity:.65;pointer-events:none;cursor:wait}
 @media (pointer: coarse) {
     .gear-card-body .card-actions .btn { min-height: 44px; }
 }
+
+/* Distinct equipment cards with a separated action footer. */
+.products > .gear-card-body {
+    min-width: 0;
+    padding: clamp(10px, 1vw, 16px);
+    background: #fff;
+    border: 1px solid #c9d2c8;
+    border-radius: 14px;
+    box-shadow: 0 2px 5px #173d2e08;
+    transition: border-color .2s, box-shadow .2s;
+    overflow-wrap: anywhere;
+}
+.products > .gear-card-body .product img {
+    border-radius: 9px;
+    margin-bottom: 14px;
+}
+.products > .gear-card-body .product:hover img { transform: none; }
+.products > .gear-card-body .product h3 { margin-bottom: 10px; }
+.products > .gear-card-body > .stock { margin-top: 4px; }
+.products > .gear-card-body > .card-actions {
+    border-top: 1px solid #dce3da;
+    padding-top: 12px;
+    margin-top: auto;
+}
+.products > .gear-card-body > .stock,
+.products > .gear-card-body > span { margin-bottom: 10px; }
+.products > .gear-card-body:focus-within {
+    border-color: #78917d;
+    box-shadow: 0 4px 14px #173d2e12;
+}
+@media (hover: hover) {
+    .products > .gear-card-body:hover {
+        border-color: #78917d;
+        box-shadow: 0 5px 16px #173d2e14;
+    }
+}
+@media (max-width: 560px) {
+    .products > .gear-card-body { padding: 9px; border-radius: 11px; }
+    .products > .gear-card-body .card-actions > * { flex-basis: 100%; }
+}
