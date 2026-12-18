@@ -283,3 +283,57 @@ document.addEventListener('submit', event => {
 window.addEventListener('pageshow', () => {
   document.querySelectorAll('form[aria-busy]').forEach(form => form.removeAttribute('aria-busy'));
 });
+
+
+// Read-only list filters: keep native GET submission as the no-JS fallback.
+for (const form of document.querySelectorAll('form.filters')) {
+  if (form.method !== 'get' || form.hasAttribute('data-confirm')) continue;
+  const submit = form.querySelector('button[type=submit], button:not([type])');
+  if (!submit || submit.name || submit.hasAttribute('formaction')) continue;
+  let timer;
+  let navigating = false;
+  const fields = form.elements;
+  const signature = () => new URLSearchParams(new FormData(form)).toString();
+  const initial = signature();
+  const ordered = (first, last, numeric = false) => {
+    const a = fields.namedItem(first), b = fields.namedItem(last);
+    if (!a || !b || !a.value || !b.value) return true;
+    return numeric ? a.valueAsNumber <= b.valueAsNumber : a.value <= b.value;
+  };
+  const apply = () => {
+    clearTimeout(timer);
+    if (navigating || signature() === initial || !form.checkValidity()) return;
+    if (!ordered('pickup', 'due') || !ordered('from', 'until') || !ordered('min', 'max', true)) return;
+    form.requestSubmit(submit);
+  };
+  const isTyping = field => field.matches('input:not([type]), input[type=text], input[type=search], input[type=number]');
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(apply, 600);
+  };
+  form.addEventListener('input', event => {
+    if (event.isComposing || !event.target.name) return;
+    if (isTyping(event.target)) schedule();
+  });
+  form.addEventListener('compositionend', event => {
+    if (isTyping(event.target)) schedule();
+  });
+  form.addEventListener('change', event => {
+    const field = event.target;
+    if (!field.name) return;
+    if (isTyping(field)) schedule();
+    else if (field.matches('select, input[type=date], input[type=checkbox], input[type=radio]')) apply();
+  });
+  form.addEventListener('submit', event => {
+    clearTimeout(timer);
+    if (navigating || !ordered('pickup', 'due') || !ordered('from', 'until') || !ordered('min', 'max', true)) {
+      event.preventDefault();
+      return;
+    }
+    navigating = true;
+  });
+  window.addEventListener('pageshow', () => { navigating = false; });
+  // Retain the manual action for invalid ranges and as an accessible fallback.
+  submit.textContent = 'Apply filters';
+  submit.title = 'Filters apply automatically; you can also apply them manually.';
+}
