@@ -16,6 +16,7 @@ class Input implements FilterInterface
             }
         }
         $path = trim($request->getUri()->getRoutePath(), '/');
+        if (array_key_exists('source', $request->getGet()) && ($path !== 'rental-policy' || $request->getGet('source') !== 'review')) return $this->invalid();
         $enums = [
             'category'=>\App\Controllers\Shop::CATEGORIES,
             'status'=>$path==='management/equipment' ? ['Available','Unavailable','Inactive'] : ['confirmed','picked_up','returned','cancelled'],
