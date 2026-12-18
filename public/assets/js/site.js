@@ -2,39 +2,62 @@ document.addEventListener('submit', event => {
   const message=event.target.dataset.confirm;
   if(message && !window.confirm(message)) event.preventDefault();
 });
-document.querySelector('#show')?.addEventListener('click',event=>{
-  const input=document.querySelector('#password');
-  input.type=input.type==='password'?'text':'password';
-  event.target.textContent=input.type==='password'?'Show':'Hide';
-});
 document.querySelector('[name=photo]')?.addEventListener('change',event=>{
   const file=event.target.files[0]; if(!file)return;
   const image=document.querySelector('#photo-preview'); image.src=URL.createObjectURL(file); image.hidden=false;
-});
-document.querySelector('#rental-dates')?.addEventListener('change',event=>{
-  const form=event.currentTarget;
-  form.due.min=form.pickup.value;
-  if(form.due.value<form.pickup.value) form.due.value=form.pickup.value;
-  if(form.checkValidity()) form.requestSubmit();
 });
 const toggle=document.querySelector('#toggle');
 const side=document.querySelector('#side');
 const mobileMenu=window.matchMedia('(max-width:800px)');
 if(toggle){
-  const update=()=>toggle.setAttribute('aria-expanded',String(mobileMenu.matches?side.classList.contains('open'):!side.classList.contains('collapsed')));
+  const update=()=>{side.inert=mobileMenu.matches&&!side.classList.contains('open');toggle.setAttribute('aria-expanded',String(mobileMenu.matches?side.classList.contains('open'):!side.classList.contains('collapsed')));};
   toggle.addEventListener('click',()=>{side.classList.toggle(mobileMenu.matches?'open':'collapsed');update();});
   const close=()=>{side.classList.remove('open');update();};
   document.addEventListener('click',e=>{if(!side.contains(e.target)&&!toggle.contains(e.target))close();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();toggle.focus();}});
   mobileMenu.addEventListener('change',close);update();
 }
-document.querySelectorAll('[data-demo-email]').forEach(button => {
+for (const button of document.querySelectorAll('[data-show]')) {
   button.addEventListener('click', () => {
-    document.querySelector('#email').value = button.dataset.demoEmail;
-    document.querySelector('#password').value = button.dataset.demoPassword;
+    const input = document.getElementById(button.dataset.show);
+    input.type = input.type === 'password' ? 'text' : 'password';
+    button.textContent = input.type === 'password' ? 'Show' : 'Hide';
   });
-});
+}
 
+for (const form of document.querySelectorAll('[data-dates]')) {
+  const {pickup, due, quantity} = form.elements;
+  function refresh() {
+    due.min = pickup.value;
+    if (due.value < pickup.value) due.value = pickup.value;
+    if (!form.dataset.estimate) return;
+    const days = Math.max(1, (due.valueAsNumber - pickup.valueAsNumber) / 86400000);
+    const output = form.querySelector('output');
+    output.textContent = '';
+    if (!Number.isInteger(days) || !quantity.validity.valid) return;
+    const cents = BigInt(days) * BigInt(quantity.valueAsNumber) * BigInt(form.dataset.estimate);
+    output.textContent = cents > 999999999999n ? 'Over limit'
+      : 'Estimate RM ' + cents / 100n + '.' + String(cents % 100n).padStart(2,'0');
+  }
+  refresh();
+  form.addEventListener('input', event => {
+    refresh();
+    if (form.dataset.estimate && event.target !== quantity) {
+      form.querySelector('[data-stock]').textContent = 'Dates changed. Check availability again.';
+    }
+  });
+}
+
+const publicNav = document.querySelector('#public-nav');
+if (publicNav) {
+  publicNav.addEventListener('shown.bs.collapse', () => publicNav.querySelector('a').focus());
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && publicNav.classList.contains('show')) {
+      bootstrap.Collapse.getInstance(publicNav).hide();
+      document.querySelector('.menu').focus();
+    }
+  });
+}
 const registration = document.querySelector('#registration');
 if (registration) {
   const confirmation = registration.elements.confirm;
@@ -95,12 +118,13 @@ if (registration) {
 }
 
 // Submit one addition at a time so every form uses the latest CSRF token.
+// Preserve the release's sequential add requests.
 let cartQueue = Promise.resolve();
 document.addEventListener('submit', event => {
   const form = event.target;
-  if (!form.matches('[data-cart-add]')) return;
+  if (!form.matches('[data-cart-add]') && !event.submitter?.hasAttribute('data-add')) return;
   event.preventDefault();
-  const button = form.querySelector('button');
+  const button = event.submitter || form.querySelector('button');
   if (button.disabled) return;
   const quantity = form.elements.quantity.value;
   button.disabled = true;
@@ -108,9 +132,10 @@ document.addEventListener('submit', event => {
   status.textContent = 'Adding…';
   cartQueue = cartQueue.then(async () => {
     try {
-      const data = new FormData(form);
+      const data = new FormData(form, button);
+      data.set('action','add');
       data.set('quantity', quantity);
-      const response = await fetch(form.getAttribute('action'), {
+      const response = await fetch(button.getAttribute('formaction') || form.getAttribute('action'), {
         method: 'POST', body: data, headers: {'X-Requested-With': 'XMLHttpRequest'}
       });
       const type = response.headers.get('content-type') || '';
@@ -154,6 +179,13 @@ document.addEventListener('submit', event => {
 const booking = document.querySelector('#group-booking');
 if (booking) {
   let requestNumber = 0;
+  const quantities = [...document.querySelectorAll('[data-equipment-id] input[type=number]')];
+  const dirty = () => quantities.some(input => input.value !== input.defaultValue);
+  for (const input of quantities) input.addEventListener('input', () => {
+    booking.querySelector('button').disabled = true;
+    document.querySelector('#booking-estimate').textContent = 'Update the item quantity before checkout.';
+    if (!dirty()) updateAvailability();
+  });
   const updateAvailability = async () => {
     const request = ++requestNumber;
     const {pickup, due} = booking.elements;
@@ -169,10 +201,10 @@ if (booking) {
     }
     const days = Math.max(1, (due.valueAsNumber - pickup.valueAsNumber) / 86400000);
     const cents = [...booking.elements].filter(field => field.name === 'selected[]')
-      .reduce((sum, field) => sum + Number(field.dataset.cents), 0);
-    document.querySelector('#booking-estimate').textContent = 'Booking total: RM ' +
-      (cents * days / 100).toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2}) +
-      ' · ' + days + ' billing day(s)';
+      .reduce((sum, field) => sum + BigInt(field.dataset.cents) * BigInt(field.dataset.units), 0n) * BigInt(days);
+    const over = cents > 999999999999n;
+    document.querySelector('#booking-estimate').textContent = over ? 'Total exceeds booking limit.' :
+      'Total RM ' + (cents / 100n).toLocaleString('en-MY') + '.' + String(cents % 100n).padStart(2,'0') + ' · ' + days + ' billing day(s)';
     items.forEach(item => item.querySelector('[data-availability]').textContent = 'Checking availability…');
     try {
       const url = new URL(booking.dataset.availabilityUrl, document.baseURI);
@@ -191,7 +223,7 @@ if (booking) {
         label.classList.toggle('text-danger', !enough);
         available = available && enough;
       });
-      button.disabled = !available;
+      button.disabled = !available || over || dirty();
     } catch {
       if (request !== requestNumber) return;
       items.forEach(item => item.querySelector('[data-availability]').textContent = 'Could not check availability. Change a date to retry.');
@@ -199,4 +231,17 @@ if (booking) {
   };
   booking.addEventListener('input', updateAvailability);
   updateAvailability();
+}
+
+const filtersButton = document.querySelector('.mobile-filter');
+if (filtersButton) {
+  const filters = document.querySelector('#filters');
+  const small = matchMedia('(max-width:900px)');
+  function showFilters(show) {
+    filters.hidden = !show;
+    filtersButton.setAttribute('aria-expanded', String(show));
+  }
+  filtersButton.addEventListener('click', () => showFilters(filters.hidden));
+  small.addEventListener('change', () => showFilters(!small.matches));
+  showFilters(!small.matches);
 }

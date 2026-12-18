@@ -1,7 +1,10 @@
 <main class="page-wrap">
     <article class="panel mx-auto" style="max-width:48rem">
         <span class="eyebrow">PeakGear Rent</span>
-        <h1>Booking receipt</h1>
+        <h1><?=$r['status']==='confirmed'?'Booking confirmed':'Booking receipt'?></h1>
+        <p>Save your reference for collection. No online payment was taken.</p>
+        <a class="btn btn-green" href="/bookings/<?=$r['id']?>">Track booking</a>
+        <a class="btn btn-outline-green" href="/bookings/<?=$r['id']?>/pdf">Download slip (PDF)</a>
         <p>Reference <strong><?= esc($r['rental_code']) ?></strong> · <?= esc(ucfirst(str_replace('_', ' ', $r['status']))) ?></p>
         <h2 class="h5 mt-4">Customer details</h2>
         <p><?= esc($r['customer_name']) ?><br><?= esc($r['customer_email']) ?>
@@ -24,7 +27,7 @@
         <p class="h4 border-top pt-3">Booking total <?= rm_currency($r['total_amount']) ?></p>
         <div class="d-flex flex-wrap gap-2 mt-4">
             <?php if ($r['status'] === 'confirmed'): ?>
-                <a class="btn btn-green" href="/bookings/<?= (int) $r['id'] ?>/payment-demo">Pay now</a>
+                <a class="btn btn-green" href="/bookings/<?= (int) $r['id'] ?>/payment-demo">Try payment demo</a>
             <?php endif ?>
             <a class="btn btn-outline-green" href="/cart">Return to cart</a>
         </div>

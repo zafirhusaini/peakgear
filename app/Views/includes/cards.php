@@ -1,4 +1,13 @@
-<div class="row g-4"><?php foreach($items as $item): ?><article class="col-md-6 col-lg-4"><div class="panel h-100 p-0 overflow-hidden"><a href="/equipment/<?=intval($item['id'])?>"><img loading="lazy" class="product-photo" src="<?=esc(base_url(equipment_image($item)))?>" alt="<?=esc($item['name'])?>"></a><div class="p-4 gear-card-body"><span class="eyebrow"><?=esc($item['category'])?></span><h3 class="h5 mt-2"><a href="/equipment/<?=intval($item['id'])?>"><?=esc($item['name'])?></a></h3><p><?=esc($item['description'])?></p><strong><?= rm_currency($item['daily_rate']) ?> / day</strong><div class="card-actions"><a class="btn btn-outline-green" href="/equipment/<?=intval($item['id'])?>">View details</a>
+<div class="products">
+<?php foreach ($items as $item): ?>
+<article class="gear-card-body">
+<a class="product" href="/equipment/<?=intval($item['id'])?>">
+<img loading="lazy" src="<?=esc(base_url(equipment_image($item)))?>" alt="">
+<small><?=esc($item['category'])?></small>
+<h3><?=esc($item['name'])?></h3></a>
+<strong><?=rm_currency($item['daily_rate'])?></strong> / day
+<?php if (isset($item['available'])): ?><div class="stock"><?=$item['available']?> available for your dates</div><?php endif ?>
+<div class="card-actions">
 <?php if (session('role') === 'hiker'): ?>
 <form data-cart-add method="post" action="/cart/<?= intval($item['id']) ?>">
     <?= csrf_field() ?>
@@ -10,5 +19,5 @@
 <?php elseif (!session('uid')): ?>
 <a class="btn btn-green" href="/login?item=<?= intval($item['id']) ?>">Add to cart</a>
 <?php endif ?>
-</div>
-</div></div></article><?php endforeach; if(!$items): ?><p>No equipment matches your selection.</p><?php endif ?></div>
+</div></article>
+<?php endforeach ?></div>

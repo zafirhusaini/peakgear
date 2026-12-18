@@ -1,5 +1,5 @@
 <main class="page-wrap">
-    <h1>Your rental cart</h1>
+    <span class="eyebrow">01 / Your selection</span><h1>Your rental cart</h1>
     <?php if (!$items): ?>
         <p>Your cart is empty.</p><a class="btn btn-green" href="/equipment">Browse equipment</a>
     <?php else: ?>
@@ -7,7 +7,7 @@
         <?php foreach ($items as $item): $id = (int) $item['id']; ?>
             <article data-equipment-id="<?= $id ?>" data-quantity="<?= (int) $item['quantity'] ?>" class="panel mb-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-3">
-                    <input type="hidden" form="group-booking" name="selected[]" value="<?= $id ?>" data-cents="<?= (int) str_replace('.', '', $item['daily_rate']) * $item['quantity'] ?>">
+                    <input type="hidden" form="group-booking" name="selected[]" value="<?= $id ?>" data-cents="<?= (int) str_replace('.', '', $item['daily_rate']) ?>" data-units="<?=intval($item['quantity'])?>">
                     <img width="64" height="64" class="rounded" src="<?= esc(base_url(equipment_image($item))) ?>" alt="">
                     <span><strong><?= esc($item['name']) ?></strong><br><?= rm_currency($item['daily_rate']) ?> / day<br><small data-availability role="status">Checking availability…</small></span>
                 </div>

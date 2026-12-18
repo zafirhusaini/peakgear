@@ -9,33 +9,91 @@ class Shop extends Site
     public const CATEGORIES = ['Camping Tents','Hiking Backpacks','Sleeping Equipment','Trekking Poles','Cooking Equipment','Lighting Equipment','Outdoor Accessories','Safety Equipment'];
     public function home()
     {
-        return $this->page('More adventure. Less baggage.', 'home', ['items' => db_connect()->table('equipment_items')->where('is_active', 1)->limit(3)->get()->getResultArray()]);
+        $items = db_connect()->table('equipment_items')->where('is_active', 1)
+            ->orderBy("item_code LIKE '%-001'", 'DESC', false)->orderBy('id')->limit(4)->get()->getResultArray();
+        return $this->page('Outdoor equipment rental', 'home', $this->dates() + compact('items'));
     }
+
+    private function dates(bool $read = false): array
+    {
+        $start = max(date('Y-m-d'), session('pickup') ?? '');
+        $end = max($start, session('due') ?? '');
+        if ($read) {
+            $a = queryValue('pickup', $start);
+            $b = queryValue('due', $end);
+            if ($this->validDates($a, $b)) {
+                $start = $a;
+                $end = $b;
+                session()->set(['pickup'=>$a, 'due'=>$b]);
+            } else {
+                session()->setFlashdata('notice', 'Invalid dates. Showing the previous valid dates.');
+            }
+        }
+        $days = max(1, (new \DateTimeImmutable($start))->diff(new \DateTimeImmutable($end))->days);
+        return compact('start', 'end', 'days');
+    }
+
     public function catalogue()
     {
-        $q = db_connect()->table('equipment_items')->where('is_active', 1);
-        if ($search = $this->request->getGet('q')) {
-            $q->like('name', $search);
+        $dates = $this->dates(true);
+        if (!in_array(queryValue('sort'),['','low','high'],true)
+            || (queryValue('category') && !in_array(queryValue('category'),self::CATEGORIES,true))
+            || (is_numeric(queryValue('min')) && is_numeric(queryValue('max')) && queryValue('min')>queryValue('max'))) {
+            return $this->done('/equipment','Check your category, price range and sort order.');
         }
-        if ($cat = $this->request->getGet('category')) {
+        $q = db_connect()->table('equipment_items')->where('is_active', 1);
+        if (($search = queryValue('q')) !== '') {
+            $q->groupStart()->like('name', $search)->orLike('description', $search)->groupEnd();
+        }
+        if ($cat = queryValue('category')) {
             $q->where('category', $cat);
         }
-        return $this->page('Equipment catalogue', 'catalogue', ['items' => $q->orderBy('name')->get()->getResultArray()]);
+        foreach (['min'=>'>=', 'max'=>'<='] as $key=>$operator) {
+            $price = queryValue($key);
+            if (preg_match('/^\d{1,8}(\.\d{1,2})?$/D', $price)) {
+                $q->where('daily_rate '.$operator, $price);
+            } elseif ($price !== '') {
+                session()->setFlashdata('notice', 'Enter a valid daily price in RM.');
+            }
+        }
+        $sort = ['low'=>'daily_rate ASC', 'high'=>'daily_rate DESC'][queryValue('sort')] ?? 'name ASC';
+        $results = resultPage($q->orderBy($sort)->orderBy('id'));
+        $items = (new \App\Libraries\RentalService())->withAvailability($results['rows'], $dates['start'], $dates['end']);
+        session()->set('catalogue', http_build_query(array_intersect_key($this->request->getGet(),
+            array_flip(['q','category','min','max','sort','page']))));
+        return $this->page('Equipment catalogue', 'catalogue', $dates + $results + compact('items'));
     }
+
     public function item($id)
     {
         $item = $this->record('equipment_items', $id);
         if (!$item['is_active']) {
             throw PageNotFoundException::forPageNotFound();
         }
-        if (!session('uid')) {
-            session()->set('pending_item', (int)$id);
-        }
-        $today = date('Y-m-d');
-        $available = max(0, (new \App\Libraries\RentalService())->available($item, $today, $today));
-        $quantity = session()->getFlashdata('requested_quantity') ?? 1;
-        return $this->page($item['name'], 'item', compact('item', 'available', 'quantity'));
+        $dates = $this->dates(true);
+
+        $available = max(0, (new \App\Libraries\RentalService())->available($item, $dates['start'], $dates['end']));
+        $related = db_connect()->table('equipment_items')->where('is_active', 1)->where('id !=', $id)
+            ->where('category', $item['category'])->limit(4)->get()->getResultArray();
+        return $this->page($item['name'], 'item', $dates + compact('item','available','related'));
     }
+
+    public function preview($id)
+    {
+        $start = $this->request->getPost('pickup');
+        $end = $this->request->getPost('due');
+        $quantity = $this->request->getPost('quantity');
+        if (!$this->validDates($start,$end) || !is_string($quantity) || !preg_match('/^[1-9]\d{0,8}$/D',$quantity)) {
+            return $this->done('/equipment/'.$id, 'Check quantity and rental dates.');
+        }
+        session()->set(['pickup'=>$start, 'due'=>$end]);
+        if (!session('uid') && $this->request->getPost('action') === 'login') {
+            session()->set(['pending_item'=>(int)$id, 'pending_quantity'=>(int)$quantity]);
+            return redirect()->to(base_url('login'));
+        }
+        return redirect()->to(base_url('equipment/'.$id.'?quantity='.$quantity));
+    }
+
     public function change($id)
     {
         $adding = $this->request->getPost('action') === 'add';
@@ -52,10 +110,22 @@ class Shop extends Site
         $qty = (int) $this->request->getPost('quantity');
         if ($adding) {
             $qty += $cart[$id] ?? 0;
+            if ($this->request->getPost('pickup') !== null) {
+                $start = $this->request->getPost('pickup');
+                $end = $this->request->getPost('due');
+                if (!$this->validDates($start,$end)) {
+                    return $this->cartFeedback($destination,'Check your rental dates.', $cart,422);
+                }
+                session()->set(['pickup'=>$start,'due'=>$end]);
+            }
         }
         $usable = $item['total_stock'] - $item['company_hold_stock'] - $item['damaged_stock'];
-        if ($qty && (!$item['is_active'] || $qty > $usable)) {
-            return $this->cartFeedback($destination, 'Requested quantity exceeds rentable stock. Your cart is unchanged.', $cart, 422);
+        if ($adding) {
+            $dates = $this->dates();
+            $usable = (new \App\Libraries\RentalService())->available($item, $dates['start'], $dates['end']);
+        }
+        if ($qty > 999999999 || $qty && (!$item['is_active'] || $qty > $usable)) {
+            return $this->cartFeedback($destination, 'Requested quantity exceeds availability for your selection. Your cart is unchanged.', $cart, 422);
         }
         if ($qty) {
             $cart[$id] = $qty;
@@ -83,15 +153,9 @@ class Shop extends Site
         $today = date('Y-m-d');
         $start = max($today, session('pickup') ?? $today);
         $end = max($start, session('due') ?? $start);
-        foreach (session('cart') ?? [] as $id => $qty) {
-            $item = db_connect()->table('equipment_items')->where('id', $id)->get()->getRowArray();
-            if (!$item) {
-                $cart = session('cart') ?? [];
-                unset($cart[$id]);
-                session()->set('cart', $cart);
-                continue;
-            }
-            $item['quantity'] = $qty;
+        $cart = session('cart') ?? [];
+        foreach ($this->cartRows() as $id=>$item) {
+            $item['quantity'] = $cart[$id];
             $items[] = $item;
         }
         return $this->page('Your rental cart', 'customer/cart', compact('items', 'today', 'start', 'end'));
@@ -105,18 +169,35 @@ class Shop extends Site
         }
         $availability = [];
         $service = new \App\Libraries\RentalService();
-        foreach (session('cart') ?? [] as $id => $quantity) {
-            $item = db_connect()->table('equipment_items')->where('id', $id)->get()->getRowArray();
-            $availability[(string) $id] = $item && $item['is_active']
-                ? max(0, $service->available($item, $start, $end)) : 0;
+        foreach ($service->withAvailability($this->cartRows(), $start, $end) as $item) {
+            $availability[$item['id']] = $item['available'];
         }
         return $this->response->setHeader('Cache-Control', 'no-store')->setJSON(['items' => $availability]);
+    }
+
+    private function cartRows(): array
+    {
+        $cart = session('cart') ?? [];
+        if (!$cart) return [];
+        $items = db_connect()->table('equipment_items')->whereIn('id',array_keys($cart))->get()->getResultArray();
+        $items = array_column($items,null,'id');
+        if (count($items) !== count($cart)) {
+            session()->set('cart',array_intersect_key($cart,$items));
+            session()->remove('quote');
+            session()->setFlashdata('notice','A removed product was cleared from your cart.');
+        }
+        return $items;
     }
 
     private function validDates($start, $end)
     {
         return validDay($start) && validDay($end) && $start >= date('Y-m-d') && $end >= $start;
     }
+    public function expiredReview()
+    {
+        return $this->done('/cart', 'This review has expired. Check My bookings before confirming again.');
+    }
+
     public function checkout()
     {
         $start = $this->request->getPost('pickup');
@@ -146,9 +227,10 @@ class Shop extends Site
         $rows = [];
         $total = 0;
         $service = new \App\Libraries\RentalService();
+        $stock = $service->withAvailability($this->cartRows(), $start, $end);
         foreach ($lines as $line) {
-            $item = db_connect()->table('equipment_items')->where('id', $line['equipment_id'])->get()->getRowArray();
-            if (!$item || !$item['is_active'] || $line['quantity'] > $service->available($item, $start, $end)) {
+            $item = $stock[$line['equipment_id']] ?? null;
+            if (!$item || $line['quantity'] > $item['available']) {
                 return $this->done('/cart', 'Some equipment is unavailable for these dates. Adjust the dates or remove the item.');
             }
             $rate = (int) str_replace('.', '', $item['daily_rate']);

@@ -20,6 +20,25 @@ class RentalService
         }
     }
 
+    // Load the competing reservations once for an entire catalogue page or cart.
+    public function withAvailability(array $items, string $start, string $end): array
+    {
+        if (!$items) return [];
+        $rows = $this->db->table('rental_items i')
+            ->select('i.equipment_id,i.quantity,r.pickup_date,r.return_due_date,r.status')
+            ->join('rentals r','r.id=i.rental_id')->whereIn('i.equipment_id',array_column($items,'id'))
+            ->groupStart()->where('r.status','picked_up')
+            ->orGroupStart()->where('r.status','confirmed')->where('r.pickup_date <=',$end)
+            ->where('r.return_due_date >=',$start)->groupEnd()->groupEnd()->get()->getResultArray();
+        $groups = [];
+        foreach ($rows as $row) $groups[$row['equipment_id']][] = $row;
+        foreach ($items as &$item) {
+            $item['available'] = $item['is_active']
+                ? max(0, $this->available($item,$start,$end,$groups[$item['id']] ?? [])) : 0;
+        }
+        return $items;
+    }
+
     public function available(array $item, string $start, string $end, ?array $reservations = null): int
     {
         $events = [];
