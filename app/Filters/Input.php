@@ -24,7 +24,7 @@ class Input implements FilterInterface
             'type'=>['rentals','inventory','adjustments'],
             'period'=>['all','today','week','month','last_month','year','custom'],
             'condition'=>['damaged','undamaged','held'], 'overdue'=>['1'], 'due_today'=>['1'], 'missed'=>['1'], 'damaged'=>['1'],
-            'months'=>['all','6','12','24','36'], 'sort'=>['low','high'],
+            'months'=>['all','6','12','24','36'], 'sort'=>in_array($path,['management/reports','management/reports/pdf','management/reports/excel'],true) ? ['newest','oldest','equipment_az','quantity_high','quantity_low','adjustment_type'] : ['low','high'],
         ];
         foreach ($enums as $key=>$values) {
             if (queryValue($key)!=='' && !in_array(queryValue($key),$values,true)) return $this->invalid();
