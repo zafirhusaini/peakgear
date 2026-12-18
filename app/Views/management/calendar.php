@@ -2,8 +2,8 @@
 <header class="admin-heading"><div><h1>Availability</h1><p>Check available equipment by category and rental dates.</p></div></header>
 <form class="filters availability-filters" method="get" action="<?=esc(base_url('management/calendar'))?>" data-manual-filters id="availability-filters">
 <label>Category<select name="category" class="form-select" required><?php foreach ($categories as $cat): ?><option value="<?=esc($cat)?>" <?=$cat===$category?'selected':''?>><?=esc($cat)?></option><?php endforeach ?></select></label>
-<label>Start date<input class="form-control" type="date" name="from" min="<?=date('Y-m-d')?>" value="<?=esc($from)?>" required></label>
-<label>End date<input class="form-control" type="date" name="until" min="<?=esc($from)?>" value="<?=esc($until)?>" required></label>
+<label>Start date<input class="form-control" type="date" name="from" aria-describedby="availability-error" min="<?=date('Y-m-d')?>" value="<?=esc($from)?>" required></label>
+<label>End date<input class="form-control" type="date" name="until" aria-describedby="availability-error" min="<?=esc($from)?>" value="<?=esc($until)?>" required></label>
 <button type="submit" class="btn btn-green">Apply filters</button><a class="btn btn-outline-green" href="<?=esc(base_url('management/calendar'))?>">Reset</a>
 <p class="availability-hint" id="availability-error" aria-live="polite">Select up to 31 days.</p>
 </form>
@@ -20,7 +20,7 @@
 <script>
 (()=>{const f=document.getElementById('availability-filters'),cat=f.elements.category,start=f.elements.from,end=f.elements.until,msg=document.getElementById('availability-error');
 cat.addEventListener('change',()=>{validate();f.requestSubmit();});
-function validate(){if(!start.value)return;const max=new Date(start.value+'T00:00:00Z');max.setUTCDate(max.getUTCDate()+30);end.min=start.value;end.max=max.toISOString().slice(0,10);const error=end.value&&end.value<start.value?'End date must be on or after start date.':end.value&&end.value>end.max?'Select up to 31 days.':'';end.setCustomValidity(error);msg.textContent=error||'Select up to 31 days.';msg.classList.toggle('text-danger',!!error);}start.addEventListener('change',validate);end.addEventListener('change',validate);validate();})();
+function validate(){start.setCustomValidity('');end.setCustomValidity('');end.min=start.value||start.min;end.removeAttribute('max');let a='',b='';if(!start.value)a='Select a start date.';else if(start.value<start.min)a='Start date cannot be in the past.';if(start.value){const max=new Date(start.value+'T00:00:00Z');max.setUTCDate(max.getUTCDate()+30);end.max=max.toISOString().slice(0,10);}if(!end.value)b='Select an end date.';else if(start.value&&end.value<start.value)b='End date must be on or after the start date.';else if(end.max&&end.value>end.max)b='Choose a date range of 31 days or fewer.';for(const [field,error] of [[start,a],[end,b]]){field.setCustomValidity(error);field.setAttribute('aria-invalid',error?'true':'false');field.classList.toggle('av-invalid',!!error);}msg.textContent=a||b||'Select up to 31 days.';msg.classList.toggle('text-danger',!!(a||b));return !(a||b);}for(const field of [start,end]){field.addEventListener('input',validate);field.addEventListener('change',validate);}f.addEventListener('submit',e=>{if(!validate()){e.preventDefault();f.reportValidity();}});validate();})();
 (()=>{const dialog=document.getElementById('av-dialog');let trigger;document.querySelectorAll('[data-av-open]').forEach(button=>button.addEventListener('click',()=>{trigger=button;dialog.querySelector('.av-dialog-content').replaceChildren(button.nextElementSibling.content.cloneNode(true));dialog.showModal();dialog.querySelector('[data-av-close]').focus();}));dialog.querySelector('[data-av-close]').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener('close',()=>trigger?.focus());})();
 </script>
 <style>
@@ -38,4 +38,5 @@ function validate(){if(!start.value)return;const max=new Date(start.value+'T00:0
 .av-dialog-content h3{font-size:18px;margin:0 0 6px}
 .av-dialog-content p{color:#64736a;margin-bottom:16px}
 .av-dialog-content a{display:block;padding:12px;border:1px solid #e1e5df;border-radius:8px;margin-top:8px;overflow-wrap:anywhere}
+.availability-filters input.av-invalid{border-color:#a32232!important}.availability-hint.text-danger{color:#a32232;font-weight:500}
 </style>
