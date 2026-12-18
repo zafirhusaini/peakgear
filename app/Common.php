@@ -25,10 +25,35 @@ function equipment_image(array $item): string
             return $base . '.webp';
         }
     }
-    return $image ?: 'assets/images/fallback.svg';
+    if (!preg_match('~^(?:assets/images|uploads/equipment)/[\w.-]+\.(?:jpe?g|webp|png)$~iD', $image)
+        || !is_file(FCPATH.$image)) {
+        return 'assets/images/fallback.svg';
+    }
+    return $image;
 }
 
 function rm_currency($amount): string
 {
     return 'RM ' . number_format((float) $amount, 2, '.', ',');
+}
+
+function queryValue(string $key, string $default = ''): string
+{
+    $value = service('request')->getGet($key);
+    return is_string($value) ? trim($value) : $default;
+}
+
+function validDay(mixed $date): bool
+{
+    return is_string($date) && preg_match('/^[1-9]\d{3}-\d{2}-\d{2}$/D', $date)
+        && checkdate((int) substr($date, 5, 2), (int) substr($date, 8), (int) substr($date, 0, 4));
+}
+
+function resultPage($query, int $size = 12): array
+{
+    $count = $query->countAllResults(false);
+    $pages = max(1, (int) ceil($count / $size));
+    $page = min($pages, max(1, (int) queryValue('page')));
+    $rows = $query->limit($size, ($page - 1) * $size)->get()->getResultArray();
+    return compact('count', 'pages', 'page', 'rows');
 }

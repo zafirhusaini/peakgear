@@ -62,6 +62,7 @@ class Shop extends Site
         } else {
             unset($cart[$id]);
         }
+        session()->remove('quote');
         session()->set('cart', $cart);
         return $this->cartFeedback($destination, $adding ? $item['name'] . ' added to cart.' : 'Cart updated.', $cart);
     }
@@ -114,7 +115,7 @@ class Shop extends Site
 
     private function validDates($start, $end)
     {
-        return is_string($start) && is_string($end) && $this->validateData(['pickup' => $start,'due' => $end], ['pickup' => 'required|valid_date[Y-m-d]','due' => 'required|valid_date[Y-m-d]']) && $start >= date('Y-m-d') && $end >= $start;
+        return validDay($start) && validDay($end) && $start >= date('Y-m-d') && $end >= $start;
     }
     public function checkout()
     {
@@ -159,30 +160,25 @@ class Shop extends Site
             $rows[] = ['item' => $item, 'quantity' => $line['quantity'], 'subtotal' => \App\Libraries\RentalService::decimal($subtotal)];
         }
         $total = \App\Libraries\RentalService::decimal($total);
-        return $this->page('Review booking', 'customer/checkout', compact('rows', 'start', 'end', 'days', 'total'));
+        $token = bin2hex(random_bytes(24));
+        foreach ($rows as $row) {
+            $lines[$row['item']['id']]['rate'] = $row['item']['daily_rate'];
+        }
+        session()->set('quote', compact('token','start','end','lines','cart'));
+        return $this->page('Review booking', 'customer/checkout', compact('token', 'rows', 'start', 'end', 'days', 'total'));
     }
     public function confirmCheckout()
     {
-        $start = $this->request->getPost('pickup');
-        $end = $this->request->getPost('due');
-        $selected = $this->request->getPost('selected');
-        $quantities = $this->request->getPost('quantities');
-        $cart = session('cart') ?? [];
-        if (!$this->validDates($start, $end) || !is_array($selected) || !$selected || !is_array($quantities)) {
-            return $this->done('/cart', 'Please review your booking again.');
+        $quote = session('quote');
+        $token = $this->request->getPost('token');
+        if (!$quote || !is_string($token) || !hash_equals($quote['token'], $token)
+            || $quote['cart'] !== session('cart') || !$quote['cart']
+            || $quote['start'] !== session('pickup') || $quote['end'] !== session('due')) {
+            return $this->done('/cart', 'This review has expired. Check your cart and bookings.');
         }
-        $lines = [];
-        foreach ($selected as $id) {
-            if (!is_string($id) || !ctype_digit($id) || !isset($cart[$id]) || isset($lines[$id])
-                || ($quantities[$id] ?? null) !== (string) $cart[$id]) {
-                return $this->done('/cart', 'Your cart changed. Please review it again.');
-            }
-            $lines[$id] = ['equipment_id' => (int) $id, 'quantity' => $cart[$id]];
-        }
-        if (count($lines) !== count($cart)) {
-            return $this->done('/cart', 'Your cart changed. Review all items before booking.');
-        }
-        return $this->changeRental('book', [session('uid'), $start, $end, array_values($lines)], '/cart', 'Booking confirmed.');
+        session()->remove('quote');
+        return $this->changeRental('book', [
+            session('uid'), $quote['start'], $quote['end'], array_values($quote['lines']),
+        ], '/cart', 'Booking confirmed.');
     }
-
 }

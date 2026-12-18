@@ -82,7 +82,7 @@ class Bookings extends Site
             return $this->done('/management/rentals/'.$id, 'Inspect every item.');
         }
         foreach ($inspection as $line) {
-            if (!is_array($line) || !$this->validateData($line, ['damaged_qty' => 'required|is_natural','notes' => 'permit_empty|max_length[1000]'])) {
+            if (!is_array($line) || !is_string($line['damaged_qty'] ?? null) || !is_string($line['notes'] ?? '') || !$this->validateData($line, ['damaged_qty' => 'required|is_natural','notes' => 'permit_empty|string|max_length[1000]'])) {
                 return $this->done('/management/rentals/'.$id, 'Check damaged quantities and notes.');
             }
         }

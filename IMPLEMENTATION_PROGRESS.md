@@ -1,0 +1,15 @@
+# PeakGear v2 progress
+
+Source bf642ac1fa0f462f0ebeb74281fea2771e05f63f on release/infinityfree. Worktree feature/peakgear-v2 created at that exact revision. No merge. Reuse compatible PeakGear components from a869f61 by adapting individual files. The release routes, data, dashboard and two-step cart are authoritative.
+
+| Source route → view | Initial status | Audit |
+| --- | --- | --- |
+| / → home | Working | Rendered in Chromium. Only two primary links. |
+| /equipment and /equipment/{id} → catalogue, item | Partial | Today only, no pagination, no price filters. |
+| login, register → auth views | Partial | CSRF and inline registration, no throttling. |
+| cart, checkout, checkout/confirm → cart, checkout | Partial | Confirmation re-reads client dates without binding reviewed rates. |
+| bookings → bookings, detail, receipt, payment_demo, PDF | Unverified | Ownership check present. No separate online payment. |
+| management → dashboard, equipment, edit_equipment, rentals, reports | Partial | Operational metrics but no queue links. Unbounded exports. |
+| Guides, Hiker dashboard/profile/password, calendar, customers, condition, utilisation | Missing | Absent on release despite specification examples. |
+
+Five InnoDB tables with foreign keys, generated rental_days, no SQL views or triggers. Separate catalogue.sql. Preserve inclusive reservations and minimum one charged day. No DDL changes. Baseline installed with locked Composer packages and clean MySQL imports. Browser baseline in docs. Next steps are reviewed checkout, storefront and account UI, staff tools, final multi-server QA.

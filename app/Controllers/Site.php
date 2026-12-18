@@ -23,6 +23,9 @@ abstract class Site extends BaseController
     }
     protected function invalid($url)
     {
+        session()->setFlashdata('errors', $this->validator->getErrors());
+        $safe = $this->request->getPost(['name','description','category','daily_rate','total_stock','fullname','email','phone','emergency','quantity','type','reason']);
+        session()->setFlashdata('safe', array_filter($safe, static fn ($v) => is_string($v) && strlen($v) <= 16000));
         return $this->done($url, implode(' ', $this->validator->getErrors()));
     }
     protected function changeRental($action, array $args, $url, $message)
@@ -42,14 +45,14 @@ abstract class Site extends BaseController
         } catch (\DomainException $error) {
             $message = $error->getMessage();
         } catch (\Throwable $error) {
-            log_message('error', 'Rental operation failed: {message}', ['message' => $error->getMessage()]);
+            log_message('error', 'Rental operation failed during {action}', ['action'=>$action]);
             $message = 'Could not save this change. Please retry.';
         }
         return $this->done($url, $message);
     }
     protected function pdf($title, $columns, $rows, $summary, $total = null)
     {
-        $pdf = new Dompdf();
+        $pdf = new Dompdf(['isRemoteEnabled'=>false, 'isPhpEnabled'=>false]);
         $pdf->loadHtml(view('includes/pdf', compact('title', 'columns', 'rows', 'summary', 'total')));
         $pdf->setPaper('A4', count($columns) > 6 ? 'landscape' : 'portrait');
         $pdf->render();
