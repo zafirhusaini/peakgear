@@ -63,6 +63,31 @@ class Office extends Site
         $columns = $types[$type];
         $q = \App\Libraries\Reports::query(array_shift($columns));
         $filters = [];
+        $periods = ['all'=>'All Time','today'=>'Today','week'=>'This Week','month'=>'This Month','last_month'=>'Last Month','year'=>'This Year','custom'=>'Custom Range'];
+        $period = queryValue('period') ?: ((queryValue('from') || queryValue('until')) ? 'custom' : 'all');
+        $today = new \DateTimeImmutable('today');
+        $from = $until = '';
+        $error = '';
+        if ($type === 'inventory') $period = 'all';
+        elseif ($period === 'custom') {
+            $from = queryValue('from'); $until = queryValue('until');
+            if (!validDay($from) || !validDay($until) || $until < $from) $error = 'Choose valid start and end dates in chronological order.';
+        } elseif ($period !== 'all') {
+            [$start,$end] = match($period) {
+                'today'=>[$today,$today], 'week'=>[$today->modify('monday this week'),$today->modify('sunday this week')],
+                'month'=>[$today->modify('first day of this month'),$today->modify('last day of this month')],
+                'last_month'=>[$today->modify('first day of last month'),$today->modify('last day of last month')],
+                'year'=>[$today->modify('first day of january'),$today->modify('last day of december')],
+                default=>[$today,$today],
+            };
+            $from=$start->format('Y-m-d'); $until=$end->format('Y-m-d');
+        }
+        $params=['type'=>$type,'q'=>queryValue('q')];
+        if ($type !== 'inventory') { $params['period']=$period; if ($period==='custom') $params += compact('from','until'); }
+        if ($type==='adjustments') $params['action']=queryValue('action');
+        $periodLabel=$type==='inventory'?'Current inventory':($periods[$period]??'All Time').($from && $until && !$error ? ' ('.$from.' to '.$until.')' : '');
+        $filters[]=$periodLabel;
+        if ($error && $format) return $this->done('/management/reports?'.http_build_query($params),$error);
         if (($search = queryValue('q')) !== '') {
             $q->groupStart();
             foreach ($columns as $col) {
@@ -74,29 +99,46 @@ class Office extends Site
             $q->where('adjustment_type',queryValue('action'));
             $filters[] = queryValue('action');
         }
-        if ($type !== 'inventory') {
+        if ($error) $q->where('1=0',null,false);
+        elseif ($type !== 'inventory' && $from && $until) {
             $date = $type === 'rentals' ? 'pickup_date' : 'DATE(created_at)';
-            foreach (['from' => ' >=','until' => ' <='] as $key => $op) {
-                if ($v = queryValue($key)) {
-                    $q->where($date.$op, $v);
-                    $filters[] = ucfirst($key).' '.$v;
-                }
-            }
+            $q->where($date.' >=',$from)->where($date.' <=',$until);
         }
         $column = ['rentals'=>'total_amount','inventory'=>'total_stock','adjustments'=>'quantity'][$type];
         $sum = (clone $q)->selectSum($column,'amount')->get()->getRow()->amount ?? 0;
-        $results = resultPage($q->orderBy('id','DESC'), $format==='pdf' ? 500 : 25);
+        if (in_array($format,['pdf','excel'],true)) {
+            $rows=$q->orderBy('id','DESC')->get()->getResultArray();
+            $results=['rows'=>$rows,'count'=>count($rows)];
+            $sum=array_sum(array_column($rows,$column));
+        } else $results = resultPage($q->orderBy('id','DESC'),25);
         $summary = implode(' · ',array_merge($filters,[$results['count'].' records', match ($type) {
             'rentals'=>rm_currency($sum).' booking value including cancellations. No payments recorded.',
             'inventory'=>$sum.' units in physical inventory across matching items.',
             'adjustments'=>$sum.' units moved across all matching adjustments, counting both directions.',
         }]));
-        if ($format === 'pdf') {
-            if ($results['pages']>1) {
-                return $this->done('/management/reports?type='.$type,'Narrow filters to 500 records or fewer for PDF export.');
-            }
-            return $this->pdf(ucfirst($type).' report',$columns,$results['rows'],$summary);
+        if ($format === 'pdf') return $this->pdf(ucfirst($type).' report',$columns,$results['rows'],$summary);
+        if ($format === 'excel') {
+            // Excel 2003 XML workbook: typed cells prevent formula injection and preserve text identifiers.
+            $xml = new \XMLWriter();
+            $xml->openMemory(); $xml->startDocument('1.0','UTF-8');
+            $xml->writePI('mso-application','progid="Excel.Sheet"');
+            $xml->startElement('Workbook'); $xml->writeAttribute('xmlns','urn:schemas-microsoft-com:office:spreadsheet'); $xml->writeAttribute('xmlns:ss','urn:schemas-microsoft-com:office:spreadsheet');
+            $xml->startElement('Worksheet'); $xml->writeAttribute('ss:Name','Report'); $xml->startElement('Table');
+            $writeRow=static function(array $values,array $numeric=[]) use ($xml) {
+                $xml->startElement('Row');
+                foreach ($values as $i=>$value) {
+                    $xml->startElement('Cell'); $xml->startElement('Data');
+                    $xml->writeAttribute('ss:Type',in_array($i,$numeric,true)&&is_numeric($value)?'Number':'String');
+                    $xml->text(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/','',(string)$value)); $xml->endElement(); $xml->endElement();
+                } $xml->endElement();
+            };
+            $writeRow(['PeakGear Rent - '.ucfirst($type).' report']); $writeRow([$summary]);
+            $writeRow(array_map(static fn($c)=>ucwords(str_replace('_',' ',$c)),$columns));
+            $numeric=array_keys(array_intersect($columns,['total_amount','total_stock','available_stock','company_hold_stock','damaged_stock','quantity']));
+            foreach ($results['rows'] as $row) $writeRow(array_map(static fn($c)=>$row[$c]??'',$columns),$numeric);
+            $xml->endElement(); $xml->endElement(); $xml->endElement(); $xml->endDocument();
+            return $this->response->download('peakgear-'.$type.'.xml',$xml->outputMemory())->setContentType('application/vnd.ms-excel');
         }
-        return $this->page('Reports','management/reports',compact('type','columns','summary')+$results);
+        return $this->page('Reports','management/reports',compact('type','columns','summary','period','periods','from','until','params','error')+$results);
     }
 }
