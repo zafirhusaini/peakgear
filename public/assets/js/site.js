@@ -525,3 +525,28 @@ if (loginForm) {
   });
   window.addEventListener('pageshow', () => { submit.disabled = false; submit.textContent = 'Sign in'; });
 }
+
+/* Management forms: accessible native constraint feedback, without replacing server checks. */
+if(document.querySelector('.layout .side')){
+ let serial=0;
+ for(const form of document.querySelectorAll('.layout form')){
+ if(form.matches('.account-fields,#availability-filters,#report-filters,#utilisation-filters,#operations-rental-filters'))continue;
+ const fields=[...form.elements].filter(el=>el.matches('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea'));
+ const touched=new Set();
+ function check(el){
+ if(!el.willValidate)return true;
+ let message='';
+ if(el.required&&el.type!=='file'&&!el.value.trim())message='Please complete this field.';
+ else if(el.name==='name'&&el.value.trim().length<2)message='Enter at least 2 characters.';
+ else if(el.name==='daily_rate'&&el.value&&!/^\d{1,8}(\.\d{1,2})?$/.test(el.value))message='Enter a valid price with up to 2 decimal places.';
+ else if(el.type==='file'&&el.files.length){const file=el.files[0];if(file.size>4194304)message='Choose an image of 4 MB or smaller.';else if(!/\.(jpe?g|png|webp)$/i.test(file.name))message='Choose a JPEG, PNG or WebP image.';}
+ if(!message&&!el.validity.valid)message=el.validity.rangeUnderflow?'Enter a value of at least '+el.min+'.':el.validity.rangeOverflow?'Enter a value of '+el.max+' or less.':el.validity.stepMismatch?'Enter a valid number in the required format.':el.validationMessage;
+ let note=el._adminError;
+ if(!note&&message){note=document.createElement('small');note.id='admin-field-error-'+(++serial);note.className='admin-field-error';note.setAttribute('aria-live','polite');el.insertAdjacentElement('afterend',note);el._adminError=note;el.setAttribute('aria-describedby',[el.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}
+ if(note){note.textContent=message;note.hidden=!message;}
+ el.classList.toggle('admin-invalid',!!message);el.setAttribute('aria-invalid',String(!!message));return !message;
+ }
+ for(const el of fields){el.addEventListener('blur',()=>{touched.add(el);check(el);});el.addEventListener('input',()=>{if(touched.has(el))check(el);});el.addEventListener('change',()=>{touched.add(el);check(el);});el.addEventListener('invalid',()=>{touched.add(el);el.closest('details')?.setAttribute('open','');check(el);});}
+ form.addEventListener('submit',e=>{const bad=fields.filter(el=>!check(el));if(bad.length){e.preventDefault();e.stopImmediatePropagation();bad[0].closest('details')?.setAttribute('open','');bad[0].focus();}},true);
+ }
+}
