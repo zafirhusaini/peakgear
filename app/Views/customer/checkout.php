@@ -1,4 +1,5 @@
 <main class="page-wrap review-page">
+<a class="page-back" href="<?=esc(base_url('cart'))?>">← Back to cart</a>
 <nav class="review-progress" aria-label="Booking progress"><a href="<?=esc(base_url('cart'))?>">1. Cart</a><span aria-current="step">2. Review booking</span><span>3. Confirmation</span></nav>
 <header class="review-heading"><h1>Review your booking</h1><p>Check your equipment, rental dates and total before confirming.</p></header>
 <div class="review-grid">
