@@ -1,8 +1,8 @@
-<main class="page-wrap availability-page">
-<header class="review-heading"><h1>Availability</h1><p>Check equipment stock and upcoming rentals by date.</p></header>
+<main class="page-wrap operations-page availability-page">
+<header class="admin-heading"><div><h1>Availability</h1><p>Check equipment stock and upcoming rentals by date.</p></div></header>
 <?php if (!$item): ?><section class="panel"><h2>No equipment yet</h2><a class="btn btn-green" href="<?=esc(base_url('management/equipment/new'))?>">Add equipment</a></section>
 <?php else: ?>
-<form class="panel availability-filters" method="get" action="<?=esc(base_url('management/calendar'))?>" data-manual-filters id="availability-filters">
+<form class="filters availability-filters" method="get" action="<?=esc(base_url('management/calendar'))?>" data-manual-filters id="availability-filters">
 <label>Equipment<select name="item" class="form-select">
 <?php foreach ($gear as $option): ?><option value="<?=intval($option['id'])?>" <?=(int)$option['id']===(int)$item['id']?'selected':''?>><?=esc($option['name'])?></option><?php endforeach ?>
 </select></label>
