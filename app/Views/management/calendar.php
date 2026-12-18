@@ -1,22 +1,30 @@
-<main class="page-wrap"><h1>Availability calendar</h1>
-<?php if (!$item): ?><a href="/management/equipment/new">Add your first equipment</a>
+<main class="page-wrap availability-page">
+<header class="review-heading"><h1>Availability</h1><p>Check equipment stock and upcoming rentals by date.</p></header>
+<?php if (!$item): ?><section class="panel"><h2>No equipment yet</h2><a class="btn btn-green" href="<?=esc(base_url('management/equipment/new'))?>">Add equipment</a></section>
 <?php else: ?>
-<form class="filters">
+<form class="panel availability-filters" method="get" action="<?=esc(base_url('management/calendar'))?>" data-manual-filters id="availability-filters">
 <label>Equipment<select name="item" class="form-select">
-<?php foreach ($gear as $option): ?><option value="<?=$option['id']?>" <?=$option['id']===$item['id']?'selected':''?>><?=esc($option['name'])?></option><?php endforeach ?>
+<?php foreach ($gear as $option): ?><option value="<?=intval($option['id'])?>" <?=(int)$option['id']===(int)$item['id']?'selected':''?>><?=esc($option['name'])?></option><?php endforeach ?>
 </select></label>
-<?php foreach (compact('from','until') as $key=>$value): ?>
-<label><?=ucfirst($key)?><input class="form-control" type="date" name="<?=$key?>" min="<?=date('Y-m-d')?>" value="<?=esc($value)?>" required></label>
-<?php endforeach ?>
-<button class="btn btn-green">Show dates</button></form>
-<p><?=esc($item['name'])?> · <?=$item['is_active']?'Active':'Inactive'?> · Up to 31 days. Negative quantities show shortages.</p>
-<div class="row g-2">
-<?php foreach ($days as $date=>$day): ?>
-<div class="col-sm-6 col-lg-4"><section class="panel h-100">
-<h2 class="h5"><?=date('D j M Y',strtotime($date))?></h2>
-<b class="<?=$day['remaining']<0?'text-danger':''?>"><?=$day['remaining']?> remaining</b>
-<?php foreach ($day['events'] as $event): ?>
-<a class="d-block border-top py-2" href="/management/rentals/<?=$event['id']?>"><?=esc($event['label'])?> × <?=$event['quantity']?><br><?=esc($event['rental_code'])?></a>
-<?php endforeach ?>
-</section></div>
-<?php endforeach ?></div><?php endif ?></main>
+<label>Start date<input class="form-control" type="date" name="from" min="<?=date('Y-m-d')?>" value="<?=esc($from)?>" required></label>
+<label>End date<input class="form-control" type="date" name="until" min="<?=esc($from)?>" value="<?=esc($until)?>" required></label>
+<button type="submit" class="btn btn-green">Apply filters</button>
+<a class="btn btn-outline-green" href="<?=esc(base_url('management/calendar'))?>">Reset</a>
+<p class="availability-hint" id="availability-error" aria-live="polite">Select a date range of up to 31 days.</p>
+</form>
+<section class="panel availability-overview"><div><h2><?=esc($item['name'])?></h2><p><?=esc(date('j M Y',strtotime($from)))?> – <?=esc(date('j M Y',strtotime($until)))?> · <?=$item['is_active']?'Active':'Inactive'?></p></div>
+<div class="availability-metrics"><div><small>Total stock</small><strong><?=intval($item['total_stock'])?></strong></div><div><small>Usable stock</small><strong><?=max(0,(int)$item['total_stock']-(int)$item['damaged_stock']-(int)$item['company_hold_stock'])?></strong></div><div><small>Lowest availability</small><strong><?=min(array_column($days,'remaining'))?></strong></div></div></section>
+<div class="availability-heading"><h2>Daily availability</h2><div class="availability-legend"><span class="av-good">Available</span><span class="av-zero">Fully booked</span><span class="av-short">Shortage</span></div></div>
+<div class="availability-grid">
+<?php foreach ($days as $date=>$day): $remaining=(int)$day['remaining']; ?>
+<article class="panel availability-day"><header><small><?=esc(date('D',strtotime($date)))?></small><strong><?=esc(date('j M',strtotime($date)))?></strong></header>
+<div class="availability-count <?=$remaining<0?'av-short':($remaining===0?'av-zero':'av-good')?>"><strong><?=max(0,$remaining)?></strong><span><?=$remaining<0?abs($remaining).' units short':($remaining===0?'Fully booked':'Units available')?></span></div>
+<?php if ($day['events']): ?><details><summary><?=count($day['events'])?> rental<?=count($day['events'])===1?'':'s'?></summary><?php foreach ($day['events'] as $event): ?><a class="availability-event" href="<?=esc(base_url('management/rentals/'.intval($event['id'])))?>"><strong><?=esc($event['label'])?> · <?=intval($event['quantity'])?> units</strong><small><?=esc($event['rental_code'])?></small></a><?php endforeach ?></details><?php else: ?><small class="muted">No rentals</small><?php endif ?>
+</article><?php endforeach ?></div>
+<script>
+(()=>{const form=document.getElementById('availability-filters'),start=form.elements.from,end=form.elements.until,msg=document.getElementById('availability-error');function validate(){if(!start.value)return;const max=new Date(start.value+'T00:00:00Z');max.setUTCDate(max.getUTCDate()+30);end.min=start.value;end.max=max.toISOString().slice(0,10);const error=end.value && end.value<start.value?'End date must be on or after the start date.':end.value && end.value>end.max?'Choose a date range of up to 31 days.':'';end.setCustomValidity(error);msg.textContent=error||'Select a date range of up to 31 days.';msg.classList.toggle('text-danger',!!error);}start.addEventListener('change',validate);end.addEventListener('change',validate);validate();})();
+</script>
+<?php endif ?></main>
+<style>
+.availability-page .availability-filters{display:grid;grid-template-columns:minmax(180px,2fr) repeat(2,minmax(135px,1fr)) auto auto;align-items:end;gap:12px;padding:20px;margin-bottom:18px}.availability-filters label{min-width:0;font-weight:600}.availability-filters .form-control,.availability-filters .form-select{margin-top:6px}.availability-hint{grid-column:1/-1;margin:0;font-size:13px;color:#64736a}.availability-overview{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px;margin-bottom:24px}.availability-page h2{font-size:20px;margin:0 0 6px}.availability-overview p{margin:0;color:#64736a}.availability-metrics{display:flex;gap:24px;flex-wrap:wrap}.availability-metrics small,.availability-metrics strong{display:block}.availability-metrics strong{font-size:24px;color:#173d2e}.availability-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.availability-legend{display:flex;gap:8px;flex-wrap:wrap}.availability-legend span{padding:5px 9px;border-radius:5px;font-size:12px}.av-good{background:#eaf2eb;color:#205537}.av-zero{background:#fff2d9;color:#79500b}.av-short{background:#fce8e8;color:#a32232}.availability-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:start}.availability-grid .availability-day{padding:14px;min-width:0;min-height:168px;margin:0}.availability-day header small,.availability-day header strong{display:block}.availability-day header strong{font-size:18px}.availability-count{border-radius:7px;padding:9px;margin:10px 0;display:flex;flex-direction:column}.availability-count strong{font-size:25px;line-height:1.1}.availability-count span{font-size:12px}.availability-day summary{cursor:pointer;font-size:13px;color:#173d2e}.availability-event{display:block;border-top:1px solid #e1e5df;padding:8px 0;font-size:12px;overflow-wrap:anywhere}.availability-event small{display:block}.availability-page :focus-visible{outline:2px solid #a77824;outline-offset:3px}@media(max-width:1450px){.availability-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:1100px){.availability-filters{grid-template-columns:repeat(2,minmax(0,1fr))!important}.availability-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.availability-overview{align-items:flex-start;flex-direction:column}}@media(max-width:600px){.availability-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.availability-filters{grid-template-columns:1fr!important}}
+</style>
