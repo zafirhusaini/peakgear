@@ -35,11 +35,26 @@ $category=\App\Controllers\Shop::CATEGORIES[$i]; ?>
 <p>PeakGear Rent brings camping and hiking equipment into one shared catalogue. A day hike calls for a different pack than a long trek. Choose what fits this trip, check the cost by day and return it for inspection when you get back.</p>
 <a href="/how-it-works">How renting works →</a>
 <?php elseif ($slug==='contact'): ?>
-<h2>Planning a trip?</h2>
-<p>Include your pickup and return dates, the equipment names and how many units you need. For an existing rental, include the booking reference from your slip. Never send passwords or payment details.</p>
-<?php if ($email): ?><a class="btn btn-green" href="mailto:<?=esc($email)?>"><?=esc($email)?></a>
-<?php else: ?><p class="panel">Contact email and collection details are awaiting confirmation from the owner.</p><?php endif ?>
-<p><a href="/faq">Read the FAQ</a> or <a href="/bookings">find a booking</a>.</p>
+<section class="contact-support" aria-labelledby="support-heading">
+<div class="contact-intro"><h2 id="support-heading">How can we help?</h2><p>Get help with equipment rentals, existing bookings and collection arrangements.</p></div>
+<div class="contact-grid">
+<div class="contact-card">
+<span class="contact-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+<h3>Email customer support</h3><p>Have a question? Send us an email.</p>
+<?php if ($email): ?><p class="contact-address"><?=esc($email)?></p><a class="btn btn-green contact-action" href="mailto:<?=esc($email, 'attr')?>?subject=PeakGear%20Rental%20Enquiry">Email us <span aria-hidden="true">→</span></a>
+<?php else: ?><p>Contact email is awaiting confirmation.</p><?php endif ?>
+</div>
+<div class="contact-card"><h3>What to include</h3><p>Help us understand your enquiry by including:</p><ul><li>Pickup and return dates</li><li>Equipment names and quantities</li><li>Booking reference, if you have one</li></ul><small>Never send passwords or payment details.</small></div>
+</div>
+<h2 class="contact-help-title">Quick help</h2>
+<div class="contact-grid contact-quick">
+<a class="contact-card" href="/faq"><strong>Frequently asked questions <span aria-hidden="true">→</span></strong><p>Find answers to common rental questions.</p></a>
+<a class="contact-card" href="/bookings"><strong>My bookings <span aria-hidden="true">→</span></strong><p>View your rentals and booking details.</p></a>
+</div>
+</section>
+<style>
+.contact-support{margin-top:2rem}.contact-intro{margin-bottom:1.5rem}.contact-intro h2{margin-bottom:.5rem}.contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.contact-card{display:flex;flex-direction:column;align-items:flex-start;background:#fff;border:1px solid #d9dfd7;border-radius:16px;padding:clamp(1.25rem,3vw,2rem);min-width:0}.contact-card h3{margin:.8rem 0 .4rem;font-size:1.25rem}.contact-card p{margin:.3rem 0 .8rem}.contact-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#e8eee6;color:#153d2e}.contact-address{font-weight:600;overflow-wrap:anywhere}.contact-action{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:1rem;min-height:44px}.contact-card ul{padding-left:1.25rem;line-height:1.8;margin:.25rem 0 1rem}.contact-card small{color:#526359}.contact-help-title{margin-top:2rem}.contact-quick a{text-decoration:none;color:inherit;transition:border-color .15s,background .15s}.contact-quick a:hover{border-color:#52765e;background:#f2f6f0}.contact-quick strong{display:flex;justify-content:space-between;gap:1rem;width:100%}.contact-quick p{margin-bottom:0}.contact-support a:focus-visible{outline:3px solid #a67c32;outline-offset:3px}@media(max-width:680px){.contact-grid{grid-template-columns:1fr}.contact-action{width:100%}}
+</style>
 <?php elseif ($slug==='faq'): ?>
 <?php foreach ([
     'Can I browse without signing in?'=>'Yes. You need a Hiker account to add items and book.',
