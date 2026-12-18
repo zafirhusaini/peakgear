@@ -1,14 +1,14 @@
 <main class="page-wrap operations-page availability-page">
 <header class="admin-heading"><div><h1>Availability</h1><p>Check available equipment by category and rental dates.</p></div></header>
 <form class="filters availability-filters" method="get" action="<?=esc(base_url('management/calendar'))?>" data-manual-filters id="availability-filters">
-<label>Category<select name="category" class="form-select" required><?php foreach ($categories as $cat): ?><option value="<?=esc($cat)?>" <?=$cat===$category?'selected':''?>><?=esc($cat)?></option><?php endforeach ?></select></label>
+<label>Category<select name="category" class="form-select" required><option value="all" <?=$category==='all'?'selected':''?>>All categories</option><?php foreach ($categories as $cat): ?><option value="<?=esc($cat)?>" <?=$cat===$category?'selected':''?>><?=esc($cat)?></option><?php endforeach ?></select></label>
 <label>Start date<input class="form-control" type="date" name="from" aria-describedby="availability-error" min="<?=date('Y-m-d')?>" value="<?=esc($from)?>" required></label>
 <label>End date<input class="form-control" type="date" name="until" aria-describedby="availability-error" min="<?=esc($from)?>" value="<?=esc($until)?>" required></label>
 <button type="submit" class="btn btn-green">Apply filters</button><a class="btn btn-outline-green" href="<?=esc(base_url('management/calendar'))?>">Reset</a>
 <p class="availability-hint" id="availability-error" aria-live="polite">Select up to 31 days.</p>
 </form>
 <section class="panel av-results">
-<div class="av-heading"><div><h2><?=esc($category)?></h2><p><?=count($items)?> equipment · <?=esc(date('j M Y',strtotime($from)))?> – <?=esc(date('j M Y',strtotime($until)))?></p></div><div class="av-legend"><span class="av-good">Available</span><span class="av-zero">Fully booked</span><span class="av-short">Shortage</span></div></div>
+<div class="av-heading"><div><h2><?=esc($category==='all'?'All categories':$category)?></h2><p><?=count($items)?> equipment · <?=esc(date('j M Y',strtotime($from)))?> – <?=esc(date('j M Y',strtotime($until)))?></p></div><div class="av-legend"><span class="av-good">Available</span><span class="av-zero">Fully booked</span><span class="av-short">Shortage</span></div></div>
 <?php if (!$items): ?><p>No equipment in this category.</p><?php else: ?>
 <p class="av-help">Numbers show available units. Select a number with a dot to view its rentals. Scroll sideways for more dates.</p>
 <div class="av-scroll" tabindex="0" role="region" aria-label="Daily equipment availability"><table class="av-table"><thead><tr><th scope="col">Equipment</th><th scope="col">Usable stock</th><?php foreach (array_keys(reset($availability)) as $date): ?><th scope="col"><?=esc(date('D',strtotime($date)))?><br><?=esc(date('j M',strtotime($date)))?></th><?php endforeach ?></tr></thead><tbody>
