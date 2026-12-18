@@ -220,3 +220,5 @@ html { scroll-padding-top: 92px; }
 
 /* Keep cart actions aligned regardless of status message length. */
 .cart-quantity-form{display:grid;grid-template-columns:max-content max-content;column-gap:8px;row-gap:4px;align-items:end;flex:0 0 auto;max-width:100%}.cart-quantity-form .cart-item-message{grid-column:1/-1;max-width:280px;overflow-wrap:anywhere}.cart-quantity-form .cart-item-message:empty{display:none}.cart-quantity-form .btn-outline-danger{min-height:44px}.cart-stepper input{width:76px}.cart-quantity-form [data-manual]:not([hidden]){grid-column:1/-1}@media(max-width:600px){.cart-quantity-form{width:auto;max-width:100%}.cart-stepper input{width:58px}}
+
+.cart-stepper input[aria-invalid=true]{border-color:#b42318;background:#fff8f7}.cart-stepper input[aria-invalid=true]:focus{outline:2px solid #b42318;outline-offset:1px}
