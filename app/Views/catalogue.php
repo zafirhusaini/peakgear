@@ -14,7 +14,10 @@
 <?php foreach ([''=>'Name','low'=>'Lowest price','high'=>'Highest price'] as $key=>$name): ?>
 <option value="<?=$key?>" <?=queryValue('sort')===$key?'selected':''?>><?=$name?></option><?php endforeach ?>
 </select></label>
-<button class="btn btn-green">Apply filters</button><a class="btn" href="/equipment?pickup=<?=date('Y-m-d')?>&amp;due=<?=date('Y-m-d')?>">Reset</a>
+<div class="d-flex flex-wrap align-items-center justify-content-end gap-2 w-100">
+<a class="btn btn-outline-green d-inline-flex align-items-center justify-content-center gap-2" href="/equipment?pickup=<?=date('Y-m-d')?>&amp;due=<?=date('Y-m-d')?>"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reset filters</a>
+<button class="btn btn-green" type="submit">Apply filters</button>
+</div>
 </form>
 <div class="chips">
 <?php foreach (['q'=>'Search','category'=>'Category','min'=>'Min RM','max'=>'Max RM','sort'=>'Order'] as $key=>$label):
