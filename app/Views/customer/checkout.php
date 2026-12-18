@@ -22,7 +22,7 @@
 <h2 id="review-summary-title">Booking summary</h2>
 <dl><div><dt>Total quantity</dt><dd><?=array_sum(array_column($rows,'quantity'))?> items</dd></div><div><dt>Rental duration</dt><dd><?= (int)$days ?> <?= $days == 1 ? 'day' : 'days' ?></dd></div></dl>
 <div class="review-total"><span>Total rental cost</span><strong><?=rm_currency($total)?></strong></div>
-<p class="review-note">Rental charges are based on the days between pickup and return, with a minimum of one day. Equipment is reserved through the return date. <a href="<?=esc(base_url('rental-policy'))?>">Rental policy</a></p>
+<p class="review-note">Rental charges are based on the days between pickup and return, with a minimum of one day. Equipment is reserved through the return date. <a href="<?=esc(base_url('rental-policy?from=review'))?>">Rental policy</a></p>
 <form id="review-confirm" method="post" action="<?=esc(base_url('checkout/confirm'))?>" data-confirm="Confirm this rental booking for <?=esc(rm_currency($total),'attr')?>?">
 <?=csrf_field()?><input type="hidden" name="token" value="<?=esc($token)?>">
 <button type="submit" class="btn btn-green">Confirm rental booking</button>
