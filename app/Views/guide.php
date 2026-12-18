@@ -10,10 +10,10 @@
 <input type="hidden" name="selected[]" value="<?= (int)$id ?>">
 <input type="hidden" name="quantities[<?= (int)$id ?>]" value="<?= (int)$quantity ?>">
 <?php endforeach ?>
-<button type="submit" class="btn btn-outline-green page-back">← Back to booking review</button>
+<button type="submit" class="page-back">← Back to booking review</button>
 </form>
 <?php else: ?>
-<a class="btn btn-outline-green page-back" href="<?=esc(base_url(session('role')==='hiker'?'cart':'equipment'))?>" data-policy-back>← Go back</a>
+<a class="page-back" href="<?=esc(base_url(session('role')==='hiker'?'cart':'equipment'))?>" data-policy-back>← Go back</a>
 <?php endif ?>
 <?php endif ?>
 <span class="eyebrow">PeakGear Rent</span><h1><?=esc($title)?></h1>
