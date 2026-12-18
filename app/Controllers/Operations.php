@@ -34,8 +34,11 @@ class Operations extends Site
     public function calendar()
     {
         $db = db_connect();
-        $gear = $db->table('equipment_items')->orderBy('name')->get()->getResultArray();
+        $gear = $db->table('equipment_items')->select('id,name,is_active,total_stock,company_hold_stock,damaged_stock')->orderBy('name')->orderBy('id')->get()->getResultArray();
         $item = array_column($gear,null,'id')[(int)queryValue('item')] ?? $gear[0] ?? null;
+        if (queryValue('item') !== '' && (!$item || (int) $item['id'] !== (int) queryValue('item'))) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
         $from = queryValue('from',date('Y-m-d'));
         if (!validDay($from) || $from < date('Y-m-d') || $from > '9999-11-30') {
             $from = date('Y-m-d');

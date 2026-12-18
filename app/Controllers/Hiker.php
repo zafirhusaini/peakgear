@@ -10,7 +10,7 @@ class Hiker extends Site
         $base = db_connect()->table('rentals')->where('user_id', session('uid'));
         $upcoming = (clone $base)->where('status','confirmed')->where('return_due_date >=',date('Y-m-d'))
             ->orderBy('pickup_date')->limit(4)->get()->getResultArray();
-        $active = (clone $base)->where('status','picked_up')->orderBy('return_due_date')->get()->getResultArray();
+        $active = (clone $base)->where('status','picked_up')->orderBy('return_due_date')->limit(4)->get()->getResultArray();
         $recent = $base->orderBy('id','DESC')->limit(4)->get()->getResultArray();
         return $this->page('My dashboard','customer/dashboard',compact('active','upcoming','recent'));
     }
@@ -31,7 +31,7 @@ class Hiker extends Site
         }
         $email = strtolower(trim($fields['email']));
         if (str_ends_with($email,'@adminpeakgear.com') || mb_strlen(trim($fields['fullname'])) < 2) {
-            return $this->done('/profile','Check the name and email domain.');
+            return $this->fieldError('/profile', mb_strlen(trim($fields['fullname'])) < 2 ? 'fullname' : 'email', 'Check the name and email domain.');
         }
         $name = trim($fields['fullname']);
         try {
@@ -42,7 +42,7 @@ class Hiker extends Site
             $ok = false;
         }
         if (!$ok) {
-            return $this->done('/profile','Unable to save. Check that the email is available.');
+            return $this->fieldError('/profile','email','Unable to save. Check that the email is available.');
         }
         session()->set('name',$name);
         return $this->done('/profile','Profile updated.');
@@ -55,29 +55,31 @@ class Hiker extends Site
 
     public function changePassword()
     {
+        $admin = session('role') === 'admin';
+        $url = $admin ? '/management/password' : '/password';
         $key = 'password_'.session('uid');
         if (!service('throttler')->check($key, 6, 60)) {
-            return $this->done('/password','Please wait a minute before trying again.');
+            return $this->done($url,'Please wait a minute before trying again.');
         }
         $p = $this->request->getPost(['current','password','confirm']);
         if (!$this->validateData($p, ['current'=>'required|string'] + Account::PASSWORD_RULES)) {
-            return $this->invalid('/password');
+            return $this->invalid($url);
         }
         $user = $this->record('users',session('uid'));
-        if (!password_verify($p['current'],$user['password'])) {
-            return $this->done('/password','Current password is incorrect.');
+        if (strlen($p['current']) > 72 || !password_verify($p['current'],$user['password'])) {
+            return $this->done($url,'Current password is incorrect.');
         }
         if (strlen($p['password'])>72 || str_contains($p['password'],"\0") || $p['current']===$p['password']) {
-            return $this->done('/password','Choose a different password of at most 72 bytes without null characters.');
+            return $this->done($url,'Choose a different password of at most 72 bytes without null characters.');
         }
         $hash = password_hash($p['password'], PASSWORD_DEFAULT);
         $db = db_connect();
         $db->table('users')->where(['id'=>$user['id'],'password'=>$user['password']])->update(['password'=>$hash]);
         if ($db->affectedRows()!==1) {
-            return $this->done('/password','Unable to change password. Sign in and try again.');
+            return $this->done($url,'Unable to change password. Sign in and try again.');
         }
         session()->regenerate(true);
         session()->set('authVersion',hash('sha256',$hash));
-        return $this->done('/profile','Password changed. Other sessions must sign in again.');
+        return $this->done($admin ? '/management' : '/profile','Password changed. Other sessions must sign in again.');
     }
 }

@@ -99,3 +99,8 @@ body{background:var(--cream)}
 @media(max-width:800px){.workspace .crumb{display:none}.workspace .table-responsive{max-width:100%}.side.open{overflow-y:auto}}
 .workspace .crumb{color:#506058}
 .btn-outline-secondary[data-show]{--bs-btn-color:#40554a;--bs-btn-border-color:#62746b;--bs-btn-hover-bg:#40554a;--bs-btn-hover-border-color:#40554a}
+form[aria-busy="true"] button{opacity:.65;pointer-events:none;cursor:wait}
+[data-page=cart] article form{gap:.4rem!important}
+[data-page=cart] article form .btn{padding-inline:.75rem}
+[data-page=cart] article form label{min-width:0}
+[data-page=cart] article form input[type=number]{max-width:5rem}

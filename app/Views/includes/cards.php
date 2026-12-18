@@ -8,7 +8,9 @@
 <span><strong><?=rm_currency($item['daily_rate'])?></strong> / day</span>
 <?php if (isset($item['available'])): ?><div class="stock"><?=$item['available']?> available for your dates</div><?php endif ?>
 <div class="card-actions">
-<?php if (session('role') === 'hiker'): ?>
+<?php if (isset($item['available']) && !$item['available']): ?>
+<a class="btn btn-outline-green" href="/equipment/<?=intval($item['id'])?>">Check other dates</a>
+<?php elseif (session('role') === 'hiker'): ?>
 <form data-cart-add method="post" action="/cart/<?= intval($item['id']) ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="add">
@@ -17,7 +19,7 @@
     <small class="d-block" role="status"></small>
 </form>
 <?php elseif (!session('uid')): ?>
-<a class="btn btn-green" href="/login?item=<?= intval($item['id']) ?>">Add to cart</a>
+<a class="btn btn-green" href="/login?item=<?= intval($item['id']) ?>">Log in to add</a>
 <?php endif ?>
 </div></article>
 <?php endforeach ?></div>

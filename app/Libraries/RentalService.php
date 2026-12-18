@@ -71,14 +71,31 @@ class RentalService
     public function run(string $action, array $args)
     {
         $this->db->query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
-        $this->db->transException(true)->transBegin();
+        if (!$this->db->transException(true)->transBegin()) {
+            throw new \RuntimeException('Could not begin rental transaction.');
+        }
         try {
-            $rows = $this->db->query('SELECT * FROM equipment_items FORCE INDEX (PRIMARY) ORDER BY id FOR UPDATE')->getResultArray();
+            // Booking lines are immutable. Read their keys before taking any locks,
+            // then acquire only the involved equipment rows in the same order.
+            $ids = match ($action) {
+                'book' => array_column($args[3], 'equipment_id'),
+                'adjust' => [$args[0]],
+                'cancel', 'staff_cancel', 'collect', 'inspect' => array_column(
+                    $this->db->table('rental_items')->select('equipment_id')
+                        ->where('rental_id', $args[0])->get()->getResultArray(), 'equipment_id'
+                ),
+                default => throw new DomainException('Unknown operation.'),
+            };
+            $this->requireThat((bool) $ids, 'No equipment found for this operation.');
+            $rows = $this->db->query(
+                'SELECT * FROM equipment_items FORCE INDEX (PRIMARY) WHERE id IN ? ORDER BY id FOR UPDATE',
+                [$ids]
+            )->getResultArray();
             $stock = array_column($rows, null, 'id');
             $result = match ($action) {
                 'book' => $this->book($stock, ...$args),
                 'adjust' => $this->adjust($stock, ...$args),
-                'cancel','collect','inspect' => $this->transition($action, $stock, ...$args),
+                'cancel','staff_cancel','collect','inspect' => $this->transition($action, $stock, ...$args),
                 default => throw new DomainException('Unknown operation.')
             };
             if (!$this->db->transStatus() || !$this->db->transCommit()) {
@@ -98,12 +115,21 @@ class RentalService
     {
         $this->requireThat($this->db->table('users')->where(['id' => $id,'role' => $role])->countAllResults() === 1, 'Account permission required.');
     }
-    private function book($stock, $user, $start, $end, $items)
+    private function book($stock, $user, $start, $end, $items, ?string $review = null)
     {
         $this->actor($user, 'hiker');
         $this->requireThat($items && validDay($start) && validDay($end) && $start >= date('Y-m-d') && $end >= $start, 'Check the rental dates and items.');
         $days = max(1, (new DateTimeImmutable($start))->diff(new DateTimeImmutable($end))->days);
-        $this->db->table('rentals')->insert(['user_id' => $user,'rental_code' => 'PGR-'.bin2hex(random_bytes(10)),'pickup_date' => $start,'return_due_date' => $end]);
+        // A retry of the same server-side review uses the same UNIQUE rental_code,
+        // even if PHP crashed after the database commit but before saving the session.
+        $code = 'PGR-'.substr(hash('sha256', $user.'|'.($review ?? random_bytes(24))), 0, 24);
+        if ($review !== null) {
+            $existing = $this->db->table('rentals')->select('id')
+                ->where(['rental_code'=>$code, 'user_id'=>$user])->get()->getRowArray();
+            if ($existing) return $existing['id'];
+        }
+        $stock = $this->withAvailability($stock, $start, $end);
+        $this->db->table('rentals')->insert(['user_id' => $user,'rental_code' => $code,'pickup_date' => $start,'return_due_date' => $end]);
         $id = $this->db->insertID();
         $total = 0;
         $seen = [];
@@ -111,7 +137,7 @@ class RentalService
             $key = $line['equipment_id'];
             $item = $stock[$key] ?? null;
             $qty = $line['quantity'];
-            $this->requireThat($item && $item['is_active'] && !isset($seen[$key]) && is_int($qty) && $qty > 0 && $qty <= $this->available($item, $start, $end), 'Selected quantity is unavailable.');
+            $this->requireThat($item && $item['is_active'] && !isset($seen[$key]) && is_int($qty) && $qty > 0 && $qty <= $item['available'], 'Selected quantity is unavailable.');
             $seen[$key] = true;
             if (isset($line['rate'])) {
                 $this->requireThat($line['rate'] === $item['daily_rate'], 'Rate changed. Review your new total.');
@@ -130,7 +156,8 @@ class RentalService
         $this->actor($admin, 'admin');
         $item = $stock[$id] ?? null;
         $changes = ['stock_in' => ['total_stock',1],'stock_out' => ['total_stock',-1],'company_hold' => ['company_hold_stock',1],'company_release' => ['company_hold_stock',-1],'damaged' => ['damaged_stock',1],'repaired' => ['damaged_stock',-1]];
-        $this->requireThat($item && isset($changes[$type]) && ctype_digit((string)$qty) && $qty > 0 && trim($reason) !== '', 'Invalid stock adjustment.');
+        $this->requireThat($item && isset($changes[$type]) && ctype_digit((string)$qty)
+            && $qty > 0 && $qty <= 999999999 && trim($reason) !== '' && mb_strlen($reason) <= 1000, 'Invalid stock adjustment.');
         [$column,$sign] = $changes[$type];
         $item[$column] += $sign * $qty;
         $this->requireThat($item[$column] >= 0 && $item[$column] <= 4294967295, 'Invalid stock quantity.');
@@ -151,15 +178,27 @@ class RentalService
         $this->requireThat($r && $r['status'] === ($action === 'inspect' ? 'picked_up' : 'confirmed'), 'Rental is ineligible for this action.');
         $now = date('Y-m-d H:i:s');
         $lines = $this->db->table('rental_items')->where('rental_id', $id)->get()->getResultArray();
-        if ($action === 'cancel') {
+        if ($action === 'staff_cancel') {
+            $reason = trim($inspection['reason'] ?? '');
+            $this->requireThat($reason !== '' && mb_strlen($reason) <= 1000, 'Enter a cancellation reason.');
+            $note = 'Cancelled by staff #'.$user.' at '.$now.' — '.$reason;
+            $remarks = (($r['remarks'] ?? '') !== '' ? $r['remarks']."\n" : '').$note;
+            $this->requireThat(strlen($remarks) <= 65535, 'Cancellation note exceeds the available space.');
+            $update = ['status'=>'cancelled', 'cancelled_at'=>$now, 'remarks'=>$remarks];
+        } elseif ($action === 'cancel') {
             $this->requireThat($r['user_id'] == $user, 'Booking belongs to another account.');
             $update = ['status' => 'cancelled','cancelled_at' => $now];
         } elseif ($action === 'collect') {
             $this->requireThat($lines && date('Y-m-d') >= $r['pickup_date'] && date('Y-m-d') <= $r['return_due_date'], 'Outside collection period.');
+            $out = $this->db->query("SELECT i.equipment_id, SUM(i.quantity) n
+                FROM rental_items i JOIN rentals r ON r.id=i.rental_id
+                WHERE i.equipment_id IN ? AND r.status='picked_up' GROUP BY i.equipment_id",
+                [array_keys($stock)])->getResultArray();
+            $out = array_column($out, 'n', 'equipment_id');
             foreach ($lines as $line) {
                 $e = $stock[$line['equipment_id']];
-                $out = $this->db->query("SELECT COALESCE(SUM(i.quantity),0) n FROM rental_items i JOIN rentals r ON r.id=i.rental_id WHERE i.equipment_id=? AND r.status='picked_up'", [$e['id']])->getRow()->n;
-                $this->requireThat($line['quantity'] <= $e['total_stock'] - $e['company_hold_stock'] - $e['damaged_stock'] - $out, 'Insufficient physical stock.');
+                $usable = $e['total_stock'] - $e['company_hold_stock'] - $e['damaged_stock'];
+                $this->requireThat($line['quantity'] <= $usable - ($out[$e['id']] ?? 0), 'Insufficient physical stock.');
             }
             $update = ['status' => 'picked_up','actual_pickup_date' => $now,'collected_by' => $user];
         } else {
@@ -170,6 +209,9 @@ class RentalService
                 $damage = $entry['damaged_qty'] ?? null;
                 $this->requireThat(ctype_digit((string)$damage) && $damage <= $line['quantity'], 'Invalid damaged quantity.');
                 $notes = $entry['notes'] ?? '';
+                $this->requireThat(is_string($notes) && mb_strlen($notes) <= 1000, 'Check inspection notes.');
+                $item = $stock[$key];
+                $this->requireThat($damage <= $item['total_stock'] - $item['company_hold_stock'] - $item['damaged_stock'], 'Check physical stock before recording damage.');
                 $this->db->table('rental_items')->where('id', $line['id'])->update(['returned_qty' => $line['quantity'],'damaged_qty' => $damage,'inspection_notes' => $notes]);
                 if ($damage > 0) {
                     $this->db->table('equipment_items')->where('id', $key)->update(['damaged_stock' => $stock[$key]['damaged_stock'] + $damage]);

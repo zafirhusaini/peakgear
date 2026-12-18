@@ -3,8 +3,16 @@ document.addEventListener('submit', event => {
   if(message && !window.confirm(message)) event.preventDefault();
 });
 document.querySelector('[name=photo]')?.addEventListener('change',event=>{
-  const file=event.target.files[0]; if(!file)return;
-  const image=document.querySelector('#photo-preview'); image.src=URL.createObjectURL(file); image.hidden=false;
+  const image = document.querySelector('#photo-preview');
+  if (!image.dataset.original) {
+    image.dataset.original = image.src;
+    image.dataset.hidden = String(image.hidden);
+  }
+  if (image.src.startsWith('blob:')) URL.revokeObjectURL(image.src);
+  const file = event.target.files[0];
+  const valid = file && ['image/jpeg','image/png','image/webp'].includes(file.type) && file.size <= 4194304;
+  image.src = valid ? URL.createObjectURL(file) : image.dataset.original;
+  image.hidden = !valid && image.dataset.hidden === 'true';
 });
 const toggle=document.querySelector('#toggle');
 const side=document.querySelector('#side');
@@ -93,7 +101,7 @@ if (registration) {
     button.disabled = true;
     try {
       const response = await fetch(registration.action, {
-        method: 'POST', body: new FormData(registration),
+        signal: AbortSignal.timeout(15000), method: 'POST', body: new FormData(registration),
         headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'}
       });
       const result = await response.json();
@@ -111,7 +119,7 @@ if (registration) {
       }
       registration.querySelector('[aria-invalid="true"]')?.focus();
     } catch {
-      notice.textContent = 'Could not confirm registration. Please try again.';
+      notice.textContent = 'Could not confirm registration. Try signing in before registering again.';
     } finally {
       button.disabled = false;
     }
@@ -137,7 +145,7 @@ document.addEventListener('submit', event => {
       data.set('action','add');
       data.set('quantity', quantity);
       const response = await fetch(button.getAttribute('formaction') || form.getAttribute('action'), {
-        method: 'POST', body: data, headers: {'X-Requested-With': 'XMLHttpRequest'}
+        signal: AbortSignal.timeout(15000), method: 'POST', body: data, headers: {'X-Requested-With': 'XMLHttpRequest'}
       });
       const type = response.headers.get('content-type') || '';
       if (!type.includes('application/json')) {
@@ -180,6 +188,8 @@ document.addEventListener('submit', event => {
 const booking = document.querySelector('#group-booking');
 if (booking) {
   let requestNumber = 0;
+  const retry = booking.querySelector('[data-retry]');
+  let pending;
   const quantities = [...document.querySelectorAll('[data-equipment-id] input[type=number]')];
   const dirty = () => quantities.some(input => input.value !== input.defaultValue);
   for (const input of quantities) input.addEventListener('input', () => {
@@ -189,6 +199,9 @@ if (booking) {
   });
   const updateAvailability = async () => {
     const request = ++requestNumber;
+    retry.hidden = true;
+    pending?.abort();
+    pending = new AbortController();
     const {pickup, due} = booking.elements;
     const button = booking.querySelector('button');
     const items = [...document.querySelectorAll('[data-equipment-id]')];
@@ -214,7 +227,10 @@ if (booking) {
     try {
       const url = new URL(booking.dataset.availabilityUrl, document.baseURI);
       url.search = new URLSearchParams({pickup: pickup.value, due: due.value});
-      const response = await fetch(url, {cache: 'no-store', headers: {'Accept': 'application/json'}});
+      const response = await fetch(url, {
+        cache: 'no-store', signal: AbortSignal.any([pending.signal, AbortSignal.timeout(12000)]),
+        headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}
+      });
       if (!response.ok) throw new Error();
       const result = await response.json();
       if (request !== requestNumber) return;
@@ -231,9 +247,11 @@ if (booking) {
       button.disabled = !available || over || dirty();
     } catch {
       if (request !== requestNumber) return;
-      items.forEach(item => item.querySelector('[data-availability]').textContent = 'Could not check availability. Change a date to retry.');
+      retry.hidden = false;
+      items.forEach(item => item.querySelector('[data-availability]').textContent = 'Could not check availability. Retry or sign in again.');
     }
   };
+  retry.addEventListener('click', updateAvailability);
   booking.addEventListener('input', updateAvailability);
   updateAvailability();
 }
@@ -250,3 +268,18 @@ if (filtersButton) {
   small.addEventListener('change', () => showFilters(!small.matches));
   showFilters(!small.matches);
 }
+
+// Native POST forms keep the submitter value (notably the Remove button).
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (event.defaultPrevented || form.method !== 'post') return;
+  if (form.hasAttribute('aria-busy')) {
+    event.preventDefault();
+    return;
+  }
+  form.setAttribute('aria-busy', 'true');
+  setTimeout(() => form.removeAttribute('aria-busy'), 15000);
+});
+window.addEventListener('pageshow', () => {
+  document.querySelectorAll('form[aria-busy]').forEach(form => form.removeAttribute('aria-busy'));
+});

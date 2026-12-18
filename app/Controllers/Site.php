@@ -9,6 +9,7 @@ abstract class Site extends BaseController
 {
     protected function page($title, $template, $data = [])
     {
+        $this->response->setHeader('Cache-Control', 'private, no-store');
         $html = view('includes/layout', ['title' => $title,'template' => $template,'data' => $data]);
         $prefix = rtrim(parse_url(base_url(), PHP_URL_PATH) ?: '', '/');
         return preg_replace('~(href|src|action)="/(?!/)~', '$1="'.$prefix.'/', $html);
@@ -23,10 +24,19 @@ abstract class Site extends BaseController
     }
     protected function invalid($url)
     {
-        session()->setFlashdata('errors', $this->validator->getErrors());
+        return $this->formErrors($url, $this->validator->getErrors());
+    }
+    protected function fieldError(string $url, string $field, string $message)
+    {
+        return $this->formErrors($url, [$field=>$message]);
+    }
+    private function formErrors(string $url, array $errors)
+    {
+        session()->setFlashdata('errors', $errors);
         $safe = $this->request->getPost(['name','description','category','daily_rate','total_stock','fullname','email','phone','emergency','quantity','type','reason']);
+        if (isset($safe['name'])) $safe['active'] = $this->request->getPost('active') ?? '0';
         session()->setFlashdata('safe', array_filter($safe, static fn ($v) => is_string($v) && strlen($v) <= 16000));
-        return $this->done($url, implode(' ', $this->validator->getErrors()));
+        return $this->done($url, implode(' ', $errors));
     }
     protected function changeRental($action, array $args, $url, $message)
     {
@@ -34,19 +44,24 @@ abstract class Site extends BaseController
             $result = (new \App\Libraries\RentalService())->run($action, $args);
             if ($action === 'book') {
                 $cart = session('cart') ?? [];
-                $dates = session('cart_dates') ?? [];
                 foreach ($args[3] as $line) {
                     $id = $line['equipment_id'];
-                    unset($cart[$id], $dates[$id]);
+                    unset($cart[$id]);
                 }
-                session()->set(['cart' => $cart, 'cart_dates' => $dates]);
+                session()->set('cart', $cart);
                 $url = '/bookings/'.$result.'/receipt';
             }
         } catch (\DomainException $error) {
             $message = $error->getMessage();
+            if ($action === 'adjust' || $action === 'staff_cancel') {
+                return $this->fieldError($url, $action === 'adjust' ? 'quantity' : 'reason', $message);
+            }
+            if ($action === 'inspect') session()->setFlashdata('inspection', $args[2]);
         } catch (\Throwable $error) {
             log_message('error', 'Rental operation failed during {action}', ['action'=>$action]);
-            $message = 'Could not save this change. Please retry.';
+            $message = $action === 'book'
+                ? 'Could not confirm the result. Check My bookings before trying again.'
+                : 'Could not confirm the change. Check the current record before retrying.';
         }
         return $this->done($url, $message);
     }

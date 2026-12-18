@@ -12,6 +12,7 @@
 <?php endforeach ?></select></label>
 <?php foreach (['from','until'] as $d): ?><label>Pickup <?=$d?><input type="date" class="form-control" name="<?=$d?>" value="<?=esc(queryValue($d))?>"></label><?php endforeach ?>
 <?php if ($admin): ?>
+<label><input type="checkbox" name="missed" value="1" <?=queryValue('missed')==='1'?'checked':''?>> Collection period ended</label>
 <?php if (queryValue('due_today')==='1'): ?><input type="hidden" name="due_today" value="1"><b>Due today</b><?php endif ?>
 <label><input type="checkbox" name="overdue" value="1" <?=queryValue('overdue')==='1'?'checked':''?>> Overdue only</label>
 <?php if (ctype_digit(queryValue('customer'))): ?><input name="customer" type="hidden" value="<?=intval(queryValue('customer'))?>"><?php endif; endif ?>

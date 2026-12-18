@@ -21,7 +21,8 @@ class Input implements FilterInterface
             'status'=>$path==='management/equipment' ? ['Available','Unavailable','Inactive'] : ['confirmed','picked_up','returned','cancelled'],
             'action'=>\App\Controllers\Gear::TYPES,
             'type'=>['rentals','inventory','adjustments'],
-            'overdue'=>['1'], 'due_today'=>['1'],
+            'overdue'=>['1'], 'due_today'=>['1'], 'missed'=>['1'], 'damaged'=>['1'],
+            'months'=>['3','6','12'], 'sort'=>['low','high'],
         ];
         foreach ($enums as $key=>$values) {
             if (queryValue($key)!=='' && !in_array(queryValue($key),$values,true)) return $this->invalid();
@@ -33,17 +34,58 @@ class Input implements FilterInterface
         foreach (['item','customer','quantity'] as $field) {
             if (queryValue($field)!=='' && !preg_match('/^[1-9]\d{0,17}$/D',queryValue($field))) return $this->invalid();
         }
-        foreach ($request->getPost() as $key=>$value) {
-            if (!is_string($value) && !in_array($key,['items','selected','quantities'],true)) {
+        foreach (['min','max'] as $key) {
+            if (queryValue($key) !== '' && !preg_match('/^\d{1,8}(\.\d{1,2})?$/D', queryValue($key))) {
                 return $this->invalid();
             }
+        }
+        if ((int) queryValue('quantity') > 999999999 || preg_match('~(?:^|/)(?:0\d*|\d{19,})(?:/|$)~', $path)) {
+            return $this->invalid();
+        }
+        if ($request->getMethod() !== 'POST') return;
+
+        // Keep the browser's writable fields separate from server-owned data.
+        $route = preg_replace('~/[0-9]+(?=/|$)~', '/#', $path);
+        $profile = ['fullname','email','phone','emergency'];
+        $gear = ['name','description','category','daily_rate','active'];
+        $fields = match ($route) {
+            'register' => [...$profile, 'password','confirm'],
+            'profile' => $profile,
+            'login' => ['email','password'],
+            'password', 'management/password' => ['current','password','confirm'],
+            'equipment/#', 'cart/#' => ['action','quantity','pickup','due'],
+            'checkout' => ['selected','quantities','pickup','due'],
+            'checkout/confirm' => ['token'],
+            'management/equipment' => [...$gear, 'total_stock'],
+            'management/equipment/#' => $gear,
+            'management/equipment/#/adjust' => ['quantity','reason','type'],
+            'management/rentals/#/return' => ['items'],
+            'management/rentals/#/cancel' => ['reason'],
+            default => [], // logout, cancel, delete and collect need only CSRF
+        };
+        $fields[] = csrf_token();
+        foreach ($request->getPost() as $key=>$value) {
+            if (!in_array($key, $fields, true)
+                || (!is_string($value) && !in_array($key, ['items','selected','quantities'], true))) {
+                return $this->invalid();
+            }
+        }
+        $files = $request->getFiles();
+        if ($files && (!in_array($route, ['management/equipment','management/equipment/#'], true)
+            || array_keys($files) !== ['photo'] || is_array($files['photo']))) {
+            return $this->invalid();
+        }
+        $action = $request->getPost('action');
+        if (($action !== null && $action !== ($route === 'cart/#' ? 'add' : 'login'))
+            || ($request->getPost('active') !== null && $request->getPost('active') !== '1')) {
+            return $this->invalid();
         }
     }
 
     private function invalid()
     {
         return service('response')->setStatusCode(400)->setBody(view('errors/html/problem',[
-            'status'=>400,'heading'=>'Check your filters','help'=>'Go back and check the fields, date range and search length (up to 150 characters).',
+            'status'=>400,'heading'=>'Check your input','help'=>'Reload the form and check the fields, filters and date range. Searches can contain up to 150 characters.',
         ]));
     }
 

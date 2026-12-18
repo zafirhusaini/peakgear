@@ -36,9 +36,7 @@ class Shop extends Site
     public function catalogue()
     {
         $dates = $this->dates(true);
-        if (!in_array(queryValue('sort'),['','low','high'],true)
-            || (queryValue('category') && !in_array(queryValue('category'),self::CATEGORIES,true))
-            || (is_numeric(queryValue('min')) && is_numeric(queryValue('max')) && queryValue('min')>queryValue('max'))) {
+        if (queryValue('min') !== '' && queryValue('max') !== '' && queryValue('min') > queryValue('max')) {
             return $this->done('/equipment','Check your category, price range and sort order.');
         }
         $q = db_connect()->table('equipment_items')->where('is_active', 1);
@@ -50,11 +48,7 @@ class Shop extends Site
         }
         foreach (['min'=>'>=', 'max'=>'<='] as $key=>$operator) {
             $price = queryValue($key);
-            if (preg_match('/^\d{1,8}(\.\d{1,2})?$/D', $price)) {
-                $q->where('daily_rate '.$operator, $price);
-            } elseif ($price !== '') {
-                session()->setFlashdata('notice', 'Enter a valid daily price in RM.');
-            }
+            if ($price !== '') $q->where('daily_rate '.$operator, $price);
         }
         $sort = ['low'=>'daily_rate ASC', 'high'=>'daily_rate DESC'][queryValue('sort')] ?? 'name ASC';
         $results = resultPage($q->orderBy($sort)->orderBy('id'));
@@ -86,6 +80,8 @@ class Shop extends Site
         if (!$this->validDates($start,$end) || !is_string($quantity) || !preg_match('/^[1-9]\d{0,8}$/D',$quantity)) {
             return $this->done('/equipment/'.$id, 'Check quantity and rental dates.');
         }
+        $item = $this->record('equipment_items', $id);
+        if (!$item['is_active']) throw PageNotFoundException::forPageNotFound();
         session()->set(['pickup'=>$start, 'due'=>$end]);
         if (!session('uid') && $this->request->getPost('action') === 'login') {
             session()->set(['pending_item'=>(int)$id, 'pending_quantity'=>(int)$quantity]);
@@ -96,12 +92,17 @@ class Shop extends Site
 
     public function change($id)
     {
-        $adding = $this->request->getPost('action') === 'add';
+        $action = $this->request->getPost('action');
+        $adding = $action === 'add';
         $quantityRule = $adding ? 'is_natural_no_zero' : 'is_natural';
         $cart = session('cart') ?? [];
         $destination = $adding ? '/equipment' : '/cart';
-        if ($adding && $this->request->getPost('from') === 'detail') {
+        if ($adding && $this->request->getPost('pickup') !== null) {
             $destination .= '/' . (int) $id;
+        }
+        if ((!$adding && ($action !== null || !isset($cart[$id])))
+            || ($this->request->getPost('pickup') === null) !== ($this->request->getPost('due') === null)) {
+            return $this->cartFeedback($destination, 'Check the cart item and dates.', $cart, 422);
         }
         if (!$this->validateData($this->request->getPost(), ['quantity' => "required|{$quantityRule}|less_than[1000000000]"])) {
             return $this->cartFeedback($destination, 'Enter a valid whole quantity.', $cart, 422);
@@ -109,22 +110,17 @@ class Shop extends Site
         $item = $this->record('equipment_items', $id);
         $qty = (int) $this->request->getPost('quantity');
         if ($adding) $qty += $cart[$id] ?? 0;
-        if ($this->request->getPost('pickup') !== null) {
-                $start = $this->request->getPost('pickup');
-                $end = $this->request->getPost('due');
-                if (!$this->validDates($start,$end)) {
-                    return $this->cartFeedback($destination,'Check your rental dates.', $cart,422);
-                }
-                session()->set(['pickup'=>$start,'due'=>$end]);
+        $dates = $this->dates();
+        $start = $this->request->getPost('pickup') ?? $dates['start'];
+        $end = $this->request->getPost('due') ?? $dates['end'];
+        if (!$this->validDates($start, $end)) {
+            return $this->cartFeedback($destination, 'Check your rental dates.', $cart, 422);
         }
-        $usable = $item['total_stock'] - $item['company_hold_stock'] - $item['damaged_stock'];
-        if ($adding || $this->request->getPost('pickup')!==null) {
-            $dates = $this->dates();
-            $usable = (new \App\Libraries\RentalService())->available($item, $dates['start'], $dates['end']);
-        }
-        if ($qty > 999999999 || $qty && (!$item['is_active'] || $qty > $usable)) {
+        if ($qty > 999999999 || ($qty && (!$item['is_active']
+            || $qty > (new \App\Libraries\RentalService())->available($item, $start, $end)))) {
             return $this->cartFeedback($destination, 'Requested quantity exceeds availability for your selection. Your cart is unchanged.', $cart, 422);
         }
+        session()->set(['pickup'=>$start, 'due'=>$end]);
         if ($qty) {
             $cart[$id] = $qty;
         } else {
@@ -206,7 +202,8 @@ class Shop extends Site
         $selected = $this->request->getPost('selected');
         $quantities = $this->request->getPost('quantities');
         $cart = session('cart') ?? [];
-        if (!is_array($selected) || !$selected || !is_array($quantities)) {
+        if (!is_array($selected) || !array_is_list($selected) || !$selected || !is_array($quantities)
+            || count($quantities) !== count($cart)) {
             return $this->done('/cart', 'Select equipment to book.');
         }
         $lines = [];
@@ -220,7 +217,6 @@ class Shop extends Site
         if (count($lines) !== count($cart)) {
             return $this->done('/cart', 'Your cart changed. Review all items before booking.');
         }
-        session()->set(['pickup' => $start, 'due' => $end]);
         $days = max(1, (new \DateTimeImmutable($start))->diff(new \DateTimeImmutable($end))->days);
         $rows = [];
         $total = 0;
@@ -244,7 +240,7 @@ class Shop extends Site
         foreach ($rows as $row) {
             $lines[$row['item']['id']]['rate'] = $row['item']['daily_rate'];
         }
-        session()->set('quote', compact('token','start','end','lines','cart'));
+        session()->set(['pickup'=>$start, 'due'=>$end, 'quote'=>compact('token','start','end','lines','cart')]);
         return $this->page('Review booking', 'customer/checkout', compact('token', 'rows', 'start', 'end', 'days', 'total'));
     }
     public function confirmCheckout()
@@ -258,7 +254,7 @@ class Shop extends Site
         }
         session()->remove('quote');
         return $this->changeRental('book', [
-            session('uid'), $quote['start'], $quote['end'], array_values($quote['lines']),
+            session('uid'), $quote['start'], $quote['end'], array_values($quote['lines']), $quote['token'],
         ], '/cart', 'Booking confirmed.');
     }
 }

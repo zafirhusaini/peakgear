@@ -31,6 +31,7 @@
             </div>
             <p role="status" id="booking-estimate"></p>
             <button class="btn btn-green">Proceed to checkout</button>
+            <button class="btn btn-outline-green" type="button" data-retry hidden>Retry availability</button>
         </form>
     <?php endif ?>
 </main>

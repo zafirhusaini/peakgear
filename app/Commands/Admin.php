@@ -16,7 +16,10 @@ class Admin extends BaseCommand
         // Generate a one-time initial secret locally. It is never included in source or logs.
         $password=bin2hex(random_bytes(16));
         if(strlen($password)<12 || strlen($password)>72){CLI::error('Invalid password length.');return EXIT_ERROR;}
-        $table->insert(['name'=>'PeakGear Management','email'=>$email,'password'=>password_hash($password,PASSWORD_DEFAULT),'role'=>'admin']);
+        if (!$table->insert(['name'=>'PeakGear Management','email'=>$email,'password'=>password_hash($password,PASSWORD_DEFAULT),'role'=>'admin'])) {
+            CLI::error('Management account could not be saved.');
+            return EXIT_ERROR;
+        }
         CLI::write('Management account created. Store this generated password securely: '.$password);
     }
 }

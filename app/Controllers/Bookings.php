@@ -12,7 +12,11 @@ class Bookings extends Site
         if (session('role') !== 'admin' && $r['user_id'] != session('uid')) {
             throw PageNotFoundException::forPageNotFound();
         }
-        return \App\Libraries\Reports::query('rental_report')->where('id', $id)->get()->getRowArray();
+        $report = \App\Libraries\Reports::query('rental_report')->where('id', $id)->get()->getRowArray();
+        if (session('role') === 'admin' && $r['status'] === 'cancelled') {
+            $report['staffNotes'] = $r['remarks'];
+        }
+        return $report;
     }
     public function listing()
     {
@@ -23,13 +27,16 @@ class Bookings extends Site
         if (!$admin) {
             $q->select('r.*')->join('rentals b', 'b.id=r.id')->where('b.user_id', session('uid'));
         }
-        if ($search = queryValue('q')) {
+        if (($search = queryValue('q')) !== '') {
             $q->groupStart()->like('r.rental_code', $search)->orLike('r.customer_name', $search)->groupEnd();
         }
         foreach (['status' => 'r.status','from' => 'r.pickup_date >=','until' => 'r.pickup_date <='] as $key => $col) {
             if ($value = queryValue($key)) {
                 $q->where($col, $value);
             }
+        }
+        if ($admin && queryValue('missed')==='1') {
+            $q->where('r.status','confirmed')->where('r.return_due_date <', date('Y-m-d'));
         }
         if ($admin && queryValue('overdue')==='1') {
             $q->where('is_overdue','Yes');
@@ -63,25 +70,18 @@ class Bookings extends Site
 
     private function lines($id)
     {
-        return \App\Libraries\Reports::query('rental_details', 'd')->select('d.*, e.id AS equipment_id')->join('equipment_items e', 'e.item_code=d.item_code')->where('rental_id', $id)->get()->getResultArray();
+        return \App\Libraries\Reports::query('rental_details')->where('rental_id', $id)
+            ->orderBy('equipment_id')->get()->getResultArray();
     }
     public function detail($id)
     {
-        return $this->page('Rental details', 'customer/detail', ['r' => $this->rental($id),'rows' => $this->lines($id)]);
+        $r = $this->rental($id);
+        return $this->page('Rental details', 'customer/detail', ['r'=>$r, 'rows'=>$this->lines($id)]);
     }
     public function receipt($id)
     {
         $r = $this->rental($id);
         return $this->page('Booking receipt', 'customer/receipt', ['r' => $r, 'rows' => $this->lines($id)]);
-    }
-
-    public function paymentDemo($id)
-    {
-        $r = $this->rental($id);
-        if ($r['status'] !== 'confirmed') {
-            return $this->done('/bookings/'.$id.'/receipt', 'Payment demo is available for confirmed bookings.');
-        }
-        return $this->page('Demo payment', 'customer/payment_demo', ['r' => $r]);
     }
 
     public function slip($id)
@@ -99,6 +99,15 @@ class Bookings extends Site
     {
         $this->rental($id);
         return $this->changeRental('cancel', [$id,session('uid')], '/bookings/'.$id, 'Booking cancelled.');
+    }
+    public function staffCancel($id)
+    {
+        $url = '/management/rentals/'.$id;
+        if (!$this->validateData($this->request->getPost(), ['reason'=>'required|string|max_length[1000]'])) {
+            return $this->invalid($url);
+        }
+        return $this->changeRental('staff_cancel', [$id, session('uid'), ['reason'=>$this->request->getPost('reason')]],
+            $url, 'Booking cancelled. The reason is recorded in the staff timeline.');
     }
     public function collect($id)
     {

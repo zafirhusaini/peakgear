@@ -1,4 +1,4 @@
-<main class="page-wrap guide"><a href="/dashboard">← My dashboard</a>
+<main class="page-wrap guide"><a href="<?=session('role')==='admin'?'/management':'/dashboard'?>">← Dashboard</a>
 <h1><?=esc($title)?></h1>
 <form method="post" class="fields panel">
 <?=csrf_field()?>

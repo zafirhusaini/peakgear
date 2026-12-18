@@ -34,7 +34,7 @@ foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVE
 </nav>
 <div class="actions">
 <?php if (session('role')!=='admin'): ?>
-<a class="bag" href="/cart" aria-label="Rental cart"><i class="bi bi-bag"></i><sup class="cart-count"><?=array_sum(session('cart')??[])?></sup></a>
+<a class="bag" href="/cart"><span class="visually-hidden">Rental cart, units selected </span><i class="bi bi-bag" aria-hidden="true"></i><sup class="cart-count"><?=array_sum(session('cart')??[])?></sup></a>
 <?php endif ?>
 <?php if (session('uid')): ?><?=view('includes/accountmenu')?><?php else: ?>
 <a class="login" href="/login">Log in</a><a class="btn btn-green signup" href="/register">Sign up</a>

@@ -1,12 +1,12 @@
 <?php
 use CodeIgniter\Router\RouteCollection;
 /** @var RouteCollection $routes */
-$routes->get('/', 'Shop::home');
-$routes->get('equipment', 'Shop::catalogue');
-$routes->get('equipment/(:num)', 'Shop::item/$1');
+$routes->match(['get','head'], '/', 'Shop::home');
+$routes->match(['get','head'], 'equipment', 'Shop::catalogue');
+$routes->match(['get','head'], 'equipment/(:num)', 'Shop::item/$1');
 $routes->post('equipment/(:num)', 'Shop::preview/$1');
 foreach (['login','register'] as $path) {
-    $routes->get($path, 'Account::form/'.$path);
+    $routes->match(['get','head'], $path, 'Account::form/'.$path);
     $routes->post($path, 'Account::'.$path);
 }
 $routes->post('logout', 'Account::logout');
@@ -27,12 +27,14 @@ $routes->group('', ['filter'=>'role:hiker'], static function ($r) {
     $r->get('bookings', 'Bookings::listing');
     $r->get('bookings/(:num)', 'Bookings::detail/$1');
     $r->get('bookings/(:num)/receipt', 'Bookings::receipt/$1');
-    $r->get('bookings/(:num)/payment-demo', 'Bookings::paymentDemo/$1');
     $r->get('bookings/(:num)/pdf', 'Bookings::slip/$1');
     $r->post('bookings/(:num)/cancel', 'Bookings::cancel/$1');
 });
 $routes->group('management', ['filter'=>'role:admin'], static function ($r) {
     $r->get('/', 'Office::dashboard');
+    $r->get('password', 'Hiker::password');
+    $r->post('password', 'Hiker::changePassword');
+    $r->post('rentals/(:num)/cancel', 'Bookings::staffCancel/$1');
     $r->get('equipment', 'Gear::listing');
     $r->get('equipment/new', 'Gear::form');
     $r->get('equipment/(:num)', 'Gear::form/$1');
@@ -53,5 +55,5 @@ $routes->group('management', ['filter'=>'role:admin'], static function ($r) {
     $r->get('reports/pdf', 'Office::reports/pdf');
 });
 foreach (array_keys(\App\Controllers\Guide::PAGES) as $slug) {
-    $routes->get($slug, 'Guide::show/'.$slug);
+    $routes->match(['get','head'], $slug, 'Guide::show/'.$slug);
 }

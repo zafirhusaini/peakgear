@@ -6,6 +6,7 @@
 <a href="/profile" class="btn btn-outline-green">My profile</a></div>
 <?php foreach (['Active rentals'=>$active,'Upcoming collections'=>$upcoming,'Recent bookings'=>$recent] as $heading=>$entries): ?>
 <section class="panel"><h2 class="h4"><?=esc($heading)?></h2>
+<?php if ($heading==='Active rentals' && count($entries)===4): ?><a href="/bookings?status=picked_up">View all active rentals →</a><?php endif ?>
 <?=view('includes/rentals',['entries'=>$entries])?>
 </section>
 <?php endforeach ?></main>

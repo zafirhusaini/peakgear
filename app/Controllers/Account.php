@@ -73,7 +73,7 @@ class Account extends Site
     }
     public function login()
     {
-        if (!$this->validateData($this->request->getPost(), ['email' => 'required|valid_email','password' => 'required|string'])) {
+        if (!$this->validateData($this->request->getPost(), ['email' => 'required|valid_email|max_length[191]','password' => 'required|string|max_length[72]'])) {
             return $this->invalid('/login');
         }
         $key = 'login_' . hash('sha256', $this->request->getIPAddress());
@@ -81,8 +81,8 @@ class Account extends Site
             return $this->done('/login', 'Too many sign-in attempts. Please wait a minute.');
         }
         $user = model(\App\Models\UserModel::class)->byEmail($this->request->getPost('email'));
-        if (!$user || !password_verify($this->request->getPost('password'), $user['password'])) {
-            return $this->done('/login', 'Email or password is incorrect.');
+        if (!$user || strlen($this->request->getPost('password')) > 72 || !password_verify($this->request->getPost('password'), $user['password'])) {
+            return $this->fieldError('/login', 'email', 'Email or password is incorrect.');
         }
         if (session('uid') != $user['id']) {
             session()->remove(['cart','quote']);
@@ -93,7 +93,7 @@ class Account extends Site
         $destination = session('after_login');
         session()->remove('after_login');
         if ($user['role'] === 'hiker' && is_string($destination)
-            && preg_match('~^(?:dashboard|profile|password|cart|bookings(?:/[0-9]+(?:/(?:receipt|confirmed|pdf|payment-demo))?)?)$~D', $destination)) {
+            && preg_match('~^(?:dashboard|profile|password|cart|bookings(?:/[0-9]+(?:/(?:receipt|confirmed|pdf))?)?)$~D', $destination)) {
             session()->remove(['pending_item','pending_quantity']);
             return redirect()->to(base_url($destination));
         }

@@ -13,7 +13,7 @@ class Gear extends Site
                 $q->where($column, $value);
             }
         }
-        if ($search = queryValue('q')) {
+        if (($search = queryValue('q')) !== '') {
             $q->groupStart()->like('equipment_name', $search)->orLike('item_code', $search)->groupEnd();
         }
         return $this->page('Equipment', 'management/equipment', resultPage($q->orderBy('equipment_name')->orderBy('id'),20));
@@ -27,6 +27,7 @@ class Gear extends Site
     public function save($id = null)
     {
         $url = '/management/equipment/'.($id ?? 'new');
+        if ($id) $this->record('equipment_items', $id);
         $rules = ['name' => 'required|min_length[2]|max_length[150]','description' => 'permit_empty|max_length[4000]','category' => 'required|in_list['.implode(',', Shop::CATEGORIES).']','daily_rate' => 'required|regex_match[/^[0-9]{1,8}(\.[0-9]{1,2})?$/]|greater_than[0]'];
         if (!$id) {
             $rules['total_stock'] = 'required|is_natural|less_than[1000000000]';
@@ -34,17 +35,27 @@ class Gear extends Site
         $photo = $this->request->getFile('photo');
         $upload = $photo && $photo->getError() !== UPLOAD_ERR_NO_FILE;
         if ($upload) {
-            $rules['photo'] = 'uploaded[photo]|is_image[photo]|mime_in[photo,image/jpeg,image/png,image/webp]|max_size[photo,4096]|max_dims[photo,6000,6000]';
+            $rules['photo'] = [
+                'rules' => 'uploaded[photo]|is_image[photo]|mime_in[photo,image/jpeg,image/png,image/webp]|ext_in[photo,jpg,jpeg,png,webp]|max_size[photo,4096]|max_dims[photo,6000,6000]',
+                'errors' => [
+                    'mime_in' => 'Choose a JPEG, PNG or WebP with a matching file extension.',
+                    'ext_in' => 'Use the matching file extension .jpg, .jpeg, .png or .webp.',
+                    'is_image' => 'Choose a valid JPEG, PNG or WebP photograph.',
+                    'max_size' => 'Choose a photograph up to 4 MiB.',
+                    'max_dims' => 'Choose a photograph up to 6000 × 6000 pixels.',
+                ],
+            ];
         }
         if (!$this->validateData($this->request->getPost(), $rules)) {
             return $this->invalid($url);
         }
         $row = $this->request->getPost(['name','description','category','daily_rate']);
         if (mb_strlen(trim($this->request->getPost('name'))) < 2) {
-            return $this->done($url, 'Enter a name of at least two characters.');
+            return $this->fieldError($url, 'name', 'Enter a name of at least two characters.');
         }
+        $row['name'] = trim($row['name']);
         $row['is_active'] = $this->request->getPost('active') === '1' ? 1 : 0;
-        $old = $id ? $this->record('equipment_items', $id) : [];
+        $old = [];
         if (!$id) {
             $row['item_code'] = 'PGR-'.strtoupper(bin2hex(random_bytes(5)));
             $row['total_stock'] = $this->request->getPost('total_stock');
@@ -61,16 +72,24 @@ class Gear extends Site
             }
             $row['image'] = 'uploads/equipment/'.$file;
         }
-        $q = db_connect()->table('equipment_items');
+        $db = db_connect();
+        $q = $db->table('equipment_items');
         try {
+            if (!$db->transException(true)->transBegin()) {
+                throw new \RuntimeException('Could not begin equipment transaction.');
+            }
+            if ($id) {
+                $old = $db->query('SELECT image FROM equipment_items WHERE id=? FOR UPDATE', [$id])->getRowArray();
+                if (!$old) throw new \RuntimeException();
+            }
             $ok = $id ? $q->where('id', $id)->update($row) : $q->insert($row);
-            if (!$ok) {
+            if (!$ok || !$db->transStatus() || !$db->transCommit()) {
                 throw new \RuntimeException();
             }
         } catch (\Throwable $e) {
-            if ($upload) {
-                unlink(FCPATH.$row['image']);
-            }return $this->done($url, 'Could not save equipment. Check the details.');
+            $db->transRollback();
+            if ($upload) $this->cleanup($row['image']);
+            return $this->done($url, 'Could not save equipment. Check the details.');
         }
         if ($upload) {
             $this->cleanup($old['image'] ?? null);
@@ -85,21 +104,27 @@ class Gear extends Site
     }
     public function remove($id)
     {
-        $item = $this->record('equipment_items', $id);
-        $q = db_connect()->table('equipment_items');
-        foreach (['rental_items','stock_adjustments'] as $table) {
-            if (db_connect()->table($table)->where('equipment_id', $id)->countAllResults()) {
-                $q->where('id', $id)->update(['is_active' => 0]);
-                return $this->done('/management/equipment', 'Historical records retained. Equipment deactivated.');
-            }
+        $db = db_connect();
+        $url = '/management/equipment';
+        if (!$db->transException(true)->transBegin()) {
+            return $this->done($url, 'Equipment could not be removed.');
         }
         try {
-            if (!$q->where('id', $id)->delete()) {
-                return $this->done('/management/equipment', 'Equipment could not be removed.');
+            $item = $db->query('SELECT image FROM equipment_items WHERE id=? FOR UPDATE', [$id])->getRowArray();
+            if (!$item) {
+                $db->transRollback();
+                return $this->done($url, 'This equipment no longer exists.');
             }
-        } catch (\CodeIgniter\Database\Exceptions\DatabaseException $e) {
-            return $this->done('/management/equipment', 'This equipment is in use. Open its details to deactivate it.');
+            $history = $db->table('rental_items')->where('equipment_id', $id)->countAllResults()
+                || $db->table('stock_adjustments')->where('equipment_id', $id)->countAllResults();
+            $q = $db->table('equipment_items')->where('id', $id);
+            $ok = $history ? $q->update(['is_active'=>0]) : $q->delete();
+            if (!$ok || !$db->transStatus() || !$db->transCommit()) throw new \RuntimeException();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            return $this->done($url, 'Equipment could not be removed. Refresh and check its history.');
         }
+        if ($history) return $this->done($url, 'Historical records retained. Equipment deactivated.');
         $this->cleanup($item['image']);
         return $this->done('/management/equipment', 'Equipment removed.');
     }
