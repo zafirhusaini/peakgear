@@ -17,5 +17,11 @@
 <h2>Booking summary</h2><div class="booking-reference"><small>Booking reference</small><strong><?=esc($r['rental_code'])?></strong><span class="booking-status"><?=esc(ucfirst(str_replace('_',' ',$r['status'])))?></span></div>
 <h2>Customer details</h2><p class="booking-contact"><?=esc($r['customer_name'])?><br><?=esc($r['customer_email'])?><?php if (!empty($r['customer_phone'])): ?><br><?=esc($r['customer_phone'])?><?php endif ?></p>
 <div class="review-total"><span>Total rental cost</span><strong><?=rm_currency($r['total_amount'])?></strong></div>
-<div class="booking-actions"><a class="btn btn-green" href="<?=esc(base_url('bookings/'.$r['id']))?>">Track booking</a><a class="btn btn-outline-green" href="<?=esc(base_url('bookings/'.$r['id'].'/pdf'))?>">Download rental slip (PDF)</a></div>
+<div class="booking-actions">
+    <a class="btn btn-green" href="<?=esc(base_url('bookings/'.$r['id']))?>">Track booking</a>
+    <a class="btn btn-outline-green" href="<?=esc(base_url('bookings/'.$r['id'].'/pdf'))?>">Download rental slip (PDF)</a>
+    <a class="btn btn-outline-green d-inline-flex align-items-center justify-content-center gap-2" href="<?=esc(base_url())?>">
+        <i class="bi bi-house" aria-hidden="true"></i> Back to Home
+    </a>
+</div>
 </aside></div></main>
