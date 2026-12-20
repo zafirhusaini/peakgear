@@ -2,7 +2,6 @@
 <span class="eyebrow">Plan your trip</span><h1>Equipment catalogue</h1>
 <button class="btn btn-outline-green mobile-filter" type="button" aria-controls="filters" aria-expanded="true">Filters &amp; dates <i class="bi bi-sliders"></i></button>
 <form id="filters" class="panel filters catalogue-filters" data-dates>
-<label>Search<input class="form-control" name="q" value="<?=esc(queryValue('q'))?>" placeholder="Tent, stove…"></label>
 <label>Category<select class="form-select" name="category"><option value="">All categories</option>
 <?php foreach (\App\Controllers\Shop::CATEGORIES as $cat): ?><option <?=queryValue('category')===$cat?'selected':''?>><?=esc($cat)?></option><?php endforeach ?>
 </select></label>
@@ -20,10 +19,10 @@
 </select></label>
 </div>
 <div class="chips">
-<?php foreach (['q'=>'Search','category'=>'Category','min'=>'Min RM','max'=>'Max RM','sort'=>'Order'] as $key=>$label):
+<?php foreach (['category'=>'Category','min'=>'Min RM','max'=>'Max RM','sort'=>'Order'] as $key=>$label):
 if (queryValue($key)==='') continue;
 $params=service('request')->getGet();
-unset($params[$key],$params['page']); ?>
+unset($params[$key],$params['page'],$params['q']); ?>
 <a href="/equipment?<?=esc(http_build_query($params))?>" aria-label="Remove <?=esc($label)?>"><?=esc($label.' · '.queryValue($key))?> ×</a>
 <?php endforeach ?></div>
 <?php if (!$items): ?><h2>No gear matches these filters.</h2><a href="/equipment">Browse all equipment</a><?php endif ?>
