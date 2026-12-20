@@ -29,7 +29,12 @@ $inWindow = $r['pickup_date'] <= date('Y-m-d') && date('Y-m-d') <= $r['return_du
 </div>
 <?php endforeach ?>
 <div class="review-total"><span>Total rental cost</span><strong><?=rm_currency($r['total_amount'])?></strong></div>
+<div class="d-flex flex-wrap align-items-center gap-2">
 <a class="btn btn-green" href="<?=$base?>/pdf">Download rental slip (PDF)</a>
+<?php if (!$admin): ?>
+<a class="btn btn-outline-green d-inline-flex align-items-center justify-content-center gap-2" href="<?=esc(base_url('/'))?>"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-8h6v8"/></svg>Back to Home</a>
+<?php endif ?>
+</div>
 </section>
 <aside class="panel review-summary mt-3 mt-md-0">
 <?php if (!$admin): ?><a href="<?=$base?>/receipt">Booking receipt →</a><?php endif ?>
