@@ -1,5 +1,10 @@
 <?php $admin=session('role')==='admin'; ?>
-<main class="page-wrap<?= $admin ? ' operations-page' : ' rental-flow bookings-page' ?>"><header class="<?= $admin ? 'admin-heading' : 'review-heading' ?>"><div><h1><?=esc($title)?></h1><p><?= $admin ? 'View and manage customer rentals.' : 'View your booking history and track your rentals.' ?></p></div></header>
+<main class="page-wrap<?= $admin ? ' operations-page' : ' rental-flow bookings-page' ?>">
+<?php if ($admin): ?>
+<header class="admin-heading"><div><h1><?=esc($title)?></h1><p>View and manage customer rentals.</p></div></header>
+<?php else: ?>
+<?=view('includes/landscape', ['label'=>'Hiker account', 'heading'=>$title, 'photo'=>'group.webp'])?>
+<?php endif ?>
 <?php if ($customer): ?>
 <a href="/management/customers">← Customers</a><h2><?=esc($customer['name'])?></h2>
 <p>All time · <?=$customer['bookings']?> bookings · <?=$customer['active']?> collected and out · <?=$customer['completed']?> returned</p>

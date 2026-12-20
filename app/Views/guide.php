@@ -16,10 +16,24 @@
 <a class="page-back" href="<?=esc(base_url(session('role')==='hiker'?'cart':'equipment'))?>" data-policy-back>← Go back</a>
 <?php endif ?>
 <?php endif ?>
-<?php if ($slug==='rental-policy'): ?><header class="review-heading"><h1><?=esc($title)?></h1><p>Understand rental charges, collection and returns.</p></header><?php else: ?><span class="eyebrow">PeakGear Rent</span><h1><?=esc($title)?></h1><?php endif ?>
-<?php if ($slug!=='rental-policy'): ?><nav class="guide-links"><a href="/how-it-works">Rental steps</a><a href="/gear-guide">Packing guide</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></nav><?php endif ?>
+<?php if ($slug==='rental-policy'): ?>
+<header class="review-heading"><h1><?=esc($title)?></h1><p>Understand rental charges, collection and returns.</p></header>
+<?php else: ?>
+<?php
+$photo = match ($slug) {
+    'how-it-works'=>'shelter.webp', 'gear-guide'=>'traverse.webp', 'about'=>'group.webp',
+    'contact'=>'dusk.webp', default=>'mountain-landscape.jpg',
+};
+echo view('includes/landscape', ['label'=>'PeakGear Rent', 'heading'=>$title, 'photo'=>$photo]);
+?>
+<nav class="guide-links" aria-label="Rental information">
+<?php foreach (['how-it-works'=>'Rental steps', 'gear-guide'=>'Packing guide', 'faq'=>'FAQ', 'contact'=>'Contact'] as $path=>$label): ?>
+<a href="/<?=$path?>" <?=$path===$slug?'aria-current="page"':''?>><?=$label?></a>
+<?php endforeach ?>
+</nav>
+<?php endif ?>
 <?php if ($slug==='gear-guide'): ?>
-<img class="panorama" src="/assets/images/traverse.webp" alt="Two backpackers on a mountain trail">
+
 <h2>Start with the route</h2>
 <p>Check the forecast, daylight and water sources. Share your route with someone at home. Carry enough food, water, layers and a navigation backup.</p>
 <?php foreach (['Match tent capacity to your group and check the groundsheet and poles.',
@@ -34,7 +48,7 @@ $category=\App\Controllers\Shop::CATEGORIES[$i]; ?>
 <div class="packing"><a href="/equipment?category=<?=rawurlencode($category)?>"><?=esc($category)?> →</a><p><?=esc($tip)?></p></div>
 <?php endforeach ?>
 <?php elseif ($slug==='how-it-works'): ?>
-<img class="panorama" src="/assets/images/shelter.webp" alt="Morning light through the tent door">
+<ol class="rental-steps">
 <?php foreach ([
     'Choose your dates'=>'Set pickup and return dates in the catalogue. The available count covers every day of your trip, including the return date.',
     'Pack your cart'=>'Open an item to estimate the cost for your group. Log in as a Hiker and add your chosen quantities. All items share the same dates.',
@@ -42,11 +56,12 @@ $category=\App\Controllers\Shop::CATEGORIES[$i]; ?>
     'Collect your kit'=>'Confirm arrangements with the rental team before travelling. Have your reference ready and check each item together during the booked period.',
     'Return for inspection'=>'Bring everything back together by the due date. Point out any damage. Staff record the inspection and close the rental.'
 ] as $step=>$text): ?>
-<h2><?=esc($step)?></h2><p><?=esc($text)?></p>
+<li><h2><?=esc($step)?></h2><p><?=esc($text)?></p></li>
 <?php endforeach ?>
+</ol>
 <a class="btn btn-green" href="/equipment">Explore equipment →</a>
 <?php elseif ($slug==='about'): ?>
-<img class="panorama" src="/assets/images/group.webp" alt="Hikers following a trail through open hills">
+
 <h2>Make room for the outdoors</h2>
 <p>A spare tent can spend most of the year in a cupboard. We want it to spend more nights under the stars.</p>
 <p>PeakGear Rent brings camping and hiking equipment into one shared catalogue. A day hike calls for a different pack than a long trek. Choose what fits this trip, check the cost by day and return it for inspection when you get back.</p>

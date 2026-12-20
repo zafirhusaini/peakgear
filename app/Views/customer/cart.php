@@ -3,7 +3,12 @@
     <nav class="review-progress" aria-label="Booking progress"><span aria-current="step">1. Cart</span><span>2. Review booking</span><span>3. Confirmation</span></nav>
     <header class="review-heading"><h1>Your rental cart</h1><p>All items in your cart will share the same pickup and return dates.</p></header>
     <?php if (!$items): ?>
-        <p>Your cart is empty.</p><a class="btn btn-green" href="/equipment">Browse equipment</a>
+        <section class="panel cart-empty">
+            <i class="bi bi-bag" aria-hidden="true"></i>
+            <h2>Your cart is empty</h2>
+            <p>Choose equipment for your trip to see your rental total here.</p>
+            <a class="btn btn-green" href="/equipment">Browse equipment →</a>
+        </section>
     <?php else: ?>
         <div class="review-grid cart-grid"><section class="cart-items" aria-label="Rental equipment">
         <?php foreach ($items as $item): $id = (int) $item['id']; ?>

@@ -2,7 +2,7 @@
 <?php $safe=session('safe')??[]; $errors=session('errors')??[];
 if (isset($safe['active'])) $item['is_active'] = $safe['active']==='1';
 $item=array_intersect_key($safe,array_flip(['name','description','daily_rate','category','total_stock']))+$item; ?>
-<main class="page-wrap"><a href="/management/equipment">← Equipment</a><h1><?=esc($title)?></h1><form method="post" action="<?=$path?>" enctype="multipart/form-data" class="panel"><?=csrf_field()?><div class="row g-3">
+<main class="page-wrap"><a class="page-back" href="/management/equipment">← Equipment</a><header class="admin-heading"><h1><?=esc($title)?></h1></header><form method="post" action="<?=$path?>" enctype="multipart/form-data" class="panel"><?=csrf_field()?><div class="row g-3">
 <label class="col-md-6">Equipment name<input class="form-control" name="name" minlength="2" maxlength="150" required value="<?=esc($item['name']??'')?>"><small class="text-danger"><?=esc($errors['name']??'')?></small></label>
 <label class="col-md-6">Category<select class="form-select" name="category"><?php foreach(\App\Controllers\Shop::CATEGORIES as $c): ?><option <?=($item['category']??'')===$c?'selected':''?>><?=esc($c)?></option><?php endforeach ?></select><small class="text-danger"><?=esc($errors['category']??'')?></small></label>
 <label class="col-12">Description<textarea class="form-control" name="description" maxlength="4000"><?=esc($item['description']??'')?></textarea><small class="text-danger"><?=esc($errors['description']??'')?></small></label>

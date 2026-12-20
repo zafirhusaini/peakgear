@@ -1,5 +1,5 @@
 <main class="wrap split auth account-auth <?=$login?'account-login':'account-register'?>">
-<div class="login-visual"><img src="<?=esc(base_url('assets/images/shelter.webp'))?>" alt="" class="feature"><div class="login-visual-copy"><strong><?=$login?'Your next adventure starts here.':'Get ready for your next adventure.'?></strong><p>Rent outdoor equipment with ease.</p></div></div>
+<div class="login-visual"><img src="<?=esc(base_url('assets/images/'.($login?'dusk.webp':'shelter.webp')))?>" alt="" class="feature"><div class="login-visual-copy"><strong><?=$login?'Go further. Carry less.':'Make room for the outdoors.'?></strong></div></div>
 <section class="account-panel"><span class="eyebrow">PeakGear Rent</span>
 <h1><?=$login?'Welcome back':'Create your account'?></h1>
 <p class="account-intro"><?=$login?'Sign in to your account to book equipment and manage your rentals.':'Enter your details to start renting equipment.'?></p>

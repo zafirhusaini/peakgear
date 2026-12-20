@@ -15,7 +15,7 @@ $inWindow = $r['pickup_date'] <= date('Y-m-d') && date('Y-m-d') <= $r['return_du
 <span class="booking-status"><?=esc(ucfirst(str_replace('_',' ',$r['status'])))?></span>
 <h2 class="booking-code"><?=esc($r['rental_code'])?></h2>
 <p><?=esc($r['customer_name'])?> · <?=esc($r['customer_email'])?> · <?=esc($r['customer_phone']??'')?></p>
-<div class="review-dates"><div><small>Pickup date</small><strong><?=esc(date('D, j M Y',strtotime($r['pickup_date'])))?></strong></div><div><small>Return date</small><strong><?=esc(date('D, j M Y',strtotime($r['return_due_date'])))?></strong></div><div><small>Rental duration</small><strong><?=(int)$r['rental_days']?> day(s)</strong></div></div><h2>Rental equipment</h2>
+<div class="review-dates"><div><small>Pickup date</small><strong><?=esc(date('D, j M Y',strtotime($r['pickup_date'])))?></strong></div><div><small>Return date</small><strong><?=esc(date('D, j M Y',strtotime($r['return_due_date'])))?></strong></div><div><small>Rental duration</small><strong><?=(int)$r['rental_days']?> <?=(int)$r['rental_days']===1?'day':'days'?></strong></div></div><h2>Rental equipment</h2>
 <?php foreach ($rows as $row): ?>
 <div class="py-3 border-top">
 <h3 class="h6"><?=esc($row['equipment_name'])?></h3>

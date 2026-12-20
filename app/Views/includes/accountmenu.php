@@ -1,5 +1,17 @@
-<div class="dropdown"><button aria-label="Account menu" class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-person-circle"></i> <span class="user-name"><?=esc(session('name'))?></span></button><div class="dropdown-menu dropdown-menu-end p-2"><?php if(session('role')==='admin'): ?><a class="dropdown-item" href="/management">Management</a><a class="dropdown-item" href="/management/password">Change password</a><?php else: ?>
-<a class="dropdown-item" href="/bookings">My bookings</a>
-<a class="dropdown-item" href="/profile">My profile</a>
-<a class="dropdown-item" href="/password">Change password</a>
-<?php endif ?><form method="post" action="/logout"><?=csrf_field()?><button class="dropdown-item">Log out</button></form></div></div>
+<?php
+$links = session('role') === 'admin'
+    ? ['management'=>['grid', 'Management'], 'management/password'=>['lock', 'Change password']]
+    : ['bookings'=>['calendar-check', 'My bookings'], 'profile'=>['person', 'My profile'], 'password'=>['lock', 'Change password']];
+?>
+<div class="dropdown">
+    <button aria-label="Account menu" class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="bi bi-person-circle" aria-hidden="true"></i> <span class="user-name"><?=esc(session('name'))?></span>
+    </button>
+    <div class="dropdown-menu dropdown-menu-end p-2">
+        <?php foreach ($links as $route=>[$icon,$label]): ?>
+        <a class="dropdown-item" href="/<?=$route?>"><i class="bi bi-<?=$icon?>" aria-hidden="true"></i> <?=$label?></a>
+        <?php endforeach ?>
+        <hr class="dropdown-divider">
+        <form method="post" action="/logout"><?=csrf_field()?><button class="dropdown-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log out</button></form>
+    </div>
+</div>

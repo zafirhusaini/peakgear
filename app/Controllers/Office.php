@@ -137,7 +137,7 @@ class Office extends Site
             $results=['rows'=>$rows,'count'=>count($rows)];
             $sum=array_sum(array_column($rows,$column));
         } else $results = resultPage($q->orderBy('id','DESC'),25);
-        $summary = implode(' · ',array_merge($filters,[$results['count'].' records', match ($type) {
+        $summary = implode(' · ',array_merge($filters,[$results['count'].((int)$results['count']===1?' record':' records'), match ($type) {
             'rentals'=>rm_currency($sum).' booking value including cancellations. No payments recorded.',
             'inventory'=>$sum.' units in physical inventory across matching items.',
             'adjustments'=>$sum.' units moved across all matching adjustments, counting both directions.',

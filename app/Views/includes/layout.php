@@ -1,15 +1,33 @@
 <?php
 $requestPath = trim(service('uri')->getPath(), '/');
 $basePath = trim(parse_url(base_url(), PHP_URL_PATH) ?: '', '/');
+if ($requestPath === $basePath) $requestPath = '';
 if ($basePath !== '' && str_starts_with($requestPath, $basePath.'/')) $requestPath = substr($requestPath, strlen($basePath)+1);
 $admin = session('role') === 'admin' && ($requestPath === 'management' || str_starts_with($requestPath, 'management/'));
-$brand='<img width="46" height="38" alt="" src="/assets/logo/peakgear.svg">PeakGear <span>Rent</span>';
+$brand='<img width="46" height="38" alt="" src="/assets/logo/peakgear-light.svg">PeakGear <span>Rent</span>';
 ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/logo/peakgear.svg"><title><?=esc($title)?> | PeakGear Rent</title>
-<?php foreach(['vendor/bootstrap.min.css','vendor/bootstrap-icons.min.css','css/style.css',...($admin?['css/management.css']:[]),'css/localhost.css'] as $css): ?><link rel="stylesheet" href="<?=base_url('assets/'.$css)?>"><?php endforeach ?>
-<script defer src="<?=base_url('assets/vendor/bootstrap.bundle.min.js')?>"></script><script defer src="<?=base_url('assets/js/site.js')?>"></script></head>
-<body data-page="<?=esc(basename($template))?>">
-<?php if($admin): ?><div class="layout"><aside class="side" id="side"><a class="logo" href="/management"><img src="<?=esc(base_url('assets/logo/peakgear.svg'))?>" alt="" width="32" height="32"><span class="logo-text">PeakGear Rent<small>Management</small></span></a><nav aria-label="Management">
+<!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/logo/peakgear.svg"><title><?=esc($title)?> | PeakGear Rent</title>
+<?php foreach(['vendor/bootstrap.min.css','vendor/bootstrap-icons.min.css','css/style.css',...($admin?['css/management.css']:[]),'css/localhost.css','css/peakgear.css'] as $css): ?><link rel="stylesheet" href="<?=base_url('assets/'.$css)?>"><?php endforeach ?>
+<script defer src="<?=base_url('assets/vendor/bootstrap.bundle.min.js')?>"></script><script defer src="<?=base_url('assets/js/site.js')?>"></script>
+<?php if ($template==='home'): ?><script defer src="<?=base_url('assets/js/home.js')?>"></script><?php endif ?>
+<noscript><style>
+.menu,.dropdown-toggle,#toggle,.close-side{display:none!important}
+.dropdown .dropdown-menu{display:flex;flex-wrap:wrap;position:static}
+.bar,.actions,.topbar{flex-wrap:wrap}
+.mast,.layout .topbar{position:static;height:auto}
+@media(max-width:1050px){
+  .mast #public-nav.collapse{display:flex;position:static;flex-wrap:wrap;order:3;gap:12px}
+}
+@media(max-width:800px){
+  .office .layout{display:block}
+  .office .layout .side{position:static;width:100%!important;height:auto}
+  .side nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .side nav small{display:none}
+}
+</style></noscript>
+</head>
+<body class="<?=$admin?'office':'storefront'?>" data-page="<?=esc(basename($template))?>">
+<?php if($admin): ?><div class="layout"><aside class="side" id="side"><a class="logo" href="/management"><img src="<?=esc(base_url('assets/logo/peakgear-light.svg'))?>" alt="" width="32" height="32"><span class="logo-text">PeakGear <span>Rent</span><small>Management</small></span></a><button type="button" class="close-side" aria-label="Close navigation"><i class="bi bi-x-lg"></i></button><nav aria-label="Management">
 <?php
 $section = explode('/', $requestPath)[1] ?? '';
 $current = $section === '' ? '' : '/'.$section;
@@ -22,7 +40,8 @@ foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVE
 
 ['/utilisation','Utilisation','','bar-chart'],
 ['/reports','Reports','REPORTING','file-earmark-bar-graph']] as [$path,$name,$group,$icon]): ?>
-<?php if ($group): ?><small><?=$group?></small><?php endif ?><a class="navitem <?=$current === $path ? 'active' : ''?>" <?=$current === $path ? 'aria-current="page"' : ''?> aria-label="<?=$name?>" href="/management<?=$path?>"><i class="bi bi-<?=$icon?>"></i><span class="label"><?=$name?></span></a><?php endforeach ?></nav></aside><div class="workspace"><header class="topbar"><div class="d-flex align-items-center gap-3"><button id="toggle" class="toggle" aria-label="Toggle management navigation" aria-controls="side" aria-expanded="true"><i class="bi bi-list"></i></button><span class="crumb"><a href="/management">Management</a> › <?=esc($title)?></span></div><?=view('includes/accountmenu')?></header>
+<?php if ($group): ?><small><?=$group?></small><?php endif ?><a class="navitem <?=$current === $path ? 'active' : ''?>" <?=$current === $path ? 'aria-current="page"' : ''?> title="<?=$name?>" aria-label="<?=$name?>" href="/management<?=$path?>"><i class="bi bi-<?=$icon?>"></i><span class="label"><?=$name?></span></a><?php endforeach ?></nav></aside><div class="workspace"><header class="topbar"><div class="d-flex align-items-center gap-3"><button id="toggle" class="toggle" aria-label="Toggle management navigation" aria-controls="side" aria-expanded="true"><i class="bi bi-list"></i></button><span class="crumb"><a href="/management">Management</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> <?=esc($title)?></span>
+<span class="mobile-office">PeakGear Rent</span></div><?=view('includes/accountmenu')?></header>
 <?php else: ?>
 <header class="mast">
 <div class="wrap bar">
@@ -50,7 +69,7 @@ foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVE
 <div><strong>Explore</strong><a href="/equipment">Equipment</a><a href="/how-it-works">How it works</a><a href="/about">About us</a></div>
 <div><strong>Help</strong><a href="/faq">FAQ</a><a href="/gear-guide">Gear guide</a><a href="/contact">Contact</a><a href="/rental-policy">Rental policy</a></div>
 <div><strong>Information</strong><a href="/privacy">Privacy policy</a><a href="/terms">Terms &amp; conditions</a></div>
-</div></footer><?php endif ?>
+</div><div class="wrap foot-base"><small>© <?=date('Y')?> PeakGear Rent</small><a href="#top">Back to top <i class="bi bi-arrow-up" aria-hidden="true"></i></a></div></footer><?php endif ?>
 <?php if (session('role') === 'hiker'): ?>
 <dialog id="cart-popup" aria-labelledby="cart-popup-title">
     <h2 id="cart-popup-title" class="h4">Added to your cart</h2>

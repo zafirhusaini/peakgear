@@ -6,7 +6,7 @@
 <small><?=esc($item['category'])?></small>
 <h3><?=esc($item['name'])?></h3></a>
 <span><strong><?=rm_currency($item['daily_rate'])?></strong> / day</span>
-<?php if (isset($item['available'])): ?><div class="stock"><?=$item['available']?> available for your dates</div><?php endif ?>
+<?php if (isset($item['available'])): ?><div class="stock<?=$item['available'] ? '' : ' sold-out'?>"><?=$item['available']?> available for your dates</div><?php endif ?>
 <div class="card-actions">
 <a class="btn btn-outline-green" href="/equipment/<?=intval($item['id'])?>">View Details</a>
 <?php if (isset($item['available']) && !$item['available']): ?>

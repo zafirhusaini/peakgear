@@ -1,6 +1,10 @@
 <?php $adminPassword = session("role")==="admin" && !isset($values); ?>
-<main class="page-wrap guide <?=$adminPassword?'admin-password-page':''?>"><?php if ($adminPassword): ?><div class="admin-password-inner"><?php endif ?><a href="<?=session('role')==='admin'?'/management':'/dashboard'?>">← Back to dashboard</a>
+<main class="page-wrap guide <?=$adminPassword?'admin-password-page':''?>"><?php if ($adminPassword): ?><div class="admin-password-inner"><a class="page-back" href="/management">← Back to dashboard</a>
 <h1><?=esc($title)?></h1>
+<?php else: ?>
+<a class="page-back" href="/bookings">← My bookings</a>
+<header class="review-heading"><span class="eyebrow">Hiker account</span><h1><?=esc($title)?></h1></header>
+<?php endif ?>
 <?php if ($adminPassword): ?><p class="admin-password-intro">Update your password to keep your account secure.</p><?php endif ?>
 <form method="post" class="fields panel account-fields account-profile">
 <?=csrf_field()?>

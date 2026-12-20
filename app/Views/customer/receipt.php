@@ -7,10 +7,10 @@
 <h2>Rental dates</h2><div class="review-dates">
 <div><small>Pickup date</small><strong><?=esc(date('D, j M Y',strtotime($r['pickup_date'])))?></strong></div>
 <div><small>Return date</small><strong><?=esc(date('D, j M Y',strtotime($r['return_due_date'])))?></strong></div>
-<div><small>Rental duration</small><strong><?=(int)$r['rental_days']?> day(s)</strong></div></div>
+<div><small>Rental duration</small><strong><?=(int)$r['rental_days']?> <?=(int)$r['rental_days']===1?'day':'days'?></strong></div></div>
 <h2>Rental equipment</h2>
 <?php foreach ($rows as $line): ?>
-<div class="booking-line"><div><strong><?=esc($line['equipment_name'])?></strong><small><?=(int)$line['quantity']?> × <?=rm_currency($line['daily_rate'])?> / day × <?=(int)$r['rental_days']?> day(s)</small></div><strong><?=rm_currency($line['subtotal'])?></strong></div>
+<div class="booking-line"><div><strong><?=esc($line['equipment_name'])?></strong><small><?=(int)$line['quantity']?> × <?=rm_currency($line['daily_rate'])?> / day × <?=(int)$r['rental_days']?> <?=(int)$r['rental_days']===1?'day':'days'?></small></div><strong><?=rm_currency($line['subtotal'])?></strong></div>
 <?php endforeach ?>
 </section>
 <aside class="panel review-summary">
