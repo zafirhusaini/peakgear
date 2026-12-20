@@ -1,5 +1,5 @@
 <main class="peak-home">
-<section class="hero home-portal" aria-labelledby="home-title">
+<div class="home-portal-track"><section class="hero home-portal" aria-labelledby="home-title">
 <picture><source media="(max-width:760px)" srcset="<?=esc(base_url('assets/images/dusk-mobile.webp'))?>"><img fetchpriority="high" src="/assets/images/dusk.webp" alt="A lantern glows inside a tent beside the lake at dusk"></picture>
 <div class="home-portal-panel home-portal-left" aria-hidden="true"></div><div class="home-portal-panel home-portal-right" aria-hidden="true"></div>
 <div class="wrap home-hero-copy">
@@ -8,9 +8,9 @@
 <p>Rent camping and hiking gear for your next adventure, from a day on the trail to a weekend under the stars.</p>
 <div class="home-hero-actions"><a class="btn gold" href="/equipment">Explore equipment <i class="bi bi-arrow-right" aria-hidden="true"></i></a><a class="home-hero-guide" href="/how-it-works">How it works <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>
 </div>
-</section>
+<a class="home-scroll-link" href="#trip-finder">Plan your trip <i class="bi bi-arrow-down" aria-hidden="true"></i></a></section></div>
 <div class="wrap home-main">
-<form class="finder" action="/equipment" data-dates>
+<form id="trip-finder" class="finder" action="/equipment" data-dates>
 <div><strong>Plan your trip</strong><span>Check gear for your dates</span></div>
 <?=view('includes/dates',compact('start','end'))?>
 <button class="btn btn-green"><i class="bi bi-search"></i> Find gear</button>
@@ -23,7 +23,7 @@
 <?php endforeach ?>
 </div></section>
 <?php if ($items): ?><section class="block home-featured"><span class="eyebrow">02 / On the packing list</span>
-<div class="headline"><h2>Featured gear</h2><a href="/equipment">Explore all equipment <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div><?=view('includes/cards', compact('items'))?></section><?php endif ?>
+<div class="home-feature-layout"><div class="home-feature-copy"><h2>Pack for the journey.</h2><p>Explore a selection of our rental equipment. Find the right kit for your route, group and dates.</p><a class="btn btn-green" href="/equipment">Explore all equipment <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div><div class="home-deck-area"><div class="home-deck" aria-label="Featured equipment"><?=view('includes/cards', compact('items'))?></div><div class="home-deck-controls" hidden><button type="button" class="btn btn-outline-green" data-deck-prev aria-label="Previous equipment"><i class="bi bi-arrow-left" aria-hidden="true"></i></button><span data-deck-status role="status"></span><button type="button" class="btn btn-outline-green" data-deck-next aria-label="Next equipment"><i class="bi bi-arrow-right" aria-hidden="true"></i></button></div></div></div></section><?php endif ?>
 </div>
 <section class="band block" id="how"><div class="wrap">
 <span class="eyebrow">03 / Simple by nature</span><h2>From plan to trail.</h2>
@@ -45,4 +45,4 @@
 <details><summary>How long is a weekend rental?</summary>Friday to Sunday reserves three calendar dates and costs two days. A same-day trip costs one day.</details>
 <details><summary>Does my cart reserve stock?</summary>Stock is checked again when you confirm. Save your rental slip after booking.</details>
 <details><summary>What should I bring?</summary>Choose gear for your route, weather and group size. <a href="/gear-guide">Use the packing guide</a>.</details>
-</section><section class="home-close"><div class="wrap"><div><span class="eyebrow">Your next adventure</span><h2>Ready to get outside?</h2><p>Choose your dates. Find your gear. Make the most of the outdoors.</p></div><a class="btn gold" href="/equipment">Explore equipment <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></section></main>
+</section><section class="home-close"><div class="wrap"><div><span class="eyebrow">Your next adventure</span><h2>Ready to get outside?</h2><p>Choose your dates. Find your gear. Make the most of the outdoors.</p></div><a class="btn gold" href="/equipment">Explore equipment <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div><div class="wrap home-endmark" aria-hidden="true">PeakGear<span> Rent.</span></div></section></main>
