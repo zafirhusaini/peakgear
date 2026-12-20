@@ -318,3 +318,22 @@ body:has(>.layout) {background:#f7f7f3;color:#20352b;font-size:14px} .layout .si
 @media(max-width:900px){.peak-home .categories{grid-template-columns:repeat(2,minmax(0,1fr))}.peak-home .finder{gap:14px}.peak-home .home-portal{min-height:560px}}
 @media(max-width:760px){.peak-home .home-portal{min-height:0}.peak-home .home-hero-copy{padding-block:60px 90px}.peak-home .home-portal img{object-position:68% center}.peak-home .home-portal:before{opacity:.62}.peak-home .finder{padding:16px;margin-top:-32px}.peak-home .home-hero-copy h1{font-size:clamp(3rem,12vw,4.5rem)}.peak-home .home-featured .products{gap:12px}.peak-home .home-featured .gear-card-body{padding:8px}.peak-home .categories a span{padding:12px;font-size:.85rem}.peak-home .home-close{padding:32px 0}}
 @media(prefers-reduced-motion:reduce){.peak-home .home-portal-panel{display:none!important}.peak-home .home-portal img,.peak-home .home-title-line{transform:none!important}}
+
+/* Editorial home: reversible portal and progressive featured deck. */
+.peak-home .home-portal-track{background:var(--forest)}
+.peak-home .home-portal{min-height:clamp(520px,76svh,850px)}
+.peak-home .home-hero-copy h1{font-size:clamp(3rem,7vw,7rem);max-width:14ch;transform:scale(var(--home-title-scale,1));transform-origin:left center}
+.peak-home .home-portal-panel{width:50.5%;z-index:1;background:#173d2e}
+.peak-home .home-portal-right{background:#102e23}
+.peak-home .home-hero-copy{z-index:2}
+.home-scroll-link{position:absolute;bottom:24px;right:6%;z-index:3;color:white;font-weight:700;text-decoration:none;display:flex;gap:12px;align-items:center}
+.home-scroll-link:hover{color:var(--gold)}
+.peak-home .home-main .finder{margin-top:0;transform:translateY(-1px);border-radius:0 0 16px 16px}
+.peak-home .home-feature-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,7vw,100px);align-items:center;margin-top:24px}
+.home-feature-copy h2{font-size:clamp(2.2rem,4.5vw,4rem);margin-bottom:18px}.home-feature-copy p{max-width:42ch;color:var(--muted);margin-bottom:24px}
+.home-deck-area{min-width:0}.home-deck-controls{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:24px}.home-deck-controls[hidden]{display:none}.home-deck-controls span{font-variant-numeric:tabular-nums;color:var(--muted)}
+.home-deck.is-deck{padding:10px 18px 20px;touch-action:pan-y}.home-deck.is-deck .products{display:grid;grid-template-columns:minmax(0,1fr);isolation:isolate}.home-deck.is-deck .gear-card-body{grid-area:1/1;position:relative;transform:translate(var(--deck-x,0px),var(--deck-y,0px)) rotate(var(--deck-r,0deg)) scale(var(--deck-s,1));z-index:var(--deck-z,0);transition:transform .25s ease;box-shadow:0 8px 22px #173d2e18}.home-deck.is-deck .gear-card-body[inert]{pointer-events:none}.home-deck.is-deck .product img{aspect-ratio:1.6;max-height:290px;object-fit:contain}.home-deck.is-deck .gear-card-body.is-dragging{transition:none;cursor:grabbing}
+.peak-home .home-close{overflow:hidden;padding-bottom:0}.peak-home .home-close .home-endmark{display:block;white-space:nowrap;font-family:var(--heading);font-weight:800;font-size:clamp(2rem,10vw,9rem);line-height:.9;letter-spacing:-.065em;color:#ffffff28;margin-top:48px;transform:translateY(.12em)}.home-endmark span{color:#ffc35955}
+@media(min-width:900px) and (prefers-reduced-motion:no-preference){.home-portal-track.is-portal{height:calc(100svh + 700px)}.peak-home .is-portal .home-portal{position:sticky;top:82px;height:calc(100svh - 82px);min-height:0}}
+@media(max-width:899px){.peak-home .home-feature-layout{grid-template-columns:1fr}.peak-home .home-portal{min-height:540px}.peak-home .home-hero-copy h1{font-size:clamp(3rem,9vw,5rem)}}
+@media(max-width:560px){.peak-home .home-portal{min-height:500px}.home-scroll-link{bottom:12px}.home-deck.is-deck{padding-inline:12px}.peak-home .home-hero-copy{padding-block:48px 80px}}
