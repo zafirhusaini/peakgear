@@ -485,7 +485,6 @@ footer a:hover { color: white; }
 .home-deck.is-deck .product { cursor: grab; }
 .home-deck.is-deck .product img { -webkit-user-drag: none; }
 .deck-hint { color: var(--muted); text-align: center; font-size: .85rem; margin: 12px 0 0; }
-.home-deck:not(.is-deck) .products { grid-template-columns: repeat(2,minmax(0,1fr)); }
 @media (max-width: 480px) {
     .peak-home .home-hero-copy h1 { font-size: 12vw; }
     .peak-home .home-hero-actions { gap: 14px; }

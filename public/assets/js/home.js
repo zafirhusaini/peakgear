@@ -37,10 +37,26 @@ function setupDeck(deck) {
   let drag = null;
   let throwing = false;
   let suppressClick = false;
-  deck.classList.add('is-deck');
-  deck.tabIndex = 0;
-  controls.hidden = false;
-  controls.nextElementSibling.hidden = false;
+  const compact = matchMedia('(max-width: 639px)');
+  function syncLayout() {
+    const stacked = compact.matches;
+    deck.classList.toggle('is-deck', stacked);
+    controls.hidden = controls.nextElementSibling.hidden = !stacked;
+    if (stacked) {
+      const focused = cards.findIndex(card => card.contains(document.activeElement));
+      if (focused >= 0) index = focused;
+      deck.tabIndex = 0;
+      render();
+    } else {
+      deck.removeAttribute('tabindex');
+      drag = null;
+      suppressClick = false;
+      for (const card of cards) {
+        card.inert = false;
+        card.classList.remove('is-dragging');
+      }
+    }
+  }
 
   function render() {
     cards.forEach((card, i) => {
@@ -56,7 +72,7 @@ function setupDeck(deck) {
   }
 
   async function step(direction) {
-    if (throwing || drag) return;
+    if (!compact.matches || throwing || drag) return;
     throwing = true;
     const card = cards[index];
     if (card.contains(document.activeElement)) deck.focus({preventScroll: true});
@@ -68,6 +84,7 @@ function setupDeck(deck) {
       try { await fly.finished; } catch { /* Finish re-stacking if interrupted. */ }
       fly.cancel();
     }
+    if (!compact.matches) { throwing = false; return; }
     index = (index + direction + cards.length) % cards.length;
     render();
     card.classList.remove('is-dragging');
@@ -77,11 +94,12 @@ function setupDeck(deck) {
   controls.querySelector('[data-deck-prev]').addEventListener('click', () => step(-1));
   controls.querySelector('[data-deck-next]').addEventListener('click', () => step(1));
   deck.addEventListener('keydown', event => {
+    if (!compact.matches) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     step(event.key === 'ArrowLeft' ? -1 : 1);
   });
-  deck.addEventListener('dragstart', event => event.preventDefault());
+  deck.addEventListener('dragstart', event => { if (compact.matches) event.preventDefault(); });
   deck.addEventListener('click', event => {
     if (suppressClick && event.detail) {
       event.preventDefault();
@@ -90,7 +108,7 @@ function setupDeck(deck) {
   }, true);
   deck.addEventListener('pointerdown', event => {
     suppressClick = false;
-    if (throwing || drag || !event.isPrimary || event.button !== 0 || event.target.closest('.card-actions')) return;
+    if (!compact.matches || throwing || drag || !event.isPrimary || event.button !== 0 || event.target.closest('.card-actions')) return;
     drag = {id: event.pointerId, x: event.clientX, card: cards[index]};
     // Capture on the pressed element so tapping a product link still opens it.
     event.target.setPointerCapture(event.pointerId);
@@ -121,6 +139,7 @@ function setupDeck(deck) {
     }
   }
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) deck.addEventListener(name, finish);
-  render();
+  compact.addEventListener('change', syncLayout);
+  syncLayout();
 }
 document.querySelectorAll('.home-deck').forEach(setupDeck);

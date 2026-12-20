@@ -40,6 +40,13 @@ with sync_playwright() as playwright:
                 page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
                 travel = abs(panel.bounding_box()["x"] - start)
                 assert (travel > 100 if y else travel < 1), (y, travel)
+        featured = page.locator(".home-featured")
+        if featured.count():
+            button = featured.locator("header a").bounding_box()
+            first = featured.locator("article").first.bounding_box()
+            assert first["y"] - button["y"] - button["height"] >= 22
+            if width == 1366:
+                assert not featured.locator("article[inert]").count()
             deck = page.locator(".home-deck.is-deck")
             if deck.count():
                 deck.press("ArrowRight")

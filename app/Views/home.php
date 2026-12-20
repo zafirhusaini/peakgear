@@ -22,8 +22,29 @@
 <a href="/equipment?category=<?=rawurlencode($cat)?>"><img loading="lazy" width="450" height="340" src="/assets/images/<?= ['tent','packs','sleep','poles','cook','light','chair','safety'][$i] ?>.webp" alt=""><span><?=esc($cat)?> <i class="bi bi-arrow-up-right"></i></span></a>
 <?php endforeach ?>
 </div></section>
-<?php if ($items): ?><section class="block home-featured"><span class="eyebrow">02 / On the packing list</span>
-<div class="home-feature-layout"><div class="home-feature-copy"><h2>Pack for the journey.</h2><p>Explore a selection of our rental equipment. Find the right kit for your route, group and dates.</p><a class="btn btn-green" href="/equipment">Explore all equipment <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div><div class="home-deck-area"><div class="home-deck" role="group" aria-label="Featured equipment"><?=view('includes/cards', compact('items'))?></div><div class="home-deck-controls" hidden><button type="button" class="btn btn-outline-green" data-deck-prev aria-label="Previous equipment"><i class="bi bi-arrow-left" aria-hidden="true"></i></button><span data-deck-status role="status"></span><button type="button" class="btn btn-outline-green" data-deck-next aria-label="Next equipment"><i class="bi bi-arrow-right" aria-hidden="true"></i></button></div><p class="deck-hint" hidden>Swipe or use the arrow keys to browse</p></div></div></section><?php endif ?>
+<?php if ($items): ?>
+<section class="block home-featured" aria-labelledby="featured-heading">
+    <header class="home-feature-copy">
+        <div>
+            <span class="eyebrow">02 / On the packing list</span>
+            <h2 id="featured-heading">Pack for the journey.</h2>
+            <p>Find the right gear for your route, group and dates.</p>
+        </div>
+        <a class="btn btn-green" href="/equipment">Explore all equipment <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </header>
+    <div class="home-deck-area">
+        <div class="home-deck" role="group" aria-label="Featured equipment">
+            <?=view('includes/cards', compact('items'))?>
+        </div>
+        <div class="home-deck-controls" hidden>
+            <button type="button" class="btn btn-outline-green" data-deck-prev aria-label="Previous equipment"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+            <span data-deck-status role="status"></span>
+            <button type="button" class="btn btn-outline-green" data-deck-next aria-label="Next equipment"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        </div>
+        <p class="deck-hint" hidden>Swipe or use the arrow keys to browse</p>
+    </div>
+</section>
+<?php endif ?>
 </div>
 <section class="band block" id="how"><div class="wrap">
 <span class="eyebrow">03 / Simple by nature</span><h2>From plan to trail.</h2>

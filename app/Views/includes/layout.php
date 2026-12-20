@@ -7,9 +7,9 @@ $admin = session('role') === 'admin' && ($requestPath === 'management' || str_st
 $brand='<img width="46" height="38" alt="" src="/assets/logo/peakgear-light.svg">PeakGear <span>Rent</span>';
 ?>
 <!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/logo/peakgear.svg"><title><?=esc($title)?> | PeakGear Rent</title>
-<?php foreach(['vendor/bootstrap.min.css','vendor/bootstrap-icons.min.css','css/style.css',...($admin?['css/management.css']:[]),'css/localhost.css','css/peakgear.css'] as $css): ?><link rel="stylesheet" href="<?=base_url('assets/'.$css)?>"><?php endforeach ?>
+<?php foreach(['vendor/bootstrap.min.css','vendor/bootstrap-icons.min.css','css/style.css',...($admin?['css/management.css']:[]),'css/localhost.css','css/peakgear.css'] as $css): ?><link rel="stylesheet" href="<?=base_url('assets/'.$css)?>?v=<?=filemtime(FCPATH.'assets/'.$css)?>"><?php endforeach ?>
 <script defer src="<?=base_url('assets/vendor/bootstrap.bundle.min.js')?>"></script><script defer src="<?=base_url('assets/js/site.js')?>"></script>
-<?php if ($template==='home'): ?><script defer src="<?=base_url('assets/js/home.js')?>"></script><?php endif ?>
+<?php if ($template==='home'): ?><script defer src="<?=base_url('assets/js/home.js')?>?v=<?=filemtime(FCPATH.'assets/js/home.js')?>"></script><?php endif ?>
 <noscript><style>
 .menu,.dropdown-toggle,#toggle,.close-side{display:none!important}
 .dropdown .dropdown-menu{display:flex;flex-wrap:wrap;position:static}
