@@ -40,9 +40,6 @@ class Shop extends Site
             return $this->done('/equipment','Check your category, price range and sort order.');
         }
         $q = db_connect()->table('equipment_items')->where('is_active', 1);
-        if (($search = queryValue('q')) !== '') {
-            $q->groupStart()->like('name', $search)->orLike('description', $search)->groupEnd();
-        }
         if ($cat = queryValue('category')) {
             $q->where('category', $cat);
         }
@@ -54,7 +51,7 @@ class Shop extends Site
         $results = resultPage($q->orderBy($sort)->orderBy('id'));
         $items = (new \App\Libraries\RentalService())->withAvailability($results['rows'], $dates['start'], $dates['end']);
         session()->set('catalogue', http_build_query(array_intersect_key($this->request->getGet(),
-            array_flip(['q','category','min','max','sort','page']))));
+            array_flip(['category','min','max','sort','page']))));
         return $this->page('Equipment catalogue', 'catalogue', $dates + $results + compact('items'));
     }
 
