@@ -70,7 +70,8 @@ $routes->group('management', ['filter'=>'role:admin'], static function ($r) {
     $r->get('utilisation/pdf', 'Operations::utilisation/pdf');
     $r->get('reports', 'Office::reports');
     $r->get('reports/pdf', 'Office::reports/pdf');
-    $r->get('reports/excel', 'Office::reports/excel');
+    $r->get('reports/csv', 'Office::reports/csv');
+    $r->get('reports/excel', 'Office::reports/csv');
 });
 foreach (array_keys(\App\Controllers\Guide::PAGES) as $slug) {
     $routes->match(['get','head'], $slug, 'Guide::show/'.$slug);
