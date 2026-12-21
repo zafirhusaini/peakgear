@@ -11,24 +11,37 @@ class Office extends Site
         $simulated = \App\Libraries\StripeCheckout::simulated();
         $summary['revenue_simulated'] = $simulated;
         $summary['net_revenue'] = $db->query("SELECT COALESCE(SUM(amount),0) AS net FROM payments WHERE status='paid' AND environment=? AND provider=?", $simulated ? ['test','simulated'] : ['live','stripe'])->getRow()->net;
-        $period = queryValue('months');
-        $months = $period === 'all' ? 'all' : (int)$period;
-        if (!in_array($months, ['all',6,12,24,36], true)) {
-            $months = 6;
+        $year = queryValue('year') ?? '';
+        $from = queryValue('from') ?? ''; $until = queryValue('until') ?? '';
+        $category = queryValue('category') ?? ''; $status = queryValue('status') ?? '';
+        $years = array_column($db->query("SELECT DISTINCT YEAR(pickup_date) AS yr FROM rentals ORDER BY yr DESC")->getResultArray(),'yr');
+        $categories = array_column($db->table('equipment_items')->distinct()->select('category')->orderBy('category')->get()->getResultArray(),'category');
+        if (!in_array($category,$categories,true)) $category='';
+        if (!in_array($status,['confirmed','picked_up','returned','cancelled'],true)) $status='';
+        if ($year!=='' && in_array((int)$year,array_map('intval',$years),true)) {
+            $from=$year.'-01-01'; $until=$year.'-12-31';
+        } else $year='';
+        $error='';
+        if (($from!=='' || $until!=='') && (!validDay($from)||!validDay($until)||$from>$until)) {
+            $error='Choose a valid start and end date.'; 
         }
-        $current = new \DateTimeImmutable('first day of this month');
-        $earliest = $months === 'all' ? $db->table('rentals')->selectMin('created_at')->get()->getRow()->created_at : null;
-        $first = $months === 'all' ? ($earliest ? new \DateTimeImmutable(substr($earliest,0,7).'-01') : $current) : $current->modify('-'.($months - 1).' months');
-        $series = [];
-        for ($month = $first; $month <= $current; $month = $month->modify('+1 month')) {
-            $series[$month->format('Y-m')] = 0;
+        $q=\App\Libraries\Reports::query('rental_report');
+        if ($error) $q->where('1=0',null,false);
+        elseif ($from && $until) $q->where('pickup_date >=',$from)->where('pickup_date <=',$until);
+        if ($status) $q->where('status',$status);
+        if ($category) {
+            $ids=$db->table('rental_items ri')->select('ri.rental_id')->join('equipment_items e','e.id=ri.equipment_id')->where('e.category',$category);
+            $q->whereIn('id',$ids);
         }
-        $counts = $db->query("SELECT DATE_FORMAT(created_at,'%Y-%m') month, COUNT(*) n FROM rentals WHERE created_at >= ? GROUP BY month", [$first->format('Y-m-d')])->getResultArray();
-        foreach ($counts as $row) {
-            if (isset($series[$row['month']])) {
-                $series[$row['month']] = (int)$row['n'];
-            }
+        $performance=(clone $q)->select('COUNT(*) AS bookings, COALESCE(SUM(net_revenue),0) AS revenue, COALESCE(AVG(total_amount),0) AS average_value',false)->get()->getRowArray();
+        $statusCounts=['confirmed'=>0,'picked_up'=>0,'returned'=>0,'cancelled'=>0];
+        foreach ((clone $q)->select('status, COUNT(*) AS n',false)->groupBy('status')->get()->getResultArray() as $row) $statusCounts[$row['status']]=(int)$row['n'];
+        $performance['completed']=$statusCounts['returned'];
+        $series=[]; $revenueSeries=[];
+        foreach ((clone $q)->select("DATE_FORMAT(pickup_date,'%Y-%m') AS month, COUNT(*) AS n, SUM(net_revenue) AS revenue",false)->groupBy('month')->orderBy('month')->get()->getResultArray() as $row) {
+            $series[$row['month']]=(int)$row['n']; $revenueSeries[$row['month']]=(float)$row['revenue'];
         }
+        $filteredIds=(clone $q)->select('id');
         $recent = \App\Libraries\Reports::query('rental_report')->orderBy('id', 'DESC')->limit(5)->get()->getResultArray();
         // Demand can increase after collection becomes overdue or usable units are damaged.
         // In the future, demand can rise at a confirmed pickup boundary, or be high today.
@@ -50,9 +63,11 @@ class Office extends Site
             SUM(status='picked_up' AND return_due_date<CURDATE()) overdue,
             SUM(status='confirmed' AND pickup_date>CURDATE() AND pickup_date<=DATE_ADD(CURDATE(), INTERVAL 7 DAY)) upcoming
             FROM rentals")->getRowArray();
-        $top = $db->query("SELECT e.name, SUM(i.quantity) AS units FROM rental_items i JOIN equipment_items e ON e.id=i.equipment_id JOIN rentals r ON r.id=i.rental_id WHERE r.status <> 'cancelled' GROUP BY e.id,e.name ORDER BY units DESC LIMIT 5")->getResultArray();
+        $topQuery=$db->table('rental_items i')->select('e.name, SUM(i.quantity) AS units',false)->join('equipment_items e','e.id=i.equipment_id')->join('rentals r','r.id=i.rental_id')->where('r.status !=','cancelled')->whereIn('r.id',$filteredIds);
+        if ($category) $topQuery->where('e.category',$category);
+        $top=$topQuery->groupBy('e.id,e.name')->orderBy('units','DESC')->limit(5)->get()->getResultArray();
         $rented = $db->query("SELECT COALESCE(SUM(i.quantity),0) n FROM rental_items i JOIN rentals r ON r.id=i.rental_id WHERE r.status='picked_up'")->getRow()->n;
-        return $this->page('Dashboard', 'management/dashboard', compact('summary', 'series', 'months', 'recent', 'shortages', 'operations', 'top', 'rented'));
+        return $this->page('Dashboard', 'management/dashboard', compact('summary', 'series', 'revenueSeries', 'performance', 'statusCounts', 'year', 'years', 'from', 'until', 'category', 'categories', 'status', 'error', 'recent', 'shortages', 'operations', 'top', 'rented'));
     }
     public function reports($format = null)
     {
@@ -125,7 +140,7 @@ class Office extends Site
         $column = ['rentals'=>'net_revenue','inventory'=>'total_stock','adjustments'=>'quantity','payments'=>'amount'][$type];
         $sum = (clone $q)->selectSum($column,'amount')->get()->getRow()->amount ?? 0;
         [$sortColumn,$direction] = match($sort) {
-            'oldest'=>[$type==='rentals'?'id':'created_at','ASC'],
+            'oldest'=>['created_at','ASC'],
             'newest'=>[$type==='rentals'?'id':'created_at','DESC'],
             'equipment_az'=>['equipment_name','ASC'], 'equipment_za'=>['equipment_name','DESC'],
             'pickup_asc'=>['pickup_date','ASC'], 'pickup_desc'=>['pickup_date','DESC'],
@@ -146,7 +161,7 @@ class Office extends Site
             } else $sum=array_sum(array_column($rows,$column));
         } else $results = resultPage($q->orderBy('id','DESC'),25);
         $summary = implode(' · ',array_merge($filters,[$results['count'].((int)$results['count']===1?' record':' records'), match ($type) {
-            'rentals'=>rm_currency($sum).' net revenue for matching rentals (live payments less refunds).',
+            'rentals'=>rm_currency($sum).' net revenue for matching rentals (net payments for the current payment environment).',
             'inventory'=>$sum.' units in physical inventory across matching items.',
             'payments'=>rm_currency($sum).' total recorded transaction amounts (all matching statuses; not net revenue).',
             'adjustments'=>$sum.' units moved across all matching adjustments, counting both directions.',
