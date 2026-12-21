@@ -41,13 +41,13 @@ $cards = [
 <?php if ($error): ?><p class="alert alert-danger" role="alert"><?=esc($error)?></p><?php endif ?>
 <section class="panel admin-results">
     <header class="admin-heading"><div><h2><?=esc(match($filters['tab']) {'ongoing'=>'Ongoing rentals','today'=>'Today’s work queue',default=>'Upcoming collections'})?></h2>
-    <p><?=intval($count)?> <?=$count===1?'booking':'bookings'?> · Select an action to process a booking. Overdue and missed collections remain visible in Today.</p></div></header>
+    <p><?=intval($count)?> <?=$count===1?'booking':'bookings'?> · Process pickups, returns and outstanding bookings.</p></div></header>
     <?php if (!$rows): ?><div class="rental-empty"><i class="bi bi-calendar-check" aria-hidden="true"></i><h3>No matching bookings</h3><p>Try a different date, name or status.</p><a class="btn btn-outline-green" href="?tab=<?=esc($filters['tab'])?>">Clear filters</a></div>
     <?php else: ?>
     <div class="table-responsive" tabindex="0" role="region" aria-label="Collection and return log">
-    <table class="table align-middle collection-table">
+    <table class="table align-middle collection-table queue-table">
         <thead><tr>
-        <?php foreach (['Reference','Customer','Equipment','Collection','Return due','Status','Action'] as $col): ?>
+        <?php foreach (['Reference','Customer','Equipment','Collection','Return due','Rental status','Payment','Action'] as $col): ?>
             <th scope="col"><?=$col?></th>
         <?php endforeach ?>
         </tr></thead>
@@ -66,7 +66,7 @@ $cards = [
             $items = $equipment[$id] ?? [];
         ?>
         <tr>
-            <td data-label="Reference"><a href="<?=esc($url)?>"><?=esc($r['rental_code'])?></a></td>
+            <td data-label="Reference"><a class="queue-reference" href="<?=esc($url)?>" title="<?=esc($r['rental_code'],'attr')?>" aria-label="<?=esc($r['rental_code'],'attr')?>"><?=esc(strlen($r['rental_code'])>19?substr($r['rental_code'],0,8).'…'.substr($r['rental_code'],-6):$r['rental_code'])?></a></td>
             <td data-label="Customer"><?=esc($r['customer_name'])?></td>
             <td data-label="Equipment">
                 <?php foreach ($items as $i=>$item): ?>
@@ -77,8 +77,9 @@ $cards = [
             </td>
             <td data-label="Collection"><?=date('j M Y', strtotime($r['pickup_date']))?></td>
             <td data-label="Return due"><?=date('j M Y', strtotime($r['return_due_date']))?></td>
-            <td data-label="Status"><?=view('includes/phase', ['phase'=>$phase])?><br><?=view('payments/badge',['status'=>$r['payment_status'],'mode'=>$r['payment_environment']])?></td>
-            <td><a class="btn <?=$phase==='missed'?'btn-outline-danger':($anchor==='#verification'?'btn-green':'btn-outline-green')?>"
+            <td data-label="Rental status"><?=view('includes/phase', ['phase'=>$phase])?></td>
+            <td data-label="Payment"><?=view('payments/badge',['status'=>$r['payment_status'],'mode'=>$r['payment_environment']])?></td>
+            <td data-label="Action"><a class="btn <?=$phase==='missed'?'btn-outline-danger':($anchor==='#verification'?'btn-green':'btn-outline-green')?>"
                 href="<?=esc($url.$anchor)?>" aria-label="<?=esc($action.' for '.$r['rental_code'])?>"><?=$action?></a></td>
         </tr>
         <?php endforeach ?>
@@ -88,4 +89,18 @@ $cards = [
     <?php endif ?>
 </section>
 <?=view('includes/pages', compact('pages','page'))?>
+<style>
+.collection-page .queue-table{table-layout:auto;width:100%;margin-bottom:0}
+.collection-page .queue-table th{font-size:.72rem;letter-spacing:.035em;white-space:nowrap}
+.collection-page .queue-table td{padding:13px 10px;vertical-align:middle;font-size:.875rem}
+.collection-page .queue-table .queue-reference{white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+.collection-page .queue-table td[data-label="Equipment"]{min-width:160px;line-height:1.45}
+.collection-page .queue-table details summary{font-size:.8rem;margin-top:4px}
+.collection-page .queue-table td[data-label="Collection"],.collection-page .queue-table td[data-label="Return due"]{white-space:nowrap;font-variant-numeric:tabular-nums}
+.collection-page .queue-table .rental-phase{white-space:nowrap;font-size:.75rem}
+.collection-page .queue-table td[data-label="Action"] .btn{min-height:36px;padding:7px 11px;font-size:.8rem;white-space:nowrap}
+.collection-page .queue-table tbody tr:hover{background:#f3f6f1}
+.collection-page .queue-table a:focus-visible,.collection-page .queue-table summary:focus-visible{outline:2px solid #245b40;outline-offset:3px}
+@media(max-width:1100px){.collection-page .queue-table{min-width:960px}}
+</style>
 </main>
