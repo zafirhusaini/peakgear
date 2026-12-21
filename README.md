@@ -2,6 +2,14 @@
 
 A CodeIgniter 4 rental application with a date-aware catalogue, Hiker accounts, grouped checkout, inventory and return inspections. [Pilot results](docs/qa/PILOT_TEST_REPORT.md) · [Release checklist](docs/qa/RELEASE_READINESS.md) · [Screenshots](docs/home.webp) · [Photography](IMAGE_CREDITS.md) · [Hosting](HOSTING.md)
 
+## IMS566 coursework submission
+
+The assessed implementation is on the `feature/peakgear-v2` branch. PeakGear digitalises equipment rental requests, collection and return inspections. The system includes role-based authentication, equipment CRUD, booking details, payment and refund records, inventory history, dashboard filters (all time, year, month), and rental, inventory, payment and stock adjustment reports with PDF and CSV export.
+
+Use Google Chrome and PHP 8.3 or later. For assessment, use a separate local database with fictional records and the local test payment configuration described in the payment setup. Never submit credentials, session files or real customer data.
+
+See the release checklist for the final regression checks. The formal ERD, illustrated user manual, original approved form and team contributions belong in the coursework report. Earlier pilot results do not certify subsequent changes.
+
 ## Local setup on Windows with Laragon
 
 Use PHP 8.3 or later, MySQL 8 with InnoDB, Composer 2, and a current browser. Enable mysqli, intl, mbstring, DOM, XML, fileinfo, iconv and ctype. Use the same PHP version in Apache and the terminal. Enable cURL for Stripe. Follow the [payment setup](docs/PAYMENTS.md) before enabling checkout.
