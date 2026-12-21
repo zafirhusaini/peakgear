@@ -10,7 +10,7 @@ $refundable=$paid && $cancelled && $p['refund_status']!=='pending';
 <main class="page-wrap rental-flow payment-page">
 <a class="page-back" href="<?=$path?>">← <?=$admin?'Payments':'Payment History'?></a>
 <header class="review-heading"><h1><?=$paid && $eligible?'Booking confirmed':'Payment details'?></h1></header>
-<?php if ($p['environment']==='test'): ?><p class="alert alert-warning">Test transaction · No real funds transferred.</p><?php endif ?>
+<?php if ($p['environment']==='test'): ?><p class="small text-muted">No real funds transferred.</p><?php endif ?>
 <div class="review-grid">
 <section class="panel">
 <h2 class="h5">Transaction <?=view('payments/badge',['status'=>$p['status'],'mode'=>$p['environment']])?></h2>
