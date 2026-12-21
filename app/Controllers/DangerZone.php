@@ -71,12 +71,26 @@ class DangerZone extends Site
             $rentals=array_values(array_unique(array_map('strval',array_column($db->table('rental_items')->select('rental_id')->whereIn('id',$ids)->get()->getResultArray(),'rental_id'))));
             sort($rentals,SORT_STRING);
         } else $rentals=$ids;
+        // Never release physical stock by deleting a collected rental.
+        if ($rentals && $db->table('rentals')->whereIn('id',$rentals)->where('status','picked_up')->countAllResults()) {
+            throw new \DomainException('Return and inspect all collected equipment before deleting these records.');
+        }
+        if (!\App\Libraries\StripeCheckout::simulated()) {
+            if ($scope==='reset') throw new \DomainException('Full reset is available only in simulated payment mode.');
+            if ($rentals && $db->table('rentals')->whereIn('id',$rentals)->whereNotIn('status',['cancelled'])->countAllResults()) {
+                throw new \DomainException('Only cancelled bookings may be permanently deleted outside simulated payment mode.');
+            }
+            if ($adjustments) throw new \DomainException('Stock adjustment history is protected outside simulated payment mode.');
+        }
         if ($rentals) {
             $payments=$keys($db->table('payments')->whereIn('rental_id',$rentals));
         }
         if ($payments && (!\App\Libraries\StripeCheckout::simulated() ||
             $db->table('payments')->whereIn('id',$payments)->groupStart()->where('environment !=','test')->orWhere('provider !=','simulated')->groupEnd()->countAllResults())) {
             throw new \DomainException('Only simulated payments may be deleted in simulated payment mode.');
+        }
+        if ($scope==='payments' && $payments && $db->table('payments p')->join('rentals r','r.id=p.rental_id')->whereIn('p.id',$payments)->where('r.status','returned')->countAllResults()) {
+            throw new \DomainException('Delete the completed booking together with its payment history instead of deleting its payment alone.');
         }
         $refunds=$payments?$keys($db->table('payment_refunds')->whereIn('payment_id',$payments)):[];
         $lines=$rentals?$keys($db->table('rental_items')->whereIn('rental_id',$rentals)):[];
