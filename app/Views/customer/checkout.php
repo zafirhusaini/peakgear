@@ -25,7 +25,7 @@
 <div class="review-total"><span>Total rental cost</span><strong><?=rm_currency($total)?></strong></div>
 <p class="review-note">Rental charges are based on the days between pickup and return, with a minimum of one day. Equipment is reserved through the return date. <a href="<?=esc(base_url('rental-policy?source=review'))?>">Rental policy</a></p>
 <?php if ($gateway->methods()): ?>
-<?php if ($gateway->mode==='test'): ?><p class="alert alert-warning">Test payments only. No real funds will be transferred.</p><?php endif ?>
+<?php if ($gateway->mode==='test'): ?><p class="small text-muted">No real funds will be transferred.</p><?php endif ?>
 <form id="review-confirm" method="post" action="<?=esc(base_url('checkout/confirm'))?>" data-confirm="Hold this equipment for one hour and proceed to payment of <?=esc(rm_currency($total),'attr')?>?">
 <?=csrf_field()?><input type="hidden" name="token" value="<?=esc($token)?>">
 <button type="submit" class="btn btn-green">Continue to payment</button>
