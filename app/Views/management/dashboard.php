@@ -6,9 +6,9 @@
 <?php endforeach ?></div>
 <?php $today=date('Y-m-d');
 $queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=>'tab=ongoing&status=collected&due='.$today,'overdue'=>'tab=ongoing&status=overdue','missed'=>'tab=upcoming&status=missed']; ?>
-<section class="panel dash-section"><div class="dash-heading"><h2>Operational priorities</h2><a href="/management/collections">Open work queue →</a></div><div class="dash-operations">
+<section class="panel dash-section bi-operations"><div class="bi-operations-heading"><h2>Operational priorities</h2><a href="/management/collections">Open work queue <span aria-hidden="true">→</span></a></div><div class="bi-operations-grid">
 <?php foreach (['overdue'=>'Overdue rentals','missed'=>'Missed collections','pickups'=>"Today's pickups",'returns_today'=>"Today's returns",'upcoming'=>'Next 7 days'] as $key=>$label): $urgent=in_array($key,['overdue','missed'],true)&&(int)($operations[$key]??0)>0; ?>
-<a class="operation-tile <?=$urgent?'operation-urgent':''?>" href="<?=$key==='upcoming'?'/management/rentals?status=confirmed&amp;from='.date('Y-m-d',strtotime('tomorrow')).'&amp;until='.date('Y-m-d',strtotime('+7 days')):'/management/collections?'.esc($queues[$key])?>"><span><?=esc($label)?></span><strong><?=number_format((int)($operations[$key]??0))?></strong><small><?=$urgent?'Needs attention':'View bookings'?> →</small></a>
+<a class="bi-operation <?=$urgent?'bi-operation-urgent':''?>" href="<?=$key==='upcoming'?'/management/rentals?status=confirmed&amp;from='.date('Y-m-d',strtotime('tomorrow')).'&amp;until='.date('Y-m-d',strtotime('+7 days')):'/management/collections?'.esc($queues[$key])?>"><span><?=esc($label)?></span><strong><?=number_format((int)($operations[$key]??0))?></strong><small><?=$urgent?'Needs attention':'View bookings'?> <span aria-hidden="true">→</span></small></a>
 <?php endforeach ?></div></section>
 <div class="dash-heading"><h2 class="dash-title">Rental analytics</h2>
 <form id="trend-filter" class="d-flex align-items-center gap-2"><label for="months">Trends</label>
@@ -62,6 +62,23 @@ $queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=
 .bi-dashboard .bi-metric-card small{font-size:.75rem;color:#52685b;line-height:1.4}
 @media(max-width:1100px){.bi-dashboard .bi-metric-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.bi-dashboard .bi-metric-card{grid-column:span 2}.bi-dashboard .bi-metric-card:nth-child(n+4){grid-column:span 3}}
 @media(max-width:600px){.bi-dashboard .bi-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bi-dashboard .bi-metric-card,.bi-dashboard .bi-metric-card:nth-child(n+4){grid-column:span 1;padding:12px}.bi-dashboard .bi-metric-card:first-child{grid-column:1/-1}}
+
+.bi-dashboard .bi-operations{container-type:inline-size}
+.bi-dashboard .bi-operations-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.bi-dashboard .bi-operations-heading h2{margin:0;font-size:1.1rem}
+.bi-dashboard .bi-operations-heading a{font-size:.85rem;font-weight:600;text-decoration:none;color:#245b40}
+.bi-dashboard .bi-operations-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.bi-dashboard .bi-operations-grid a.bi-operation{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-width:0;padding:12px 14px;border:1px solid #dce2d9;border-radius:9px;background:#f8faf7;color:#153c2e;text-decoration:none;transition:background-color .15s,border-color .15s}
+.bi-dashboard .bi-operations-grid a.bi-operation>span{font-size:.82rem;font-weight:600;line-height:1.35}
+.bi-dashboard .bi-operations-grid a.bi-operation strong{font-size:1.65rem;line-height:1.1;font-variant-numeric:tabular-nums;color:inherit}
+.bi-dashboard .bi-operations-grid a.bi-operation small{font-size:.75rem;color:#52685b;line-height:1.4}
+.bi-dashboard .bi-operations-grid a.bi-operation:hover{background:#edf3ed;border-color:#9fb5a5;text-decoration:none}
+.bi-dashboard .bi-operations-grid a.bi-operation:hover small{text-decoration:underline}
+.bi-dashboard .bi-operations-grid a.bi-operation-urgent{background:#fff3ee;border-color:#e6b9aa;color:#923b32}
+.bi-dashboard .bi-operations-grid a.bi-operation-urgent small{color:#923b32}
+.bi-dashboard .bi-operations-grid a.bi-operation-urgent:hover{background:#fbe8df;border-color:#c98b78;color:#923b32}
+@container (max-width:900px){.bi-dashboard .bi-operations-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.bi-dashboard .bi-operations-grid a.bi-operation{grid-column:span 2}.bi-dashboard .bi-operations-grid a.bi-operation:nth-child(n+4){grid-column:span 3}}
+@container (max-width:480px){.bi-dashboard .bi-operations-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-dashboard .bi-operations-grid a.bi-operation,.bi-dashboard .bi-operations-grid a.bi-operation:nth-child(n+4){grid-column:span 1}.bi-dashboard .bi-operations-grid a.bi-operation:last-child{grid-column:1/-1}}
 </style>
 <script src="/assets/vendor/chart.umd.min.js"></script><script>
 const monthlyChart = new Chart(document.getElementById('monthly'),{type:'line',data:{labels:<?=json_encode(array_map(static fn ($month) => (new DateTimeImmutable($month.'-01'))->format('M Y'), array_keys($series)))?>,datasets:[{label:'Bookings',data:<?=json_encode(array_values($series))?>,borderColor:'#245b40',backgroundColor:'#dce9df',tension:.2,pointRadius:2,pointHoverRadius:5,fill:true}]},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8}},y:{beginAtZero:true,ticks:{precision:0}}}}});
