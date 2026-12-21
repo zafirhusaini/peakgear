@@ -137,6 +137,26 @@ class Office extends Site
             $date = $type === 'rentals' ? 'pickup_date' : 'DATE(created_at)';
             $q->where($date.' >=',$from)->where($date.' <=',$until);
         }
+        $reportStatus=queryValue('status') ?? '';
+        $allowedStatuses=$type==='rentals'?['confirmed','picked_up','returned','cancelled']:($type==='payments'?['pending','paid','failed','refunded','expired']:[]);
+        if (!in_array($reportStatus,$allowedStatuses,true)) $reportStatus='';
+        if ($reportStatus) { $q->where($type==='rentals'?'status':'payment_status',$reportStatus); $params['status']=$reportStatus; $filters[]='Status: '.$reportStatus; }
+        $metrics=[];
+        if ($type==='rentals') {
+            $m=(clone $q)->select("COUNT(*) AS bookings, COALESCE(SUM(status='returned'),0) AS completed, COALESCE(SUM(status='cancelled'),0) AS cancelled, COALESCE(SUM(net_revenue),0) AS revenue",false)->get()->getRowArray();
+            $metrics=['Bookings'=>$m['bookings'],'Completed'=>$m['completed'],'Cancelled'=>$m['cancelled'],'Net revenue'=>rm_currency($m['revenue'])];
+        } elseif ($type==='inventory') {
+            $m=(clone $q)->select('COALESCE(SUM(total_stock),0) AS total, COALESCE(SUM(available_stock),0) AS available, COALESCE(SUM(company_hold_stock),0) AS held, COALESCE(SUM(damaged_stock),0) AS damaged',false)->get()->getRowArray();
+            $metrics=['Total units'=>$m['total'],'Available units'=>$m['available'],'Company-held units'=>$m['held'],'Damaged units'=>$m['damaged']];
+        } elseif ($type==='payments') {
+            $env=\App\Libraries\StripeCheckout::simulated()?'test':'live'; $provider=$env==='test'?'simulated':'stripe';
+            $m=(clone $q)->select("COUNT(*) AS transactions, COALESCE(SUM(payment_status='paid'),0) AS paid, COALESCE(SUM(payment_status='refunded'),0) AS refunded",false)->get()->getRowArray();
+            $net=(clone $q)->where('payment_status','paid')->where('environment',$env)->where('provider',$provider)->selectSum('amount','net')->get()->getRow()->net??0;
+            $metrics=['Transactions'=>$m['transactions'],'Paid transactions'=>$m['paid'],'Refunded transactions'=>$m['refunded'],'Net revenue'=>rm_currency($net)];
+        } else {
+            $m=(clone $q)->select("COUNT(*) AS adjustments, COALESCE(SUM(CASE WHEN adjustment_type='stock_in' THEN quantity ELSE 0 END),0) AS added, COALESCE(SUM(CASE WHEN adjustment_type='stock_out' THEN quantity ELSE 0 END),0) AS removed, COALESCE(SUM(CASE WHEN adjustment_type='damaged' THEN quantity ELSE 0 END),0) AS damaged",false)->get()->getRowArray();
+            $metrics=['Adjustments'=>$m['adjustments'],'Stock added'=>$m['added'],'Stock removed'=>$m['removed'],'Damage recorded'=>$m['damaged']];
+        }
         $column = ['rentals'=>'net_revenue','inventory'=>'total_stock','adjustments'=>'quantity','payments'=>'amount'][$type];
         $sum = (clone $q)->selectSum($column,'amount')->get()->getRow()->amount ?? 0;
         [$sortColumn,$direction] = match($sort) {
@@ -166,6 +186,7 @@ class Office extends Site
             'payments'=>rm_currency($sum).' total recorded transaction amounts (all matching statuses; not net revenue).',
             'adjustments'=>$sum.' units moved across all matching adjustments, counting both directions.',
         }]));
+        if (in_array($type,['rentals','payments'],true) && \App\Libraries\StripeCheckout::simulated()) $summary .= ' · Demonstration copy — not proof of payment.';
         if ($format === 'pdf') return $this->pdf(ucfirst($type).' report',$columns,$results['rows'],$summary);
         if ($format === 'excel') {
             // Excel 2003 XML workbook: typed cells prevent formula injection and preserve text identifiers.
@@ -192,6 +213,6 @@ class Office extends Site
             $xml->endElement(); $xml->endElement(); $xml->endElement(); $xml->endDocument();
             return $this->response->download('peakgear-'.$type.'.xml',$xml->outputMemory())->setContentType('application/vnd.ms-excel');
         }
-        return $this->page('Reports','management/reports',compact('type','columns','summary','period','periods','from','until','params','error','sortOptions','sort','category')+$results);
+        return $this->page('Reports','management/reports',compact('type','columns','summary','period','periods','from','until','params','error','sortOptions','sort','category','metrics','reportStatus','allowedStatuses')+$results);
     }
 }
