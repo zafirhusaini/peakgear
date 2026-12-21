@@ -71,7 +71,7 @@ class DangerZone extends Site
             $payments=$ids;
             if ($db->table('payments p')->join('rentals r','r.id=p.rental_id')->whereIn('p.id',$ids)->where('r.status','picked_up')->countAllResults()) throw new \DomainException('Return active rentals before deleting their payments.');
         } elseif ($scope==='adjustments') {
-            $adjustments=$ids;
+            throw new \DomainException('Protected: inventory adjustment history. Use a corrective stock adjustment instead.');
         } elseif ($scope==='lines') {
             $rentals=array_values(array_unique(array_map('strval',array_column($db->table('rental_items')->select('rental_id')->whereIn('id',$ids)->get()->getResultArray(),'rental_id'))));
             sort($rentals,SORT_STRING);
