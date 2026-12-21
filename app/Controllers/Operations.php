@@ -31,7 +31,7 @@ class Operations extends Site
         if (queryValue('damaged')==='1' || queryValue('condition')==='damaged') $query->where('e.damaged_stock >',0);
         if (queryValue('condition')==='undamaged') $query->where('e.damaged_stock',0);
         if (queryValue('condition')==='held') $query->where('e.company_hold_stock >',0);
-        return $this->page('Equipment condition','management/condition',compact('category')+resultPage($query,20));
+        return $this->page('Equipment condition','management/condition',compact('category')+resultPage($query,25));
     }
 
     public function calendar()
@@ -49,7 +49,10 @@ class Operations extends Site
             $selectedId = 0;
             session()->setFlashdata('notice','Select equipment from the chosen category.');
         }
-        $items = $matching;
+        $count = count($matching);
+        $pages = max(1,(int)ceil($count/25));
+        $page = min($pages,max(1,(int)queryValue('page')));
+        $items = array_slice($matching,($page-1)*25,25);
         $from = queryValue('from',date('Y-m-d'));
         if (!validDay($from) || $from < date('Y-m-d') || $from > '9999-11-30') {
             $from = date('Y-m-d');
@@ -88,7 +91,7 @@ class Operations extends Site
             }
             $availability[$item['id']] = $days;
         }
-        return $this->page('Availability calendar','management/calendar',compact('gear','categories','category','selectedId','items','from','until','availability'));
+        return $this->page('Availability calendar','management/calendar',compact('gear','categories','category','selectedId','items','from','until','availability','count','pages','page'));
     }
 
     public function utilisation($format = null)
