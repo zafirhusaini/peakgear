@@ -25,7 +25,7 @@ $headings = ['Transaction','Booking',...($admin?['Hiker']:[]),'Amount','Method',
 <?php else: ?>
 <div class="table-responsive" role="region" aria-label="Transactions" tabindex="0">
 <table class="table align-middle payment-table">
-<thead><tr><?php foreach ($headings as $label): ?><th scope="col" <?=$label==='Amount'?'class="payment-amount-heading"':''?>><?=$label?></th><?php endforeach ?></tr></thead>
+<thead><tr><?php foreach ($headings as $label): ?><?php $key=['Transaction'=>'transaction_reference','Booking'=>'rental_code','Hiker'=>'hiker','Amount'=>'amount','Method'=>'payment_method','Paid on'=>'paid_at','Status'=>'status'][$label]??null; ?><?php if($key): ?><?=sortableHeading($label,$key)?><?php else: ?><th scope="col"><?=esc($label)?></th><?php endif ?><?php endforeach ?></tr></thead>
 <tbody>
 <?php foreach ($rows as $p): $url=$path.'/'.intval($p['id']); ?>
 <tr>
