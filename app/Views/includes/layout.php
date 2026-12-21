@@ -34,7 +34,7 @@ if ($section === 'rentals' && queryValue('source') === 'collections') $section =
 $current = $section === '' ? '' : '/'.$section;
 
 
-foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVENTORY','box-seam'],['/collections','Rental Operations','OPERATIONS','box-seam-fill'],['/rentals','Rentals','','calendar-check'],
+foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVENTORY','box-seam'],['/collections','Pickup &amp; Return','OPERATIONS','arrow-left-right'],['/rentals','Booking Records','','clipboard-data'],
 ['/calendar','Availability','', 'calendar3'],
 ['/customers','Customers','','people'],
 
@@ -54,8 +54,8 @@ $pending = db_connect()->query("SELECT
     FROM rentals", array_fill(0,4,$notificationDay))->getRowArray();
 $notificationTotal = array_sum($pending);
 $notificationLinks = [
-    'pickups'=>["Today's pickups",['tab'=>'upcoming','status'=>'awaiting','date'=>$notificationDay]],
-    'returns_today'=>["Today's returns",['tab'=>'ongoing','status'=>'collected','due'=>$notificationDay]],
+    'pickups'=>["Today's pickups",['tab'=>'today','status'=>'awaiting','date'=>$notificationDay]],
+    'returns_today'=>["Today's returns",['tab'=>'today','status'=>'collected','due'=>$notificationDay]],
     'overdue'=>['Overdue returns',['tab'=>'ongoing','status'=>'overdue']],
     'missed'=>['Missed collections',['tab'=>'upcoming','status'=>'missed']],
 ];
@@ -68,7 +68,7 @@ $notificationLinks = [
 <?php foreach ($notificationLinks as $key=>[$label,$params]): ?>
 <a class="dropdown-item rental-notice rental-notice-<?=$key?>" href="<?=esc(base_url('management/collections').'?'.http_build_query($params))?>"><span class="rental-notice-icon"><i class="bi bi-<?=$noticeIcons[$key]?>" aria-hidden="true"></i></span><span class="rental-notice-copy"><strong><?=esc($label)?></strong><small><?=esc($noticeDescriptions[$key])?></small></span><span class="rental-notice-number"><?=intval($pending[$key])?></span></a>
 <?php endforeach ?>
-<a class="rental-notification-footer" href="<?=esc(base_url('management/collections'))?>">View rental operations <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+<a class="rental-notification-footer" href="<?=esc(base_url('management/collections'))?>">Open Pickup &amp; Return <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
 </div></div><?=view('includes/accountmenu')?></div></header>
 <?php else: ?>
 <header class="mast">

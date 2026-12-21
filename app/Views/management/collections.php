@@ -2,27 +2,26 @@
 $labels = \App\Libraries\Reports::COLLECTION_STATUSES;
 $icons = ['awaiting'=>'clock','collected'=>'box-seam','overdue'=>'exclamation-triangle','missed'=>'calendar-x','returned'=>'check-circle'];
 $context = '?'.http_build_query(['source'=>'collections','page'=>$page] + $filters);
-$today = date('Y-m-d');
+$cards = [
+    ['Today’s pickups','box-arrow-up-right','awaiting',$daily['pickups'],['tab'=>'today','status'=>'awaiting','date'=>$today]],
+    ['Today’s returns','box-arrow-in-down','collected',$daily['returns'],['tab'=>'today','status'=>'collected','due'=>$today]],
+    ['Overdue returns','exclamation-triangle','overdue',$counts['overdue']??0,['tab'=>'ongoing','status'=>'overdue']],
+    ['Missed collections','calendar-x','missed',$counts['missed']??0,['tab'=>'upcoming','status'=>'missed']],
+];
 ?>
 <main class="page-wrap operations-page collection-page">
 <header class="admin-heading rental-heading"><div><span class="rental-eyebrow">DAILY OPERATIONS</span>
-    <h1>Rental Operations</h1>
-    <p>Verify each booking at pickup and inspect every item on return.</p>
+    <h1>Pickup &amp; Return</h1>
+    <p>Process equipment handovers, inspect returns and resolve outstanding rentals.</p>
 </div><div class="rental-date"><i class="bi bi-calendar3" aria-hidden="true"></i> <?=date('l, j M Y',strtotime($today))?></div></header>
-<nav class="collection-counts" aria-label="Filter by collection status">
-<?php foreach ($icons as $key=>$icon):
-    $selected = $filters['status'] === $key;
-    $params = array_replace($filters, ['status'=>$selected ? '' : $key, 'tab'=>match($key) {'collected','overdue'=>'ongoing','returned'=>'history',default=>'upcoming'}]);
-?>
-    <a href="?<?=esc(http_build_query($params))?>" class="phase-<?=$key?>" <?=$selected?'aria-current="true"':''?>>
-        <span><i class="bi bi-<?=$icon?>" aria-hidden="true"></i><?=esc($labels[$key])?></span>
-        <strong><?=intval($counts[$key] ?? 0)?></strong>
-    </a>
+<nav class="collection-counts daily-queue-cards" aria-label="Daily work queues">
+<?php foreach ($cards as [$label,$icon,$phase,$number,$params]): ?>
+<a class="phase-<?=$phase?>" href="?<?=esc(http_build_query($params))?>" <?=$filters['status']===$phase?'aria-current="true"':''?>><span><i class="bi bi-<?=$icon?>" aria-hidden="true"></i><?=esc($label)?></span><strong><?=intval($number)?></strong></a>
 <?php endforeach ?>
 </nav>
 <nav class="rental-tabs" aria-label="Rental workflow">
-<?php foreach (['upcoming'=>['Upcoming','calendar-event','awaiting','missed'],'ongoing'=>['Ongoing','arrow-left-right','collected','overdue'],'history'=>['History','clock-history','returned','cancelled']] as $key=>[$label,$icon,$first,$second]): ?>
-<a class="rental-tab <?=$filters['tab']===$key?'is-active':''?>" <?=$filters['tab']===$key?'aria-current="page"':''?> href="?<?=esc(http_build_query(['tab'=>$key]))?>"><i class="bi bi-<?=$icon?>" aria-hidden="true"></i> <?=esc($label)?> <span class="rental-tab-count"><?=intval(($counts[$first]??0)+($counts[$second]??0))?></span></a>
+<?php foreach (['today'=>['Today','calendar-check',$daily['pickups']+$daily['returns']+($counts['overdue']??0)+($counts['missed']??0)],'upcoming'=>['Upcoming','calendar-event',($counts['awaiting']??0)+($counts['missed']??0)],'ongoing'=>['Ongoing','arrow-left-right',($counts['collected']??0)+($counts['overdue']??0)]] as $key=>[$label,$icon,$number]): ?>
+<a class="rental-tab <?=$filters['tab']===$key?'is-active':''?>" <?=$filters['tab']===$key?'aria-current="page"':''?> href="?tab=<?=$key?>"><i class="bi bi-<?=$icon?>" aria-hidden="true"></i> <?=esc($label)?> <span class="rental-tab-count"><?=intval($number)?></span></a>
 <?php endforeach ?>
 </nav>
 <form class="filters" data-manual-filters method="get" action="/management/collections">
@@ -32,7 +31,7 @@ $today = date('Y-m-d');
     <label>Return due<input class="form-control" type="date" name="due" value="<?=esc($filters['due'])?>"></label>
     <label>Status<select class="form-select" name="status">
         <option value="">All statuses</option>
-        <?php foreach ($labels as $key=>$label): if (!in_array($key, match($filters['tab']) {'ongoing'=>['collected','overdue'],'history'=>['returned','cancelled'],default=>['awaiting','missed']},true)) continue; ?>
+        <?php foreach ($labels as $key=>$label): if (!in_array($key, match($filters['tab']) {'ongoing'=>['collected','overdue'],'today'=>['awaiting','collected','overdue','missed'],default=>['awaiting','missed']},true)) continue; ?>
         <option value="<?=$key?>" <?=$filters['status']===$key?'selected':''?>><?=esc($label)?></option>
         <?php endforeach ?>
     </select></label>
@@ -41,8 +40,8 @@ $today = date('Y-m-d');
 </form>
 <?php if ($error): ?><p class="alert alert-danger" role="alert"><?=esc($error)?></p><?php endif ?>
 <section class="panel admin-results">
-    <header class="admin-heading"><div><h2><?=esc(match($filters['tab']) {'ongoing'=>'Ongoing rentals','history'=>'Rental history',default=>'Upcoming collections'})?></h2>
-    <p><?=intval($count)?> <?=$count===1?'booking':'bookings'?> · Select a reference for history and inspection details.</p></div></header>
+    <header class="admin-heading"><div><h2><?=esc(match($filters['tab']) {'ongoing'=>'Ongoing rentals','today'=>'Today’s work queue',default=>'Upcoming collections'})?></h2>
+    <p><?=intval($count)?> <?=$count===1?'booking':'bookings'?> · Select an action to process a booking. Overdue and missed collections remain visible in Today.</p></div></header>
     <?php if (!$rows): ?><div class="rental-empty"><i class="bi bi-calendar-check" aria-hidden="true"></i><h3>No matching bookings</h3><p>Try a different date, name or status.</p><a class="btn btn-outline-green" href="?tab=<?=esc($filters['tab'])?>">Clear filters</a></div>
     <?php else: ?>
     <div class="table-responsive" tabindex="0" role="region" aria-label="Collection and return log">
@@ -58,7 +57,7 @@ $today = date('Y-m-d');
             $url = base_url('management/rentals/'.$id).$context;
             $phase = $r['collection_status'];
             [$action,$anchor] = match ($phase) {
-                'awaiting' => $r['pickup_date'] <= $today ? ['Record collection','#verification'] : ['View details',''],
+                'awaiting' => $r['pickup_date'] <= $today ? ['Record pickup','#verification'] : ['View details',''],
                 'collected','overdue' => ['Record return','#verification'],
                 'missed' => ['Cancel booking','#cancellation'],
                 'returned' => ['View inspection','#inspection'],

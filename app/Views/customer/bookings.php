@@ -1,7 +1,7 @@
 <?php $admin=session('role')==='admin'; ?>
 <main class="page-wrap<?= $admin ? ' operations-page' : ' rental-flow bookings-page' ?>">
 <?php if ($admin): ?>
-<header class="admin-heading"><div><h1><?=esc($title)?></h1><p>View and manage customer rentals.</p></div></header>
+<header class="admin-heading rental-heading"><div><span class="rental-eyebrow">BOOKING ARCHIVE</span><h1><?=esc($title)?></h1><p>Search all bookings, review rental history and access booking details.</p></div><a class="btn btn-outline-green" href="<?=esc(base_url('management/collections'))?>"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> Pickup &amp; Return</a></header>
 <?php else: ?>
 <?=view('includes/landscape', ['label'=>'Hiker account', 'heading'=>$title, 'photo'=>'group.webp'])?>
 <?php endif ?>
@@ -27,7 +27,7 @@
 <button type="submit" class="btn btn-green">Apply filters</button><a class="btn btn-outline-green" href="<?=esc(base_url($admin?'management/rentals':'bookings').($admin && ctype_digit(queryValue('customer'))?'?customer='.intval(queryValue('customer')):''))?>">Reset</a></form>
 <?php if (!$admin): ?><div class="booking-history-heading"><h2>Booking history</h2><span>Newest first</span></div><?php endif ?>
 <section class="<?= $admin ? 'panel admin-results' : 'booking-results' ?>" aria-label="Bookings">
-<?php if ($admin): ?><h2>Rental records</h2><?php endif ?>
+<?php if ($admin): ?><h2>All booking records</h2><p class="muted">Includes active, completed and cancelled bookings.</p><?php endif ?>
 <?=$admin?view('includes/table',['rows'=>$rows,'columns'=>['rental_code','customer_name','pickup_date','return_due_date','status','total_amount' ],'showCollection'=>true,'link'=>'/management/rentals/']):view('includes/rentals',['entries'=>$rows,'bookingCards'=>true])?>
 </section>
 <?=view('includes/pages',compact('pages','page'))?>

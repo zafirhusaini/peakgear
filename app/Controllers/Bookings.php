@@ -27,7 +27,7 @@ class Bookings extends Site
             'q' => mb_substr(queryValue('q'), 0, 150),
             'date' => validDay(queryValue('date')) ? queryValue('date') : '',
             'status' => isset(Reports::COLLECTION_STATUSES[$status]) ? $status : '',
-            'tab' => in_array(queryValue('tab'), ['upcoming','ongoing','history'], true) ? queryValue('tab') : (match ($status) {'collected','overdue'=>'ongoing','returned','cancelled'=>'history',default=>'upcoming'}),
+            'tab' => in_array(queryValue('tab'), ['today','upcoming','ongoing'], true) ? queryValue('tab') : (match ($status) {'collected','overdue'=>'ongoing','awaiting','missed'=>'upcoming',default=>'today'}),
             'due' => validDay(queryValue('due')) ? queryValue('due') : '',
         ];
     }
@@ -41,6 +41,8 @@ class Bookings extends Site
     public function collections()
     {
         $filters = $this->collectionFilters();
+        if (queryValue('tab') === 'history' || in_array($filters['status'], ['returned','cancelled'], true)) return redirect()->to(base_url('management/rentals').'?'.http_build_query(array_filter(['q'=>$filters['q'],'status'=>$filters['status']])));
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kuala_Lumpur')))->format('Y-m-d');
         $query = Reports::query('rental_report');
         $error = '';
         if ($filters['date'] !== queryValue('date') || $filters['status'] !== queryValue('status')) {
@@ -57,9 +59,18 @@ class Bookings extends Site
         $groups = (clone $query)->select('collection_status')->selectCount('id', 'n')
             ->groupBy('collection_status')->get()->getResultArray();
         $counts = array_column($groups, 'n', 'collection_status');
-        $query->whereIn('collection_status', match ($filters['tab']) {
-            'ongoing'=>['collected','overdue'], 'history'=>['returned','cancelled'], default=>['awaiting','missed'],
-        });
+        $daily = [
+            'pickups'=>(clone $query)->where('collection_status','awaiting')->where('pickup_date',$today)->countAllResults(),
+            'returns'=>(clone $query)->where('collection_status','collected')->where('return_due_date',$today)->countAllResults(),
+        ];
+        if ($filters['tab']==='today') {
+            $query->groupStart()
+                ->groupStart()->where('collection_status','awaiting')->where('pickup_date',$today)->groupEnd()
+                ->orGroupStart()->where('collection_status','collected')->where('return_due_date',$today)->groupEnd()
+                ->orWhereIn('collection_status',['overdue','missed'])->groupEnd();
+        } else {
+            $query->whereIn('collection_status',$filters['tab']==='ongoing'?['collected','overdue']:['awaiting','missed']);
+        }
         if ($filters['status'] !== '') $query->where('collection_status', $filters['status']);
         $query->orderBy("CASE
             WHEN collection_status='overdue' THEN 0
@@ -76,8 +87,8 @@ class Bookings extends Site
                 ->whereIn('rental_id', array_column($page['rows'], 'id'))->orderBy('equipment_id')->get()->getResultArray();
             foreach ($lines as $line) $equipment[$line['rental_id']][] = $line;
         }
-        return $this->page('Rental Operations', 'management/collections',
-            $page + compact('filters', 'counts', 'equipment', 'error'));
+        return $this->page('Pickup & Return', 'management/collections',
+            $page + compact('filters', 'counts', 'equipment', 'error', 'daily', 'today'));
     }
 
     public function listing()
@@ -118,7 +129,7 @@ class Bookings extends Site
             if (!$customer) throw PageNotFoundException::forPageNotFound();
             $q->select('r.*')->join('rentals b','b.id=r.id')->where('b.user_id',(int)queryValue('customer'));
         }
-        return $this->page($admin ? 'Rentals' : 'My bookings', 'customer/bookings',
+        return $this->page($admin ? 'Booking Records' : 'My bookings', 'customer/bookings',
             resultPage($q->orderBy('r.id', 'DESC')) + compact('customer'));
     }
 

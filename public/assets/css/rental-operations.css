@@ -38,3 +38,7 @@
 .office .rental-notification-footer{display:flex;justify-content:center;align-items:center;gap:8px;padding:14px;color:#173d2d;background:#f5f8f4;text-decoration:none;font-weight:700;font-size:13px}
 @media(max-width:1100px){.office .collection-page .filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.office .collection-page .filters{grid-template-columns:1fr}.office .rental-tabs .rental-tab{flex:1 1 auto;padding:10px 8px;font-size:12px;gap:5px}.rental-date{font-size:12px}.office .rental-notification-menu{width:min(320px,calc(100vw - 24px))}.office .collection-page .collection-buttons .btn{flex:1}}
+
+.office .collection-page .daily-queue-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1000px){.office .collection-page .daily-queue-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.office .collection-page .daily-queue-cards{grid-template-columns:1fr}}
