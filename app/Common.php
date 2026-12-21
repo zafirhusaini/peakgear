@@ -49,7 +49,7 @@ function validDay(mixed $date): bool
         && checkdate((int) substr($date, 5, 2), (int) substr($date, 8), (int) substr($date, 0, 4));
 }
 
-function resultPage($query, int $size = 12): array
+function resultPage($query, int $size = 25): array
 {
     $count = $query->countAllResults(false);
     $pages = max(1, (int) ceil($count / $size));
