@@ -30,8 +30,14 @@ class PaymentService
 
     public static function cleared(array $r): bool
     {
-        return $r['payment_status']==='paid' && ($r['payment_environment']==='live'
-            || (new StripeCheckout())->mode==='test');
+        return $r['payment_status']==='paid' && self::accepts($r['payment_environment'], $r['payment_provider'] ?? 'stripe');
+    }
+
+    public static function accepts(string $environment, string $provider): bool
+    {
+        if ($provider === 'simulated') return $environment === 'test' && StripeCheckout::simulated();
+        return $provider === 'stripe' && ($environment === 'live'
+            || ($environment === 'test' && !StripeCheckout::simulated() && (new StripeCheckout())->mode === 'test'));
     }
 
     private function require(bool $ok, string $message='Payment verification failed.'): void
@@ -62,7 +68,7 @@ class PaymentService
             $this->require((int)$r['user_id']===$owner && self::payable($r), 'This booking is unavailable for payment.');
             $existing = $this->db->table('payments')->where('active_rental',$r['id'])->get()->getRowArray();
             if ($existing) {
-                $this->require($existing['status']==='pending' && $existing['environment']===$this->gateway->mode,
+                $this->require($existing['status']==='pending' && $existing['environment']===$this->gateway->mode && $existing['provider']===(StripeCheckout::simulated()?'simulated':'stripe'),
                     'Payment has already been started or completed.');
                 return (int)$existing['id'];
             }
@@ -74,7 +80,7 @@ class PaymentService
                 $this->db->query('UPDATE rentals SET payment_due_at=DATE_ADD(NOW(),INTERVAL 1 HOUR) WHERE id=?',[$r['id']]);
             }
             $this->db->table('payments')->insert(['rental_id'=>$r['id'],'transaction_reference'=>'PG-'.bin2hex(random_bytes(12)),
-                'amount'=>$r['total_amount'],'payment_method'=>$method,'provider'=>'stripe','environment'=>$this->gateway->mode]);
+                'amount'=>$r['total_amount'],'payment_method'=>$method,'provider'=>StripeCheckout::simulated()?'simulated':'stripe','environment'=>$this->gateway->mode]);
             return (int)$this->db->insertID();
         });
     }
@@ -83,7 +89,7 @@ class PaymentService
     {
         $p = $this->db->query("SELECT p.*,r.rental_code,r.status rental_status,r.payment_due_at
             FROM payments p JOIN rentals r ON r.id=p.rental_id WHERE p.id=?",[$id])->getRowArray();
-        $this->require($p && $p['provider']==='stripe' && $p['environment']===$this->gateway->mode,
+        $this->require($p && $p['provider']===(StripeCheckout::simulated()?'simulated':'stripe') && $p['environment']===$this->gateway->mode,
             'This transaction is unavailable in the current payment environment.');
         return $p;
     }
@@ -94,6 +100,21 @@ class PaymentService
         $p = $this->payment($id);
         if ($p['status']!=='pending') return null;
         $this->db->table('payments')->where('id',$id)->update(['checked_at'=>date('Y-m-d H:i:s')]);
+        if (StripeCheckout::simulated()) {
+            $this->locked($p['rental_id'], function($r) use ($p,$close) {
+                $current = $this->payment($p['id']);
+                if ($current['status'] !== 'pending') return;
+                if ($close || !self::payable($r)) {
+                    $this->db->table('payments')->where('id',$p['id'])->update(['status'=>'failed']);
+                    return;
+                }
+                $this->require($p['amount']===$r['total_amount']);
+                $this->db->table('payments')->where('id',$p['id'])->update([
+                    'status'=>'paid','paid_at'=>date('Y-m-d H:i:s'),'intent_id'=>'sim_'.$p['transaction_reference']]);
+                $this->db->table('rentals')->where('id',$r['id'])->update(['payment_due_at'=>null]);
+            });
+            return null;
+        }
         $session = $p['session_id'] ?? $eventSession;
         if (!$session) {
             // Never create a second session after the provider's idempotency window.
@@ -174,6 +195,17 @@ class PaymentService
         $f = $this->db->table('payment_refunds')->where(['active_payment'=>$id,'status'=>'pending'])->get()->getRowArray();
         if (!$f || $p['status']!=='paid') return;
         $this->db->table('payments')->where('id',$id)->update(['checked_at'=>date('Y-m-d H:i:s')]);
+        if (StripeCheckout::simulated()) {
+            $this->locked($p['rental_id'], function() use ($f,$id) {
+                $this->db->table('payment_refunds')->where(['id'=>$f['id'],'status'=>'pending'])
+                    ->update(['provider_id'=>'sim_'.$f['reference'],'status'=>'succeeded']);
+                if ($this->db->affectedRows()===1) {
+                    $this->db->table('payments')->where(['id'=>$id,'status'=>'paid'])->update(['status'=>'refunded']);
+                    $this->require($this->db->affectedRows()===1);
+                }
+            });
+            return;
+        }
         // Do not resubmit an uncertain refund after provider idempotency retention.
         $this->require($f['provider_id'] || strtotime($f['created_at'])>time()-82800,
             'Verify this refund with the payment provider before continuing.');
