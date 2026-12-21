@@ -4,7 +4,7 @@ namespace App\Controllers;
 class DangerZone extends Site
 {
     private const URL = 'management/danger-zone';
-    private const CATEGORIES = ['bookings'=>'Bookings','hikers'=>'Hikers','equipment'=>'Equipment','adjustments'=>'Stock Adjustments'];
+    private const CATEGORIES = ['bookings'=>'Bookings','payments'=>'Payments','hikers'=>'Hikers','equipment'=>'Equipment','adjustments'=>'Stock Adjustments'];
     private function categories(): array { return self::CATEGORIES; }
     private function fail(string $message)
     {
@@ -17,6 +17,8 @@ class DangerZone extends Site
             if ($scope==='collections') $sql .= " AND actual_pickup_date IS NOT NULL";
             if (in_array($scope,['returns','inspections'],true)) $sql .= " AND actual_return_date IS NOT NULL";
             if ($scope==='demo') $sql .= " AND rental_code REGEXP '^PGDEMO-[0-9]+$'";
+        } elseif ($scope==='payments') {
+            $sql = "SELECT p.id,p.transaction_reference AS label, CONCAT(r.rental_code,' / RM ',p.amount,' / ',p.status) AS detail FROM payments p JOIN rentals r ON r.id=p.rental_id WHERE p.environment='test' AND p.provider='simulated'";
         } elseif ($scope==='hikers') {
             $sql = "SELECT u.id,u.name AS label,u.email AS detail FROM users u WHERE u.role='hiker'";
         } elseif ($scope==='equipment') {
@@ -45,7 +47,7 @@ class DangerZone extends Site
             $result=array_map('strval',array_column($builder->select('id')->get()->getResultArray(),'id'));
             sort($result,SORT_STRING); return $result;
         };
-        $rentals=[]; $users=[]; $equipment=[]; $adjustments=[];
+        $rentals=[]; $users=[]; $equipment=[]; $adjustments=[]; $payments=[];
         if ($scope==='reset') {
             $rentals=$keys($db->table('rentals'));
             $users=$keys($db->table('users')->where('role','hiker'));
@@ -60,20 +62,25 @@ class DangerZone extends Site
             $rentals=array_values(array_unique(array_map('strval',array_column($db->table('rental_items')->select('rental_id')->whereIn('equipment_id',$ids)->get()->getResultArray(),'rental_id'))));
             sort($rentals,SORT_STRING);
             $adjustments=$keys($db->table('stock_adjustments')->whereIn('equipment_id',$ids));
+        } elseif ($scope==='payments') {
+            $payments=$ids;
+            if ($db->table('payments p')->join('rentals r','r.id=p.rental_id')->whereIn('p.id',$ids)->where('r.status','picked_up')->countAllResults()) throw new \DomainException('Return active rentals before deleting their payments.');
         } elseif ($scope==='adjustments') {
             $adjustments=$ids;
         } elseif ($scope==='lines') {
             $rentals=array_values(array_unique(array_map('strval',array_column($db->table('rental_items')->select('rental_id')->whereIn('id',$ids)->get()->getResultArray(),'rental_id'))));
             sort($rentals,SORT_STRING);
         } else $rentals=$ids;
-        // Rechecked inside the serializable delete transaction after locking rentals.
-        foreach (array_chunk($rentals, 500) as $batch) {
-            if ($db->table('payments')->whereIn('rental_id', $batch)->countAllResults()) {
-                throw new \DomainException('This selection includes bookings with payment history. Select unrelated records instead.');
-            }
+        if ($rentals) {
+            $payments=$keys($db->table('payments')->whereIn('rental_id',$rentals));
         }
+        if ($payments && (!\App\Libraries\StripeCheckout::simulated() ||
+            $db->table('payments')->whereIn('id',$payments)->groupStart()->where('environment !=','test')->orWhere('provider !=','simulated')->groupEnd()->countAllResults())) {
+            throw new \DomainException('Only simulated payments may be deleted in simulated payment mode.');
+        }
+        $refunds=$payments?$keys($db->table('payment_refunds')->whereIn('payment_id',$payments)):[];
         $lines=$rentals?$keys($db->table('rental_items')->whereIn('rental_id',$rentals)):[];
-        $plan=array_filter(['rental_items'=>$lines,'rentals'=>$rentals,'stock_adjustments'=>$adjustments,'equipment_items'=>$equipment,'users'=>$users]);
+        $plan=array_filter(['payment_refunds'=>$refunds,'payments'=>$payments,'rental_items'=>$lines,'rentals'=>$rentals,'stock_adjustments'=>$adjustments,'equipment_items'=>$equipment,'users'=>$users]);
         if (!$plan) throw new \DomainException('No records to delete.');
         return $plan;
     }
