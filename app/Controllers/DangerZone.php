@@ -4,7 +4,7 @@ namespace App\Controllers;
 class DangerZone extends Site
 {
     private const URL = 'management/danger-zone';
-    private const CATEGORIES = ['bookings'=>'Bookings','payments'=>'Payments (not recorded)','hikers'=>'Hikers','equipment'=>'Equipment','collections'=>'Collections','returns'=>'Returns','inspections'=>'Inspections','lines'=>'Rental line items','adjustments'=>'Stock adjustments','demo'=>'Demo bookings'];
+    private const CATEGORIES = ['bookings'=>'Bookings','hikers'=>'Hikers','equipment'=>'Equipment','collections'=>'Collections','returns'=>'Returns','inspections'=>'Inspections','lines'=>'Rental line items','adjustments'=>'Stock adjustments','demo'=>'Demo bookings'];
     private function categories(): array { return self::CATEGORIES; }
     private function fail(string $message)
     {
@@ -25,8 +25,7 @@ class DangerZone extends Site
             $sql="SELECT i.id, CONCAT(r.rental_code,' / ',e.item_code) AS label, CONCAT(e.name,' × ',i.quantity) AS detail FROM rental_items i JOIN rentals r ON r.id=i.rental_id JOIN equipment_items e ON e.id=i.equipment_id";
         } elseif ($scope==='adjustments') {
             $sql="SELECT s.id, CONCAT(e.item_code,' / ',s.id) AS label, CONCAT(s.adjustment_type,' × ',s.quantity) AS detail FROM stock_adjustments s JOIN equipment_items e ON e.id=s.equipment_id";
-        } elseif ($scope==='payments') return [];
-        else throw new \DomainException('Invalid record category.');
+        } else throw new \DomainException('Invalid record category.');
         return $db->query($sql.' ORDER BY 1')->getResultArray();
     }
     private function plan($db, string $scope, array $ids, bool $clear=false): array
