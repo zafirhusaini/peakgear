@@ -4,7 +4,7 @@ namespace App\Controllers;
 class DangerZone extends Site
 {
     private const URL = 'management/danger-zone';
-    private const CATEGORIES = ['bookings'=>'Bookings','hikers'=>'Hikers','equipment'=>'Equipment','collections'=>'Collections','returns'=>'Returns','inspections'=>'Inspections','lines'=>'Rental line items','adjustments'=>'Stock adjustments','demo'=>'Demo bookings'];
+    private const CATEGORIES = ['bookings'=>'Bookings','hikers'=>'Hikers','equipment'=>'Equipment','adjustments'=>'Stock Adjustments'];
     private function categories(): array { return self::CATEGORIES; }
     private function fail(string $message)
     {
