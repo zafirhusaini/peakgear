@@ -57,3 +57,24 @@ function resultPage($query, int $size = 25): array
     $rows = $query->limit($size, ($page - 1) * $size)->get()->getResultArray();
     return compact('count', 'pages', 'page', 'rows');
 }
+
+/** Apply only explicitly permitted database columns, before pagination. */
+function tableOrder($query, array $allowed, string $default, string $direction = 'ASC')
+{
+    $key = queryValue('order');
+    if (isset($allowed[$key])) {
+        return $query->orderBy($allowed[$key], queryValue('dir') === 'desc' ? 'DESC' : 'ASC');
+    }
+    return $query->orderBy($default, $direction);
+}
+
+function sortableHeading(string $label, string $key, string $default = '', string $defaultDir = 'asc'): string
+{
+    $active = queryValue('order', $default) === $key;
+    $dir = queryValue('order') === '' ? $defaultDir : (queryValue('dir') === 'desc' ? 'desc' : 'asc');
+    $params = service('request')->getGet();
+    unset($params['page'], $params['order'], $params['dir']);
+    $url = '?'.http_build_query(['order'=>$key,'dir'=>$active && $dir==='asc'?'desc':'asc']+$params);
+    $aria = $active ? ($dir==='asc'?'ascending':'descending') : 'none';
+    return '<th scope="col" aria-sort="'.$aria.'"><a class="pg-sort-heading" style="display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none" href="'.esc($url,'attr').'">'.esc($label).' <span aria-hidden="true" style="opacity:'.($active?'1':'.55').'">'.($active?($dir==='asc'?'↑':'↓'):'↕').'</span></a></th>';
+}
