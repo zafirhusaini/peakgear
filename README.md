@@ -1,14 +1,105 @@
 # PeakGear Rent
 
-A CodeIgniter 4 rental application with a date-aware catalogue, Hiker accounts, grouped checkout, inventory and return inspections. [Pilot results](docs/qa/PILOT_TEST_REPORT.md) · [Release checklist](docs/qa/RELEASE_READINESS.md) · [Screenshots](docs/home.webp) · [Photography](IMAGE_CREDITS.md) · [Hosting](HOSTING.md)
+**Outdoor Equipment Rental & Inventory Management System**
 
-## IMS566 coursework submission
+PeakGear Rent is a database-driven web application that digitalises outdoor equipment reservations, payments, collection, return inspections and inventory management through a unified customer and administration platform.
 
-The assessed implementation is on the `feature/peakgear-v2` branch. PeakGear digitalises equipment rental requests, collection and return inspections. The system includes role-based authentication, equipment CRUD, booking details, payment and refund records, inventory history, dashboard filters (all time, year, month), and rental, inventory, payment and stock adjustment reports with PDF and CSV export.
+![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4)
+![CodeIgniter](https://img.shields.io/badge/CodeIgniter-4-EF4223)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1)
+![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3)
 
-Use Google Chrome and PHP 8.3 or later. For assessment, use a separate local database with fictional records and the local test payment configuration described in the payment setup. Never submit credentials, session files or real customer data.
+![PeakGear homepage](docs/home.webp)
 
-See the release checklist for the final regression checks. The formal ERD, illustrated user manual, original approved form and team contributions belong in the coursework report. Earlier pilot results do not certify subsequent changes.
+## Overview
+
+PeakGear replaces manual rental records with a centralised workflow that connects customers, equipment availability, financial transactions and stock history. It supports two distinct authenticated roles: Hiker and Administrator.
+
+## Features
+
+| Hiker | Administrator |
+| --- | --- |
+| Account registration and profile management | Operational dashboard and business analytics |
+| Equipment catalogue, search and date availability | Equipment catalogue and inventory CRUD |
+| Shopping cart and rental checkout | Rental calendar, collection and return inspection |
+| Booking details and cancellation | Customer and payment management |
+| Payment history and PDF receipts | Refunds, stock adjustments and equipment condition |
+| Rental status tracking | Filtered reports, PDF and CSV export |
+
+## Rental workflow
+
+```mermaid
+flowchart LR
+ A[Browse equipment] --> B[Select rental dates]
+ B --> C[Checkout]
+ C --> D[Payment verification]
+ D --> E[Collection]
+ E --> F[Return inspection]
+ F --> G[Inventory update]
+ G --> H[Reports and analytics]
+```
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Backend | PHP 8.3+, CodeIgniter 4 |
+| Frontend | Bootstrap 5, HTML, CSS, JavaScript |
+| Database | MySQL 8, InnoDB |
+| Analytics | Chart.js |
+| Documents | Dompdf, CSV |
+| Dependencies | Composer |
+
+## Database architecture
+
+The application uses MVC with service libraries for rental, payment and reporting logic. Foreign keys, unique references, generated columns and transaction handling support data integrity.
+
+| Table | Responsibility |
+| --- | --- |
+| users | Customer and administrator accounts |
+| equipment_items | Catalogue and inventory quantities |
+| rentals | Rental transactions and lifecycle |
+| rental_items | Equipment line items and inspection quantities |
+| payments | Payment transaction ledger |
+| payment_refunds | Refund history |
+| stock_adjustments | Inventory movement history |
+| migrations | Schema version tracking |
+
+```mermaid
+erDiagram
+ USERS ||--o{ RENTALS : books
+ RENTALS ||--o{ RENTAL_ITEMS : contains
+ EQUIPMENT_ITEMS ||--o{ RENTAL_ITEMS : references
+ RENTALS ||--o{ PAYMENTS : records
+ PAYMENTS ||--o{ PAYMENT_REFUNDS : has
+ EQUIPMENT_ITEMS ||--o{ STOCK_ADJUSTMENTS : tracks
+ USERS ||--o{ STOCK_ADJUSTMENTS : records
+ USERS ||--o{ PAYMENT_REFUNDS : authorises
+```
+
+This conceptual diagram omits additional staff relationships and framework metadata; consult the SQL schema and migrations for the complete definitions.
+
+## Reports and analytics
+
+The management dashboard supports all-time, yearly and monthly performance filters, equipment category and rental status. Current operational metrics remain independent of historical filters. Rental, inventory, payment and stock adjustment reports support PDF and CSV downloads.
+
+## Security and payment configuration
+
+Role-based access, password hashing, CSRF protection, server-side validation and restricted financial relationships are implemented. Local test payments and live gateway configuration are separate; see [payment setup](docs/PAYMENTS.md). Do not use real customer data or credentials in coursework environments.
+
+## Documentation
+
+- [Payment configuration](docs/PAYMENTS.md)
+- [Hosting guide](HOSTING.md)
+- [Recorded pilot test results](docs/qa/PILOT_TEST_REPORT.md)
+- [Release and coursework checklist](docs/qa/RELEASE_READINESS.md)
+- [Image credits](IMAGE_CREDITS.md)
+
+## IMS566 coursework
+
+The submission branch is `feature/peakgear-v2`. The project demonstrates relational database design, authentication, CRUD, search, PDF export, responsive navigation and framework-based development. Formal ERD, original approved form, illustrated user manual and team contributions are supplied separately in the coursework documentation when completed.
+
+Earlier pilot results do not certify later changes. Final regression testing on the submission installation is required before sign-off.
 
 ## Local setup on Windows with Laragon
 
@@ -52,7 +143,7 @@ For Spark, keep MySQL and the terminal running. Stop the server with Ctrl+C. To 
 
 Register a Hiker through Sign up. Provision staff with `php spark peakgear:admin` in a private terminal using an owner-approved identity ending in `@adminpeakgear.com`. Store the generated secret securely and rotate it in Management → Change password.
 
-1. Select today for both dates, filter for tents and add two units. Review the cart, pay with Stripe Checkout and download the receipt.
+1. Select today for both dates, filter for tents and add two units. Review the cart, complete checkout using the configured test payment method and download the receipt.
 2. Open a separate administrator browser profile. Follow Today's Pickups to the reference and record collection. Check the active rental on the Hiker dashboard.
 3. Return the complete booking and record one damaged unit. Compare condition, stock history, date availability and the utilisation PDF. Record a repair only when appropriate.
 4. Demonstrate cancellation on a second confirmed booking and check that its reservation is released.
