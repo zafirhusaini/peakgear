@@ -1,6 +1,5 @@
 <main class="page-wrap operations-page danger-page">
 <header class="admin-heading"><div><span class="rental-eyebrow">SYSTEM ADMINISTRATION</span><h1>Danger Zone</h1><p>Manage permanent record removal and operational cleanup.</p></div></header>
-<div class="danger-note"><i class="bi bi-shield-exclamation" aria-hidden="true"></i><div><strong>Permanent changes</strong><p>Back up your database before deleting records. Active rentals and linked records can be deleted. Administrator accounts remain protected.</p></div></div>
 <section class="panel danger-panel">
 <header><h2>Record management</h2><p>Select records to review before deletion.</p></header>
 <nav class="rental-tabs" aria-label="Record category">
