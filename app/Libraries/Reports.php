@@ -38,6 +38,9 @@ CASE
 END AS collection_status, `r`.`created_at` AS `created_at` FROM (((`rentals` `r` join `users` `u` on((`u`.`id` = `r`.`user_id`))) left join `users` `collector` on((`collector`.`id` = `r`.`collected_by`))) left join `users` `receiver` on((`receiver`.`id` = `r`.`returned_by`)))
 LEFT JOIN payments p ON p.id=(SELECT MAX(tx.id) FROM payments tx WHERE tx.rental_id=r.id)
 SQL,
+        'payment_report' => <<<'SQL'
+SELECT p.id,p.transaction_reference,r.rental_code,u.name AS customer_name,p.amount,p.payment_method,p.status AS payment_status,p.paid_at,p.created_at,p.environment,p.provider FROM payments p JOIN rentals r ON r.id=p.rental_id JOIN users u ON u.id=r.user_id
+SQL,
         'stock_adjustment_report' => <<<'SQL'
 SELECT `sa`.`id` AS `id`, `e`.`item_code` AS `item_code`, `e`.`name` AS `equipment_name`, `e`.`category` AS `category`, `u`.`name` AS `admin_name`, `sa`.`adjustment_type` AS `adjustment_type`, `sa`.`quantity` AS `quantity`, `sa`.`reason` AS `reason`, `sa`.`created_at` AS `created_at` FROM ((`stock_adjustments` `sa` join `equipment_items` `e` on((`e`.`id` = `sa`.`equipment_id`))) join `users` `u` on((`u`.`id` = `sa`.`admin_id`)))
 SQL,
