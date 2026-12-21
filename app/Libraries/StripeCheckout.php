@@ -11,8 +11,20 @@ class StripeCheckout
     private string $key;
     private string $secret;
 
+    public static function simulated(): bool
+    {
+        return ENVIRONMENT === 'development'
+            && in_array(parse_url(config('App')->baseURL, PHP_URL_HOST), ['localhost','127.0.0.1'], true)
+            && env('PAYMENTS_MODE', 'off') === 'simulated';
+    }
+
     public function __construct()
     {
+        if (self::simulated()) {
+            $this->mode = 'test';
+            $this->key = $this->secret = '';
+            return;
+        }
         $mode = (string) env('PAYMENTS_MODE', 'off');
         $this->key = (string) env('STRIPE_SECRET_KEY', '');
         $this->secret = (string) env('STRIPE_WEBHOOK_SECRET', '');
@@ -33,13 +45,14 @@ class StripeCheckout
     public function methods(): array
     {
         if ($this->mode === 'off') return [];
+        if (self::simulated()) return ['card'=>PaymentModel::METHODS['card']];
         $enabled = array_map('trim', explode(',', (string)env('PAYMENTS_METHODS','card')));
         return array_intersect_key(PaymentModel::METHODS, array_flip($enabled));
     }
 
     public function event(string $body, string $signature): ?array
     {
-        if ($this->mode === 'off' || strlen($body)>1048576) return null;
+        if (self::simulated() || $this->mode === 'off' || strlen($body)>1048576) return null;
         $fields = [];
         foreach (explode(',', $signature) as $part) {
             [$key,$value] = array_pad(explode('=',trim($part),2),2,'');
@@ -98,7 +111,7 @@ class StripeCheckout
 
     protected function request(string $path, ?array $data=null, ?string $key=null): array
     {
-        if ($this->mode === 'off') throw new RuntimeException('Payments unavailable.');
+        if (self::simulated() || $this->mode === 'off') throw new RuntimeException('Payments unavailable.');
         $curl = curl_init('https://api.stripe.com/v1/'.$path);
         $headers = ['Authorization: Bearer '.$this->key, 'Stripe-Version: 2025-03-31.basil'];
         if ($key) $headers[] = 'Idempotency-Key: '.$key;
