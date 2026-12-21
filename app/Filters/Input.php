@@ -75,6 +75,8 @@ class Input implements FilterInterface
             'management/equipment' => [...$gear, 'total_stock'],
             'management/equipment/#' => $gear,
             'management/equipment/#/adjust' => ['quantity','reason','type'],
+            'management/danger-zone/preview' => ['scope','selected'],
+            'management/danger-zone/delete' => ['token','password','confirm'],
             'management/rentals/#/collect' => ['verified'],
             'management/rentals/#/return' => ['items','verified'],
             'management/rentals/#/cancel' => ['reason'],
