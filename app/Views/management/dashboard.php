@@ -37,7 +37,7 @@ $queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=
 <?php if (count($shortages)>25): ?><p>Showing the earliest 25 shortages.</p><?php endif ?>
 <a href="/management/calendar">Check the availability calendar →</a></section><?php endif ?>
 <style>
-.bi-dashboard .bi-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}.bi-filter-grid label{min-width:0;font-size:.85rem}.bi-filter-grid .form-control,.bi-filter-grid .form-select{margin-top:5px}.bi-dashboard .bi-metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.bi-dashboard .dash-inventory{grid-template-columns:1fr!important}
+.bi-dashboard .bi-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}.bi-filter-grid label{min-width:0;font-size:.85rem}.bi-filter-grid .form-control,.bi-filter-grid .form-select{margin-top:5px}.bi-dashboard .dash-inventory{grid-template-columns:1fr!important}
 
 .bi-dashboard{padding-top:1.25rem;padding-bottom:2rem}
 .bi-dashboard > .dash-heading{margin-bottom:1rem}
@@ -66,13 +66,13 @@ $queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=
 @media(max-width:700px){.bi-dashboard .dash-kpis,.bi-dashboard .dash-operations{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-dashboard .dash-analytics,.bi-dashboard .dash-inventory{grid-template-columns:minmax(0,1fr)}}
 
 /* Independent KPI layout avoids legacy dashboard strip selectors. */
-.bi-dashboard .bi-metric-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 16px;container-type:inline-size}
+.bi-dashboard .bi-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:12px;margin:0 0 16px;container-type:inline-size}
 .bi-dashboard .bi-metric-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-width:0;gap:7px;padding:16px 18px;background:#fff;border:1px solid #dce2d9;border-radius:12px;color:#153c2e;box-sizing:border-box}
 .bi-dashboard .bi-metric-card span{font-size:.85rem;font-weight:600;color:#40594d;line-height:1.35}
 .bi-dashboard .bi-metric-card strong{font-size:clamp(1.35rem,2vw,2rem);font-weight:700;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%;color:#153c2e}
 .bi-dashboard .bi-metric-card small{font-size:.75rem;color:#52685b;line-height:1.4}
-@media(max-width:1100px){.bi-dashboard .bi-metric-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.bi-dashboard .bi-metric-card{grid-column:span 2}.bi-dashboard .bi-metric-card:nth-child(n+4){grid-column:span 3}}
-@media(max-width:600px){.bi-dashboard .bi-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bi-dashboard .bi-metric-card,.bi-dashboard .bi-metric-card:nth-child(n+4){grid-column:span 1;padding:12px}.bi-dashboard .bi-metric-card:last-child{grid-column:1/-1}}
+@media(max-width:1100px){.bi-dashboard .bi-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.bi-dashboard .bi-metric-grid{gap:8px}.bi-dashboard .bi-metric-card{padding:12px}}
 
 .bi-dashboard .bi-operations{container-type:inline-size}
 .bi-dashboard .bi-operations-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
