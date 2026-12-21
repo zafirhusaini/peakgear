@@ -28,7 +28,7 @@
 <?php if (!$admin): ?><div class="booking-history-heading"><h2>Booking history</h2><a href="/payments">Payment History →</a></div><?php endif ?>
 <section class="<?= $admin ? 'panel admin-results' : 'booking-results' ?>" aria-label="Bookings">
 <?php if ($admin): ?><h2>All booking records</h2><p class="muted">Includes active, completed and cancelled bookings.</p><?php endif ?>
-<?=$admin?view('includes/table',['rows'=>$rows,'columns'=>['rental_code','customer_name','pickup_date','return_due_date','status','payment_status','total_amount' ],'showCollection'=>true,'link'=>'/management/rentals/']):view('includes/rentals',['entries'=>$rows,'bookingCards'=>true])?>
+<?=$admin?view('includes/table',['rows'=>$rows,'sortable'=>true,'columns'=>['rental_code','customer_name','pickup_date','return_due_date','status','payment_status','total_amount' ],'showCollection'=>true,'link'=>'/management/rentals/']):view('includes/rentals',['entries'=>$rows,'bookingCards'=>true])?>
 </section>
 <?=view('includes/pages',compact('pages','page'))?>
 <?php if ($admin): ?><script>(()=>{const f=document.getElementById("operations-rental-filters"),a=f.elements.from,b=f.elements.until;function check(){b.min=a.value; const error=a.value&&b.value&&b.value<a.value?"Pickup until must be on or after pickup from.":"";b.setCustomValidity(error);document.getElementById("rental-date-error").textContent=error;}a.addEventListener("change",check);b.addEventListener("change",check);f.addEventListener("submit",check);check();})();</script><?php endif ?>
