@@ -191,7 +191,7 @@ class RentalService
         } elseif ($action === 'collect') {
             $this->requireThat($lines && date('Y-m-d') >= $r['pickup_date'] && date('Y-m-d') <= $r['return_due_date'], 'Outside collection period.');
             $paid = $this->db->table('payments')->where(['active_rental'=>$id,'status'=>'paid','amount'=>$r['total_amount']])->get()->getRowArray();
-            $this->requireThat($paid && ($paid['environment']==='live' || (new StripeCheckout())->mode==='test'),
+            $this->requireThat($paid && PaymentService::accepts($paid['environment'],$paid['provider']),
                 'Verified payment is required before collection.');
             $out = $this->db->query("SELECT i.equipment_id, SUM(i.quantity) n
                 FROM rental_items i JOIN rentals r ON r.id=i.rental_id
