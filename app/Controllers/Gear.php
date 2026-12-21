@@ -16,7 +16,7 @@ class Gear extends Site
         if (($search = queryValue('q')) !== '') {
             $q->groupStart()->like('equipment_name', $search)->orLike('item_code', $search)->groupEnd();
         }
-        return $this->page('Equipment', 'management/equipment', resultPage($q->orderBy('equipment_name')->orderBy('id'),25));
+        return $this->page('Equipment', 'management/equipment', resultPage(tableOrder($q,array_combine($keys=['item_code','equipment_name','category','daily_rate','available_stock','equipment_status'],$keys),'equipment_name')->orderBy('id'),25));
     }
     public function form($id = null)
     {
