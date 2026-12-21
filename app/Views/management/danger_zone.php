@@ -11,7 +11,7 @@
 <form method="post" action="/management/danger-zone/preview" id="danger-selection">
 <?=csrf_field()?><input type="hidden" name="scope" value="<?=esc($scope)?>">
 <div class="danger-toolbar"><span><?=intval($count)?> of <?=intval($total)?> records · <span id="danger-count" aria-live="polite">0 selected</span></span><div class="danger-buttons"><button type="button" class="btn btn-outline-green" id="danger-clear" disabled>Clear selection</button><button class="btn btn-danger" id="danger-review" name="mode" value="selected" type="submit" disabled>Delete Selected</button></div></div>
-<div class="table-responsive"><table class="table align-middle"><thead><tr><th><input type="checkbox" id="danger-all" aria-label="Select all on this page"></th><?=sortableHeading("Record","label")?><?=sortableHeading("Details","detail")?><th scope="col">Eligibility</th></tr></thead><tbody>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th><input type="checkbox" id="danger-all" aria-label="Select all eligible records across filtered pages" title="Select all eligible records across filtered pages"></th><?=sortableHeading("Record","label")?><?=sortableHeading("Details","detail")?><th scope="col">Eligibility</th></tr></thead><tbody>
 <?php foreach ($rows as $row): ?><tr><td><input type="checkbox" name="selected[]" <?=$row['eligible']?'':'disabled'?> value="<?=esc($row['id'])?>" aria-label="Select <?=esc($row['label'])?>"></td><td><?=esc($row['label'])?></td><td><?=esc($row['detail'])?></td><td><?php if ($row['eligible']): ?><span class="dz-eligible">Eligible</span><?php else: ?><span class="dz-protected">Protected</span><small class="d-block muted"><?=esc($row['reason'])?></small><?php endif ?></td></tr><?php endforeach ?>
 <?php if (!$rows): ?><tr><td colspan="4" class="text-center muted py-4">No records found.</td></tr><?php endif ?>
 </tbody></table></div></form>
@@ -56,29 +56,31 @@
 (()=>{
 const form=document.getElementById('danger-selection'),all=document.getElementById('danger-all'),boxes=[...form.querySelectorAll('[name="selected[]"]:not(:disabled)')],button=document.getElementById('danger-review'),clear=document.getElementById('danger-clear'),category=document.getElementById('danger-category');
 const key='peakgear:danger:selection',scope=form.elements.scope.value;
+const eligibleIds=<?=json_encode($eligibleIds??[],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>,eligibleSet=new Set(eligibleIds);
+const filter=<?=json_encode([$q,$eligibility],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>.join('\u001f');
 let selected=new Set();
 try {
  const saved=JSON.parse(sessionStorage.getItem(key)||'null');
- if(saved?.scope===scope && Array.isArray(saved.ids)) selected=new Set(saved.ids.filter(id=>typeof id==='string' && /^[1-9][0-9]{0,17}$/.test(id)));
+ if(saved?.scope===scope && saved.filter===filter && Array.isArray(saved.ids)) selected=new Set(saved.ids.filter(id=>typeof id==='string' && eligibleSet.has(id)));
 }catch(e){}
-function persist(){try{sessionStorage.setItem(key,JSON.stringify({scope,ids:[...selected]}))}catch(e){}}
+function persist(){try{sessionStorage.setItem(key,JSON.stringify({scope,filter,ids:[...selected]}))}catch(e){}}
 function update(){
  form.querySelectorAll('[name="selected[]"]:disabled').forEach(x=>selected.delete(x.value));
  boxes.forEach(x=>x.checked=selected.has(x.value));
- const visible=boxes.filter(x=>x.checked).length;
+ const matching=eligibleIds.filter(id=>selected.has(id)).length;
  document.getElementById('danger-count').textContent=selected.size+' selected across pages';
  button.disabled=!selected.size||selected.size>5000;clear.disabled=!selected.size;
- all.disabled=!boxes.length;all.checked=!!boxes.length&&visible===boxes.length;all.indeterminate=visible>0&&visible<boxes.length;
+ all.disabled=!eligibleIds.length||eligibleIds.length>5000;all.checked=!!eligibleIds.length&&matching===eligibleIds.length;all.indeterminate=matching>0&&matching<eligibleIds.length;all.title=eligibleIds.length>5000?'Narrow filters to 5,000 eligible records or fewer.':'Select all eligible records across filtered pages';
  persist();
 }
-all.addEventListener('change',()=>{boxes.forEach(x=>all.checked?selected.add(x.value):selected.delete(x.value));update()});
+all.addEventListener('change',()=>{if(all.checked){selected=new Set(eligibleIds)}else{selected.clear()}update()});
 boxes.forEach(x=>x.addEventListener('change',()=>{x.checked?selected.add(x.value):selected.delete(x.value);update()}));
 clear.addEventListener('click',()=>{selected.clear();update()});
 category.addEventListener('change',()=>{selected.clear();persist();document.getElementById('danger-search').value='';category.form.submit()});
 form.addEventListener('submit',event=>{
  if(event.submitter?.value!=='selected')return;
  if(!selected.size||selected.size>5000){event.preventDefault();return}
- boxes.forEach(x=>x.disabled=true);
+ form.querySelectorAll('[name="selected[]"]').forEach(x=>x.disabled=true);
  for(const id of selected){const input=document.createElement('input');input.type='hidden';input.name='selected[]';input.value=id;form.append(input)}
 });
 const dialog=document.getElementById('danger-confirm');
