@@ -130,7 +130,7 @@ class Bookings extends Site
             $q->where('r.user_id',(int)queryValue('customer'));
         }
         return $this->page($admin ? 'Booking Records' : 'My bookings', 'customer/bookings',
-            resultPage($q->orderBy('r.id', 'DESC')) + compact('customer'));
+            resultPage(tableOrder($q,['rental_code'=>'r.rental_code','customer_name'=>'r.customer_name','pickup_date'=>'r.pickup_date','return_due_date'=>'r.return_due_date','status'=>'r.collection_status','payment_status'=>'r.payment_status','total_amount'=>'r.total_amount'],'r.id','DESC')->orderBy('r.id','DESC')) + compact('customer'));
     }
 
     public function confirmation($id)
