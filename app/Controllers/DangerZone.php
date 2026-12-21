@@ -9,16 +9,16 @@ class DangerZone extends Site
     {
         return redirect()->to(base_url(self::URL))->with('error',$message);
     }
-    private function eligible($db, string $scope): array
+    private function records($db, string $scope): array
     {
         if (in_array($scope,['bookings','inspections','demo','reset'],true)) {
-            $sql = "SELECT id,rental_code AS label,status AS detail FROM rentals WHERE status IN ('returned','cancelled')";
-            if ($scope==='inspections') $sql .= " AND status='returned'";
+            $sql = "SELECT id,rental_code AS label,status AS detail FROM rentals WHERE 1=1";
+            if ($scope==='inspections') $sql .= " AND actual_pickup_date IS NOT NULL";
             if ($scope==='demo') $sql .= " AND rental_code REGEXP '^PGDEMO-[0-9]+$'";
         } elseif ($scope==='hikers') {
-            $sql = "SELECT u.id,u.name AS label,u.email AS detail FROM users u WHERE u.role='hiker' AND NOT EXISTS (SELECT 1 FROM rentals r WHERE r.user_id=u.id OR r.collected_by=u.id OR r.returned_by=u.id) AND NOT EXISTS (SELECT 1 FROM stock_adjustments s WHERE s.admin_id=u.id)";
+            $sql = "SELECT u.id,u.name AS label,u.email AS detail FROM users u WHERE u.role='hiker'";
         } elseif ($scope==='equipment') {
-            $sql = "SELECT e.id,e.name AS label,e.item_code AS detail FROM equipment_items e WHERE e.is_active=0 AND e.total_stock=0 AND e.company_hold_stock=0 AND e.damaged_stock=0 AND NOT EXISTS (SELECT 1 FROM rental_items i WHERE i.equipment_id=e.id) AND NOT EXISTS (SELECT 1 FROM stock_adjustments s WHERE s.equipment_id=e.id)";
+            $sql = "SELECT e.id,e.name AS label,e.item_code AS detail FROM equipment_items e";
         } else throw new \DomainException('Invalid record category.');
         return $db->query($sql.' ORDER BY id')->getResultArray();
     }
@@ -30,24 +30,40 @@ class DangerZone extends Site
         foreach ($tables as $table) {
             if (preg_match('/payment|transaction|invoice|refund/i',$table)) throw new \DomainException('Financial records detected. A retention policy is required before deletion.');
         }
-        if ($scope==='reset' && $db->table('rentals')->whereIn('status',['confirmed','picked_up'])->countAllResults()) throw new \DomainException('Resolve all active and upcoming rentals before resetting operations.');
-        $eligible = array_map('strval',array_column($this->eligible($db,$scope),'id'));
-        if (in_array($scope,['demo','reset'],true)) $ids=$eligible;
+        $available = array_map('strval',array_column($this->records($db,$scope),'id'));
+        if ($scope==='demo') $ids=$available;
         $ids=array_values(array_unique($ids)); sort($ids,SORT_STRING);
-        if (!$ids || count($ids)>5000 || array_diff($ids,$eligible)) throw new \DomainException('No eligible records selected, selection changed, or batch exceeds 5,000 records.');
-        $table=match($scope){'hikers'=>'users','equipment'=>'equipment_items',default=>'rentals'};
-        $plan=[$table=>$ids];
-        if ($table==='rentals') {
-            $lines=$db->table('rental_items')->select('id')->whereIn('rental_id',$ids)->orderBy('id')->get()->getResultArray();
-            $plan=['rental_items'=>array_map('strval',array_column($lines,'id'))]+$plan;
-        }
+        if ($scope!=='reset' && (!$ids || count($ids)>5000 || array_diff($ids,$available))) throw new \DomainException('No records selected, selection changed, or batch exceeds 5,000 records.');
+        $keys=static function($builder): array {
+            $result=array_map('strval',array_column($builder->select('id')->get()->getResultArray(),'id'));
+            sort($result,SORT_STRING); return $result;
+        };
+        $rentals=[]; $users=[]; $equipment=[]; $adjustments=[];
+        if ($scope==='reset') {
+            $rentals=$keys($db->table('rentals'));
+            $users=$keys($db->table('users')->where('role','hiker'));
+            $equipment=$keys($db->table('equipment_items'));
+            $adjustments=$keys($db->table('stock_adjustments'));
+        } elseif ($scope==='hikers') {
+            $users=$ids;
+            $rentals=$keys($db->table('rentals')->groupStart()->whereIn('user_id',$ids)->orWhereIn('collected_by',$ids)->orWhereIn('returned_by',$ids)->groupEnd());
+            $adjustments=$keys($db->table('stock_adjustments')->whereIn('admin_id',$ids));
+        } elseif ($scope==='equipment') {
+            $equipment=$ids;
+            $rentals=array_values(array_unique(array_map('strval',array_column($db->table('rental_items')->select('rental_id')->whereIn('equipment_id',$ids)->get()->getResultArray(),'rental_id'))));
+            sort($rentals,SORT_STRING);
+            $adjustments=$keys($db->table('stock_adjustments')->whereIn('equipment_id',$ids));
+        } else $rentals=$ids;
+        $lines=$rentals?$keys($db->table('rental_items')->whereIn('rental_id',$rentals)):[];
+        $plan=array_filter(['rental_items'=>$lines,'rentals'=>$rentals,'stock_adjustments'=>$adjustments,'equipment_items'=>$equipment,'users'=>$users]);
+        if (!$plan) throw new \DomainException('No records to delete.');
         return $plan;
     }
     public function index()
     {
         $scope=queryValue('scope');
         if (!in_array($scope,['bookings','inspections','hikers','equipment'],true)) $scope='bookings';
-        $db=db_connect(); $rows=$this->eligible($db,$scope);
+        $db=db_connect(); $rows=$this->records($db,$scope);
         $q=mb_substr(queryValue('q'),0,150);
         if ($q!=='') $rows=array_values(array_filter($rows,static fn($r)=>mb_stripos($r['label'].' '.$r['detail'],$q)!==false));
         $count=count($rows); $page=max(1,min((int)ceil($count/25),max(1,(int)queryValue('page'))));
