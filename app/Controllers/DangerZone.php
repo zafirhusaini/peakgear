@@ -72,6 +72,10 @@ class DangerZone extends Site
     }
     public function index()
     {
+        if (queryValue('dismiss')==='1') {
+            session()->remove('danger_review');
+            return redirect()->to(base_url(self::URL).'?'.http_build_query(['scope'=>queryValue('scope')]));
+        }
         $scope=queryValue('scope');
         $categories=$this->categories();
         if (!isset($categories[$scope])) $scope='bookings';
