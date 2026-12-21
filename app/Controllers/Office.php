@@ -180,7 +180,7 @@ class Office extends Site
             'adjustment_type'=>['adjustment_type','ASC'],
         };
         $q->orderBy($sortColumn,$direction);
-        if (in_array($format,['pdf','excel'],true)) {
+        if (in_array($format,['pdf','csv','excel'],true)) {
             $rows=$q->orderBy('id','DESC')->get()->getResultArray();
             $results=['rows'=>$rows,'count'=>count($rows)];
             if ($type==='rentals') {
@@ -188,37 +188,37 @@ class Office extends Site
             } else $sum=array_sum(array_column($rows,$column));
         } else $results = resultPage($q->orderBy('id','DESC'),25);
         $summary = implode(' · ',array_merge($filters,[$results['count'].((int)$results['count']===1?' record':' records'), match ($type) {
-            'rentals'=>rm_currency($sum).' net revenue for matching rentals (net payments for the current payment environment).',
+            'rentals'=>rm_currency($sum).' net revenue.',
             'inventory'=>$sum.' units in physical inventory across matching items.',
             'payments'=>rm_currency($sum).' total recorded transaction amounts (all matching statuses; not net revenue).',
             'adjustments'=>$sum.' units moved across all matching adjustments, counting both directions.',
         }]));
-        if (in_array($type,['rentals','payments'],true) && \App\Libraries\StripeCheckout::simulated()) $summary .= ' · Demonstration copy — not proof of payment.';
+        if ($format === 'pdf' && in_array($type,['rentals','payments'],true) && \App\Libraries\StripeCheckout::simulated()) $summary .= ' · Test data — not proof of payment.';
         if ($format === 'pdf') return $this->pdf(ucfirst($type).' report',$columns,$results['rows'],$summary);
-        if ($format === 'excel') {
-            // Excel 2003 XML workbook: typed cells prevent formula injection and preserve text identifiers.
-            $xml = new \XMLWriter();
-            $xml->openMemory(); $xml->startDocument('1.0','UTF-8');
-            $xml->writePI('mso-application','progid="Excel.Sheet"');
-            $xml->startElement('Workbook'); $xml->writeAttribute('xmlns','urn:schemas-microsoft-com:office:spreadsheet'); $xml->writeAttribute('xmlns:ss','urn:schemas-microsoft-com:office:spreadsheet');
-            $xml->startElement('Worksheet'); $xml->writeAttribute('ss:Name','Report'); $xml->startElement('Table');
-            $writeRow=static function(array $values,array $numeric=[]) use ($xml) {
-                $xml->startElement('Row');
-                foreach ($values as $i=>$value) {
-                    $xml->startElement('Cell'); $xml->startElement('Data');
-                    $xml->writeAttribute('ss:Type',in_array($i,$numeric,true)&&is_numeric($value)?'Number':'String');
-                    $xml->text(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/','',(string)$value)); $xml->endElement(); $xml->endElement();
-                } $xml->endElement();
-            };
-            $writeRow(['PeakGear Rent - '.ucfirst($type).' report']); $writeRow([$summary]);
-            $writeRow(array_map(static fn($c)=>ucwords(str_replace('_',' ',$c)),$columns));
-            $numeric=array_keys(array_intersect($columns,['amount','total_amount','net_revenue','total_stock','available_stock','company_hold_stock','damaged_stock','quantity']));
+        if (in_array($format,['csv','excel'],true)) {
+            $stream = fopen('php://temp','w+');
+            fwrite($stream,"\xEF\xBB\xBF");
+            $financial=in_array($type,['rentals','payments'],true);
+            $headers=array_map(static fn($c)=>ucwords(str_replace('_',' ',$c)),$columns);
+            if ($financial) $headers[]='Payment Environment';
+            fputcsv($stream,$headers,',','"','');
+            $numeric=['amount','total_amount','net_revenue','total_stock','available_stock','company_hold_stock','damaged_stock','quantity'];
             foreach ($results['rows'] as $row) {
-                if (($row['payment_environment']??'')==='test') $row['payment_status'].=' (test)';
-                $writeRow(array_map(static fn($c)=>$row[$c]??'',$columns),$numeric);
+                $values=[];
+                foreach ($columns as $col) {
+                    $value=(string)($row[$col]??'');
+                    // Prevent spreadsheet formula execution in user-controlled text.
+                    if (!(in_array($col,$numeric,true)&&is_numeric($value)) && preg_match('/^[\s\x00-\x1f]*[=+@-]|^[\t\r\n]/u',$value)) $value="'".$value;
+                    $values[]=$value;
+                }
+                if ($financial) $values[]=$row['payment_environment']??$row['environment']??'';
+                fputcsv($stream,$values,',','"','');
             }
-            $xml->endElement(); $xml->endElement(); $xml->endElement(); $xml->endDocument();
-            return $this->response->download('peakgear-'.$type.'.xml',$xml->outputMemory())->setContentType('application/vnd.ms-excel');
+            rewind($stream);
+            $csv=stream_get_contents($stream);
+            fclose($stream);
+            $suffix=$financial && \App\Libraries\StripeCheckout::simulated()?'-test':'';
+            return $this->response->download('peakgear-'.$type.$suffix.'.csv',$csv)->setContentType('text/csv','UTF-8');
         }
         return $this->page('Reports','management/reports',compact('type','columns','summary','period','periods','from','until','params','error','sortOptions','sort','category','metrics','reportStatus','allowedStatuses')+$results);
     }
