@@ -49,7 +49,7 @@ class Payments extends Site
             return $this->pdf('Payments',['transaction_reference','rental_code','hiker','amount','payment_method','paid_at','payment'],
                 $rows,count($rows).' transactions · '.ucfirst(str_replace('_',' ',$status?:'All statuses')).($search?' · Search: '.$search:''));
         }
-        return $this->page($admin?'Payments':'Payment History','payments/history',resultPage($q,20)+compact('admin','params'));
+        return $this->page($admin?'Payments':'Payment History','payments/history',resultPage($q,25)+compact('admin','params'));
     }
 
     public function checkout(int $id)
