@@ -130,7 +130,8 @@ class Payments extends Site
         $p['payment_method'] = PaymentModel::METHODS[$p['payment_method']];
         $summary = $p['hiker'].' · '.$p['rental_code'].' · '.ucfirst($p['status']);
         if ($p['refund_status']) $summary .= ' · Refund '.$p['refund_status'].' '.$p['refund_date'];
-        return $this->pdf(($p['environment']==='test'?'TEST - ':'').'Payment Receipt',
+        if ($p['environment']==='test') $summary .= ' · No real funds transferred';
+        return $this->pdf('Payment Receipt',
             ['transaction_reference','payment_method','paid_at','amount'],[$p],$summary);
     }
 
