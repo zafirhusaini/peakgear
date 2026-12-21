@@ -1,7 +1,7 @@
 <main class="page-wrap dashboard bi-dashboard">
 <div class="dash-heading"><div><h1>Dashboard</h1><p>Business overview · <?=date('D, j M Y')?></p></div><a href="/management/reports" class="btn btn-outline-green">View reports →</a></div>
 <div class="bi-metric-grid">
-<?php foreach (['net_revenue'=>['Net revenue','All time · actual payments'],'confirmed_bookings'=>['Open reservations','Includes missed collections'],'active_rentals'=>['Active rentals','Includes overdue rentals'],'available_equipment_units'=>['Available units','Available today'],'total_equipment_types'=>['Equipment types','Active catalogue']] as $key=>[$label,$context]): ?>
+<?php foreach (['net_revenue'=>['Net revenue',!empty($summary['revenue_simulated'])?'All time · simulated payments':'All time · live payments'],'confirmed_bookings'=>['Open reservations','Includes missed collections'],'active_rentals'=>['Active rentals','Includes overdue rentals'],'available_equipment_units'=>['Available units','Available today'],'total_equipment_types'=>['Equipment types','Active catalogue']] as $key=>[$label,$context]): ?>
 <div class="bi-metric-card"><span><?=esc($label)?></span><strong><?=$key==='net_revenue'?rm_currency($summary[$key]):number_format((int)$summary[$key])?></strong><small><?=esc($context)?></small></div>
 <?php endforeach ?></div>
 <?php $today=date('Y-m-d');
@@ -55,13 +55,12 @@ $queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=
 
 /* Independent KPI layout avoids legacy dashboard strip selectors. */
 .bi-dashboard .bi-metric-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 16px;container-type:inline-size}
-.bi-dashboard .bi-metric-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;gap:7px;padding:16px 18px;background:#fff;border:1px solid #dce2d9;border-radius:12px;color:#153c2e;box-sizing:border-box}
-.bi-dashboard .bi-metric-card:first-child{border-top:3px solid #bd943e;padding-top:14px}
+.bi-dashboard .bi-metric-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-width:0;gap:7px;padding:16px 18px;background:#fff;border:1px solid #dce2d9;border-radius:12px;color:#153c2e;box-sizing:border-box}
 .bi-dashboard .bi-metric-card span{font-size:.85rem;font-weight:600;color:#40594d;line-height:1.35}
 .bi-dashboard .bi-metric-card strong{font-size:clamp(1.35rem,2vw,2rem);font-weight:700;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%;color:#153c2e}
 .bi-dashboard .bi-metric-card small{font-size:.75rem;color:#52685b;line-height:1.4}
 @media(max-width:1100px){.bi-dashboard .bi-metric-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.bi-dashboard .bi-metric-card{grid-column:span 2}.bi-dashboard .bi-metric-card:nth-child(n+4){grid-column:span 3}}
-@media(max-width:600px){.bi-dashboard .bi-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bi-dashboard .bi-metric-card,.bi-dashboard .bi-metric-card:nth-child(n+4){grid-column:span 1;padding:12px}.bi-dashboard .bi-metric-card:first-child{grid-column:1/-1}}
+@media(max-width:600px){.bi-dashboard .bi-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bi-dashboard .bi-metric-card,.bi-dashboard .bi-metric-card:nth-child(n+4){grid-column:span 1;padding:12px}.bi-dashboard .bi-metric-card:last-child{grid-column:1/-1}}
 
 .bi-dashboard .bi-operations{container-type:inline-size}
 .bi-dashboard .bi-operations-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
