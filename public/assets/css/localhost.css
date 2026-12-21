@@ -348,3 +348,15 @@ body:has(>.layout) {background:#f7f7f3;color:#20352b;font-size:14px} .layout .si
 @media(min-width:900px) and (prefers-reduced-motion:no-preference){.home-portal-track.is-portal{height:calc(100svh - var(--mast-height) + 700px)}.peak-home .is-portal .home-portal{position:sticky;top:var(--mast-height);height:calc(100svh - var(--mast-height));min-height:0}}
 @media(max-width:899px){.peak-home .home-portal{min-height:540px}.peak-home .home-hero-copy h1{font-size:clamp(3rem,9vw,5rem)}}
 @media(max-width:560px){.peak-home .home-portal{min-height:500px}.home-scroll-link{bottom:12px}.home-deck.is-deck{padding-inline:12px}.peak-home .home-hero-copy{padding-block:48px 80px}}
+
+/* Homepage trip planner: aligned to the collection grid, with a deliberate hero overlap. */
+.peak-home .home-main .finder{position:relative;z-index:3;display:grid;grid-template-columns:minmax(180px,1fr) repeat(2,minmax(0,1.35fr)) auto;align-items:end;gap:20px;margin:-36px 0 0;transform:none;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(20,48,35,.08);scroll-margin-top:100px}
+.peak-home .home-main .finder .finder-intro{align-self:center;min-width:0}
+.peak-home .finder .finder-intro strong{display:block;font-size:1.35rem;line-height:1.2;margin-bottom:6px}
+.peak-home .finder .finder-intro span{display:block;font-size:.9rem;line-height:1.4;color:var(--muted)}
+.peak-home .home-main .finder label{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0}
+.peak-home .home-main .finder input{width:100%;min-width:0;height:48px;margin:0;padding:8px 12px}
+.peak-home .home-main .finder button{height:48px;min-height:48px;padding:0 24px;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0}
+.peak-home .home-main .home-categories{padding-top:clamp(40px,5vw,72px)}
+@media(max-width:900px){.peak-home .home-main .finder{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:20px}.peak-home .finder .finder-intro,.peak-home .home-main .finder button{grid-column:1/-1}}
+@media(max-width:480px){.peak-home .home-main .finder{grid-template-columns:minmax(0,1fr);margin-top:-24px;padding:16px;gap:14px}.peak-home .home-main .finder input{padding-inline:12px}}
