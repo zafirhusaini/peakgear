@@ -130,11 +130,12 @@ class DangerZone extends Site
         }
         $q=mb_substr(queryValue('q'),0,150);
         if ($q!=='') $rows=array_values(array_filter($rows,static fn($r)=>mb_stripos($r['label'].' '.$r['detail'],$q)!==false));
+        $eligibleIds=array_values(array_map('strval',array_column(array_filter($rows,static fn($r)=>$r['eligible']),'id')));
         $count=count($rows); $page=max(1,min((int)ceil($count/25),max(1,(int)queryValue('page'))));
         $rows=array_slice($rows,($page-1)*25,25);
         $review=session('danger_review');
         if ($review && $review['expires']<time()) {session()->remove('danger_review'); $review=null;}
-        return $this->page('Danger Zone','management/danger_zone',compact('scope','rows','q','count','page','review','categories','total','eligibleCount','eligibility'));
+        return $this->page('Danger Zone','management/danger_zone',compact('scope','rows','q','count','page','review','categories','total','eligibleCount','eligibility','eligibleIds'));
     }
     public function preview()
     {
