@@ -93,7 +93,7 @@ class Payments extends Site
         $p = $this->transaction($id);
         $admin = session('role')==='admin';
         $gateway = new StripeCheckout();
-        $enabled = $gateway->mode===$p['environment'];
+        $enabled = $gateway->mode===$p['environment'] && $p['provider']===(StripeCheckout::simulated()?'simulated':'stripe');
         $audit = $admin ? db_connect()->table('payment_refunds f')->select('f.*,u.name')->join('users u','u.id=f.administrator_id')
             ->where('payment_id',$id)->orderBy('f.id','DESC')->get()->getResultArray() : [];
         return $this->page('Payment details','payments/detail',compact('p','admin','enabled','audit'));
