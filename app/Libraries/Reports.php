@@ -26,7 +26,7 @@ SQL,
         'rental_report' => <<<'SQL'
 SELECT `r`.`id` AS `id`, `r`.`rental_code` AS `rental_code`, `u`.`name` AS `customer_name`, `u`.`email` AS `customer_email`, `u`.`phone` AS `customer_phone`, `r`.`pickup_date` AS `pickup_date`, `r`.`return_due_date` AS `return_due_date`, `r`.`rental_days` AS `rental_days`, `r`.`total_amount` AS `total_amount`, `r`.`status` AS `status`, `r`.`actual_pickup_date` AS `actual_pickup_date`, `r`.`actual_return_date` AS `actual_return_date`, `r`.`cancelled_at` AS `cancelled_at`, `collector`.`name` AS `collected_by_name`, `receiver`.`name` AS `returned_by_name`, (case when ((`r`.`status` = 'picked_up') and (`r`.`return_due_date` < curdate())) then 'Yes' else 'No' end) AS `is_overdue`,
 r.user_id, r.payment_due_at, (SELECT f.status FROM payment_refunds f WHERE f.payment_id=p.id ORDER BY f.id DESC LIMIT 1) AS refund_status,
-p.id AS payment_id, p.environment AS payment_environment,
+p.id AS payment_id, p.environment AS payment_environment, p.provider AS payment_provider,
 COALESCE(p.status,'unpaid') AS payment_status, p.paid_at,
 CASE WHEN p.status='paid' AND p.environment='live' THEN p.amount ELSE 0 END AS net_revenue,
 CASE
