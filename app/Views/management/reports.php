@@ -1,5 +1,5 @@
-<?php $labels=['rentals'=>'Rental report','inventory'=>'Inventory report','adjustments'=>'Stock adjustment report']; ?>
-<main class="page-wrap operations-page report-page"><header class="admin-heading"><div><h1>Reports</h1><p>View and download rental and inventory records.</p></div></header>
+<?php $labels=['rentals'=>'Rental report','inventory'=>'Inventory report','adjustments'=>'Stock adjustment report','payments'=>'Payment report']; ?>
+<main class="page-wrap operations-page report-page"><header class="admin-heading"><div><h1>Reports</h1><p>View and download rental, inventory and payment records.</p></div></header>
 <form data-report-type="<?=esc($type)?>" data-custom="<?=$period==='custom'?'true':'false'?>" class="filters report-filter-panel" method="get" action="<?=esc(base_url('management/reports'))?>" data-manual-filters id="report-filters">
 <label class="report-type">Report type<select class="form-select" name="type"><?php foreach($labels as $key=>$name): ?><option value="<?=$key?>" <?=$type===$key?'selected':''?>><?=esc($name)?></option><?php endforeach ?></select></label>
 <label class="report-search">Search<input class="form-control" name="q" maxlength="150" placeholder="<?=esc($type==='adjustments'?'Equipment, item code or reason':'Search records')?>" value="<?=esc(queryValue('q')??'')?>"></label>
