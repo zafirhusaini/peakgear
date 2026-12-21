@@ -37,7 +37,7 @@ class Payments extends Site
         } elseif ($status!=='') {
             $q->where('p.status',$status);
         }
-        $q->orderBy('p.id','DESC');
+        tableOrder($q,['transaction_reference'=>'p.transaction_reference','rental_code'=>'r.rental_code','hiker'=>'u.name','amount'=>'p.amount','payment_method'=>'p.payment_method','paid_at'=>'p.paid_at','status'=>'p.status'],'p.id','DESC')->orderBy('p.id','DESC');
         $params = ['q'=>$search,'status'=>$status];
         if ($admin && $format==='pdf') {
             $rows = $q->get()->getResultArray();
