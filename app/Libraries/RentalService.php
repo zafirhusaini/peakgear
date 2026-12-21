@@ -129,7 +129,7 @@ class RentalService
             if ($existing) return $existing['id'];
         }
         $stock = $this->withAvailability($stock, $start, $end);
-        $this->db->table('rentals')->insert(['user_id' => $user,'rental_code' => $code,'pickup_date' => $start,'return_due_date' => $end]);
+        $this->db->table('rentals')->insert(['payment_due_at'=>date('Y-m-d H:i:s',time()+3600),'user_id' => $user,'rental_code' => $code,'pickup_date' => $start,'return_due_date' => $end]);
         $id = $this->db->insertID();
         $total = 0;
         $seen = [];
@@ -190,6 +190,9 @@ class RentalService
             $update = ['status' => 'cancelled','cancelled_at' => $now];
         } elseif ($action === 'collect') {
             $this->requireThat($lines && date('Y-m-d') >= $r['pickup_date'] && date('Y-m-d') <= $r['return_due_date'], 'Outside collection period.');
+            $paid = $this->db->table('payments')->where(['active_rental'=>$id,'status'=>'paid','amount'=>$r['total_amount']])->get()->getRowArray();
+            $this->requireThat($paid && ($paid['environment']==='live' || (new StripeCheckout())->mode==='test'),
+                'Verified payment is required before collection.');
             $out = $this->db->query("SELECT i.equipment_id, SUM(i.quantity) n
                 FROM rental_items i JOIN rentals r ON r.id=i.rental_id
                 WHERE i.equipment_id IN ? AND r.status='picked_up' GROUP BY i.equipment_id",
@@ -220,6 +223,7 @@ class RentalService
             }
             $update = ['status' => 'returned','actual_return_date' => $now,'returned_by' => $user];
         }
+        if ($update['status']==='cancelled') $update['payment_due_at']=null;
         $this->db->table('rentals')->where('id',$id)->update($update);
     }
 }

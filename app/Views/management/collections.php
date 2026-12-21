@@ -57,7 +57,7 @@ $cards = [
             $url = base_url('management/rentals/'.$id).$context;
             $phase = $r['collection_status'];
             [$action,$anchor] = match ($phase) {
-                'awaiting' => $r['pickup_date'] <= $today ? ['Record pickup','#verification'] : ['View details',''],
+                'awaiting' => $r['pickup_date'] <= $today && \App\Libraries\PaymentService::cleared($r) ? ['Record pickup','#verification'] : ['View details',''],
                 'collected','overdue' => ['Record return','#verification'],
                 'missed' => ['Cancel booking','#cancellation'],
                 'returned' => ['View inspection','#inspection'],
@@ -77,7 +77,7 @@ $cards = [
             </td>
             <td data-label="Collection"><?=date('j M Y', strtotime($r['pickup_date']))?></td>
             <td data-label="Return due"><?=date('j M Y', strtotime($r['return_due_date']))?></td>
-            <td data-label="Status"><?=view('includes/phase', ['phase'=>$phase])?></td>
+            <td data-label="Status"><?=view('includes/phase', ['phase'=>$phase])?><br><?=view('payments/badge',['status'=>$r['payment_status'],'mode'=>$r['payment_environment']])?></td>
             <td><a class="btn <?=$phase==='missed'?'btn-outline-danger':($anchor==='#verification'?'btn-green':'btn-outline-green')?>"
                 href="<?=esc($url.$anchor)?>" aria-label="<?=esc($action.' for '.$r['rental_code'])?>"><?=$action?></a></td>
         </tr>

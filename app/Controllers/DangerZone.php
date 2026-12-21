@@ -31,9 +31,10 @@ class DangerZone extends Site
     private function plan($db, string $scope, array $ids, bool $clear=false): array
     {
         if (!isset(self::CATEGORIES[$scope]) && $scope!=='reset') throw new \DomainException('Invalid category.');
-        // Fail closed if a payment subsystem is added later without a retention policy.
+        // Keep unknown financial dependencies protected.
         $tables = $db->listTables();
         foreach ($tables as $table) {
+            if (in_array($table, ['payments','payment_refunds'], true)) continue;
             if (preg_match('/payment|transaction|invoice|refund/i',$table)) throw new \DomainException('Financial records detected. A retention policy is required before deletion.');
         }
         $available = array_map('strval',array_column($this->records($db,$scope),'id'));
@@ -65,6 +66,12 @@ class DangerZone extends Site
             $rentals=array_values(array_unique(array_map('strval',array_column($db->table('rental_items')->select('rental_id')->whereIn('id',$ids)->get()->getResultArray(),'rental_id'))));
             sort($rentals,SORT_STRING);
         } else $rentals=$ids;
+        // Rechecked inside the serializable delete transaction after locking rentals.
+        foreach (array_chunk($rentals, 500) as $batch) {
+            if ($db->table('payments')->whereIn('rental_id', $batch)->countAllResults()) {
+                throw new \DomainException('This selection includes bookings with payment history. Select unrelated records instead.');
+            }
+        }
         $lines=$rentals?$keys($db->table('rental_items')->whereIn('rental_id',$rentals)):[];
         $plan=array_filter(['rental_items'=>$lines,'rentals'=>$rentals,'stock_adjustments'=>$adjustments,'equipment_items'=>$equipment,'users'=>$users]);
         if (!$plan) throw new \DomainException('No records to delete.');

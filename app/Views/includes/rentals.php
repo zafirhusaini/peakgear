@@ -4,7 +4,7 @@
 <div class="booking-card-ref"><small>Booking reference</small><strong><?=esc($entry['rental_code'])?></strong><?=view('includes/phase', ['phase'=>$entry['collection_status']])?></div>
 <div><small>Pickup date</small><strong><?=esc(date('D, j M Y',strtotime($entry['pickup_date'])))?></strong></div>
 <div><small>Return date</small><strong><?=esc(date('D, j M Y',strtotime($entry['return_due_date'])))?></strong></div>
-<div class="booking-card-total"><small>Total rental cost</small><strong><?=rm_currency($entry['total_amount'])?></strong></div>
+<div class="booking-card-total"><small>Rental total</small><strong><?=rm_currency($entry['total_amount'])?></strong><?=view('payments/booking',compact('entry'))?></div>
 <a class="btn btn-outline-green" href="<?=esc(base_url('bookings/'.intval($entry['id'])))?>" aria-label="View details for <?=esc($entry['rental_code'],'attr')?>">View details →</a>
 <details class="booking-progress">
     <summary>Rental timeline</summary>

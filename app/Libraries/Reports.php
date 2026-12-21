@@ -25,6 +25,10 @@ SELECT `ri`.`equipment_id` AS `equipment_id`, `r`.`id` AS `rental_id`, `r`.`rent
 SQL,
         'rental_report' => <<<'SQL'
 SELECT `r`.`id` AS `id`, `r`.`rental_code` AS `rental_code`, `u`.`name` AS `customer_name`, `u`.`email` AS `customer_email`, `u`.`phone` AS `customer_phone`, `r`.`pickup_date` AS `pickup_date`, `r`.`return_due_date` AS `return_due_date`, `r`.`rental_days` AS `rental_days`, `r`.`total_amount` AS `total_amount`, `r`.`status` AS `status`, `r`.`actual_pickup_date` AS `actual_pickup_date`, `r`.`actual_return_date` AS `actual_return_date`, `r`.`cancelled_at` AS `cancelled_at`, `collector`.`name` AS `collected_by_name`, `receiver`.`name` AS `returned_by_name`, (case when ((`r`.`status` = 'picked_up') and (`r`.`return_due_date` < curdate())) then 'Yes' else 'No' end) AS `is_overdue`,
+r.user_id, r.payment_due_at, (SELECT f.status FROM payment_refunds f WHERE f.payment_id=p.id ORDER BY f.id DESC LIMIT 1) AS refund_status,
+p.id AS payment_id, p.environment AS payment_environment,
+COALESCE(p.status,'unpaid') AS payment_status, p.paid_at,
+CASE WHEN p.status='paid' AND p.environment='live' THEN p.amount ELSE 0 END AS net_revenue,
 CASE
     WHEN r.status='confirmed' AND r.return_due_date < CURDATE() THEN 'missed'
     WHEN r.status='confirmed' THEN 'awaiting'
@@ -32,6 +36,7 @@ CASE
     WHEN r.status='picked_up' THEN 'collected'
     ELSE r.status
 END AS collection_status, `r`.`created_at` AS `created_at` FROM (((`rentals` `r` join `users` `u` on((`u`.`id` = `r`.`user_id`))) left join `users` `collector` on((`collector`.`id` = `r`.`collected_by`))) left join `users` `receiver` on((`receiver`.`id` = `r`.`returned_by`)))
+LEFT JOIN payments p ON p.id=(SELECT MAX(tx.id) FROM payments tx WHERE tx.rental_id=r.id)
 SQL,
         'stock_adjustment_report' => <<<'SQL'
 SELECT `sa`.`id` AS `id`, `e`.`item_code` AS `item_code`, `e`.`name` AS `equipment_name`, `e`.`category` AS `category`, `u`.`name` AS `admin_name`, `sa`.`adjustment_type` AS `adjustment_type`, `sa`.`quantity` AS `quantity`, `sa`.`reason` AS `reason`, `sa`.`created_at` AS `created_at` FROM ((`stock_adjustments` `sa` join `equipment_items` `e` on((`e`.`id` = `sa`.`equipment_id`))) join `users` `u` on((`u`.`id` = `sa`.`admin_id`)))

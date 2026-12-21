@@ -52,7 +52,7 @@ $category=\App\Controllers\Shop::CATEGORIES[$i]; ?>
 <?php foreach ([
     'Choose your dates'=>'Set pickup and return dates in the catalogue. The available count covers every day of your trip, including the return date.',
     'Pack your cart'=>'Open an item to estimate the cost for your group. Log in as a Hiker and add your chosen quantities. All items share the same dates.',
-    'Book and save your slip'=>'Review the total and confirm. The cart does not hold stock. Download your slip from My bookings after confirmation.',
+    'Book and save your slip'=>'Review your total, then pay within one hour to confirm the booking. Your cart alone does not hold stock.',
     'Collect your kit'=>'Confirm arrangements with the rental team before travelling. Have your reference ready and check each item together during the booked period.',
     'Return for inspection'=>'Bring everything back together by the due date. Point out any damage. Staff record the inspection and close the rental.'
 ] as $step=>$text): ?>
@@ -93,7 +93,7 @@ $category=\App\Controllers\Shop::CATEGORIES[$i]; ?>
     'How many days will I pay for?'=>'We charge the difference between the dates, with a one-day minimum. Friday to Sunday costs two days, and Friday to Friday costs one.',
     'Why does availability change?'=>'Other bookings, late returns, damaged equipment and company holds affect the count. We check again when you confirm.',
     'Can I change my dates?'=>'In the cart, change dates for the whole kit. After booking you can cancel a confirmed rental and book again, subject to availability.',
-    'Where is my receipt?'=>'My bookings includes a downloadable rental slip. It confirms the rental details and does not certify payment.',
+    'Where is my receipt?'=>'Download a verified payment receipt in Payment History. Your rental slip is available in My bookings.',
     'Can I return one item early?'=>'The system records a complete return and inspection for the whole booking. Please arrange exceptions with staff.'
 ] as $question=>$answer): ?>
 <details><summary><?=esc($question)?></summary><p><?=esc($answer)?></p></details>
@@ -102,22 +102,22 @@ $category=\App\Controllers\Shop::CATEGORIES[$i]; ?>
 <section class="panel policy-content"><h2>Rates and availability</h2>
 <p>Daily RM rate × quantity × calendar days between pickup and return, with a one-day minimum. Both dates reserve inventory. The rate recorded at booking stays with your rental.</p>
 <h2>Cancellation and pickup</h2>
-<p>Cancel a confirmed booking from My bookings before collection. Staff can record pickup only during the reserved period and while physical stock is available.</p>
+<p>Complete payment within one hour of checkout. Unpaid reservations expire automatically. Cancel before collection in My bookings. Staff review paid cancellations for a full refund to the original payment method. Track progress in Payment History. Bring your booking reference for collection during the rental period.</p>
 <h2>Returns and damage</h2>
 <p>Return all equipment by the due date. A collected rental becomes overdue the following day. Staff inspect each line on return and remove damaged units from circulation until repaired.</p>
-<p>Collection logistics, missed pickups, fees, refunds and damage liability require owner approval. No automatic late or damage fee is calculated here.</p></section>
+<p>Contact the rental team if you miss collection or need to report damage.</p></section>
 <?php else: ?>
-<p class="panel">Draft for owner and legal review before publication.</p>
+
 <?php if ($slug==='privacy'): ?>
 <h2>What the service records</h2>
 <p>Account records include your name, email address, phone and emergency contact number, and a password hash. Please obtain permission before providing another person’s number.</p>
 <p>Session cookies keep you signed in and connect your cart and dates to your browser. Sign-in limits use your network address. Technical logs may include request details.</p>
 <h2>Rental administration</h2>
 <p>Authorised staff use contact and booking details for collections and returns. Rental history includes prices, dates and inspection notes. Downloaded slips and reports may contain personal information.</p>
-<p>You can update profile details in your account. The owner must confirm retention, hosting providers, data rights procedures and a privacy contact before publication.</p>
+<p>You can update profile details in your account. Stripe processes online payments. PeakGear keeps transaction references, payment methods, amounts, payment and refund status, and timestamps. Card numbers and banking passwords stay with the payment provider. Contact the rental team about your records.</p>
 <?php else: ?>
 <h2>Using your account</h2><p>Keep your password private, provide accurate contact details and check the dates and quantities before confirming.</p>
-<h2>Your booking</h2><p>Stock is checked on confirmation. The rental slip records your booking and total. No online payment is taken. See the <a href="/rental-policy">rental policy</a> for collection, cancellation and return rules.</p>
-<p>Payment arrangements, liability, disputes and applicable law await owner and legal review.</p>
+<h2>Your booking</h2><p>Stock is checked at checkout. Your booking is confirmed after payment verification. Download a payment receipt in Payment History. See the <a href="/rental-policy">rental policy</a> for collection, cancellation and return rules.</p>
+<p>For a payment enquiry, contact the rental team with your transaction reference. Never send card or banking credentials.</p>
 <?php endif; endif ?>
 </main>

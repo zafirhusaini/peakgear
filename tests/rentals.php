@@ -14,7 +14,23 @@ if ($config['hostname'] !== '127.0.0.1' || $config['database'] !== 'pgr_v3_test'
     exit("Requires PGR_ISOLATED=yes and dedicated local pgr_v3_test database.\n");
 }
 $db = db_connect();
+require __DIR__.'/stripe_fixture.php';
 $service = new RentalService();
+$payments = new \App\Libraries\PaymentService();
+function settle($rental): void
+{
+    global $payments, $user, $db;
+    $id = $payments->start($rental,$user,'card');
+    check($payments->start($rental,$user,'card')===$id, 'duplicate attempt reuses payment');
+    file_put_contents(WRITEPATH.'cache/payment-fixture','paid');
+    try {
+        $payments->sync($id);
+    } finally {
+        unlink(WRITEPATH.'cache/payment-fixture');
+    }
+    check($db->table('payments')->where(['id'=>$id,'status'=>'paid','environment'=>'test'])->countAllResults()===1,'verified payment');
+    reject(fn () => $payments->start($rental,$user,'card'));
+}
 function check(bool $ok, string $message): void
 {
     if (!$ok) {
@@ -59,6 +75,8 @@ reject(fn () => $service->run('collect',[$future,$admin]));
 $service->run('cancel',[$future,$user]);
 $service->run('adjust',[$id,$admin,'company_hold',1,'test']);
 reject(fn () => $service->run('adjust',[$id,$admin,'company_hold',1,'test']));
+reject(fn () => $service->run('collect',[$r,$admin]));
+settle($r);
 $service->run('collect',[$r,$admin]);
 reject(fn () => $service->run('cancel',[$r,$user]));
 $db->table('rentals')->where('id',$r)->update(['pickup_date'=>'2020-01-01','return_due_date'=>'2020-01-02']);
@@ -76,6 +94,8 @@ check(!validDay('2027-02-29') && validDay('2028-02-29'),'strict leap dates');
 $db->table('equipment_items')->where('id',$id)->update(['is_active'=>1]);
 $exact = $book($today,$next,3);
 check($service->available($item(),$next,$next) === 0, 'exact remaining stock including due date');
+reject(fn () => $service->run('collect',[$exact,$admin]));
+settle($exact);
 $service->run('collect',[$exact,$admin]);
 reject(fn () => $service->run('collect',[$exact,$admin]));
 reject(fn () => $service->run('inspect',[$exact,$admin,[]]));
@@ -105,6 +125,8 @@ $db->table('equipment_items')->where('id',$second)->update(['daily_rate'=>'10.00
 check($db->table('rental_items')->where(['rental_id'=>$group,'equipment_id'=>$second])->get()->getRow()->daily_rate==='0.09', 'historical rate retained');
 reject(fn () => $service->run('staff_cancel',[$group,$admin,['reason'=>'   ']]));
 reject(fn () => $service->run('staff_cancel',[$group,$user,['reason'=>'invalid role']]));
+reject(fn () => $service->run('collect',[$group,$admin]));
+settle($group);
 $service->run('collect',[$group,$admin]);
 reject(fn () => $service->run('staff_cancel',[$group,$admin,['reason'=>'already out']]));
 reject(fn () => $service->run('inspect',[$group,$admin,[$second=>['damaged_qty'=>1],$id=>['damaged_qty'=>2]]]));
@@ -136,6 +158,57 @@ $closed = $db->table('rentals')->where('id',$cancel)->get()->getRowArray();
 check($closed['cancelled_at'] && str_contains($closed['remarks'], 'staff #'.$admin.' ')
     && str_contains($closed['remarks'],'Missed pickup') && $service->available($item(),$today,$end)===3, 'staff cancellation audit and released stock');
 reject(fn () => $service->run('staff_cancel',[$cancel,$admin,['reason'=>'duplicate']]));
+// New unpaid holds release inventory, even if the provider confirms after expiry.
+$hold = $book($today,$end,3);
+check($service->available($item(),$today,$end)===0,'unpaid hold reserves inventory');
+reject(fn () => $payments->start($hold,$admin,'card'));
+reject(fn () => $payments->start($hold,$user,'unsupported'));
+$pending = $payments->start($hold,$user,'grabpay');
+$db->query('UPDATE rentals SET payment_due_at=NOW()-INTERVAL 1 SECOND WHERE id=?',[$hold]);
+\App\Libraries\PaymentService::releaseExpired();
+check($service->available($item(),$today,$end)===3,'expired hold releases inventory');
+file_put_contents(WRITEPATH.'cache/payment-fixture','paid');
+try {
+    $payments->sync($pending);
+} finally {
+    unlink(WRITEPATH.'cache/payment-fixture');
+}
+$report = fn()=>\App\Libraries\Reports::query('rental_report')->where('id',$hold)->get()->getRowArray();
+check($report()['status']==='cancelled' && $report()['payment_status']==='paid'
+    && $report()['net_revenue']==0,'late settlement cannot reopen expired rentals or count test revenue');
+reject(fn () => $payments->refund($pending,$user));
+$payments->refund($pending,$admin);
+reject(fn () => $payments->refund($pending,$admin));
+check($report()['payment_status']==='refunded','full refund recorded once');
+$source = $db->table('payments')->where('id',$pending)->get()->getRowArray();
+try {
+    $db->table('payments')->insert(['rental_id'=>$hold,'amount'=>$source['amount'],'environment'=>'test',
+        'provider'=>'stripe','payment_method'=>'card','transaction_reference'=>bin2hex(random_bytes(12))]);
+    throw new RuntimeException('Duplicate was accepted');
+} catch (\CodeIgniter\Database\Exceptions\DatabaseException $e) {
+    check(str_contains($e->getMessage(),'uq_active_payment'),'database blocks a second active payment after refund');
+}
+try {
+    $db->table('payments')->where('id',$pending)->delete();
+    throw new RuntimeException('Payment deleted despite refund');
+} catch (\CodeIgniter\Database\Exceptions\DatabaseException $e) {
+    check(str_contains($e->getMessage(),'refund_payment'),'financial history cannot be orphaned');
+}
+// Test revenue arithmetic only inside a rolled-back synthetic transaction.
+$db->transBegin();
+try {
+    $db->table('payments')->where('id',$pending)->update(['environment'=>'live','status'=>'paid']);
+    check($report()['net_revenue']===$source['amount'],'settled live amount included');
+    $db->table('payments')->where('id',$pending)->update(['status'=>'refunded']);
+    check($report()['net_revenue']==0,'refunded live amount excluded');
+} finally {
+    $db->transRollback();
+}
+putenv('PAYMENTS_MODE=live');
+check(!(new \App\Libraries\StripeCheckout())->methods(),'production credentials required, no live payments on localhost');
+putenv('PAYMENTS_MODE=test');
+putenv('STRIPE_WEBHOOK_SECRET=');
+check(!(new \App\Libraries\StripeCheckout())->methods(),'missing signing secret disables checkout');
 $db->table('equipment_items')->whereIn('id',[$id,$second])->update(['is_active'=>0]);
 check(\App\Libraries\Reports::query('inventory_report')->where('id',$second)->get()->getRow()->available_stock==0,
     'inactive inventory reports zero bookable units');

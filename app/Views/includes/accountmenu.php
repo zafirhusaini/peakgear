@@ -1,7 +1,7 @@
 <?php
 $links = session('role') === 'admin'
     ? ['management'=>['grid', 'Management'], 'management/password'=>['lock', 'Change password']]
-    : ['bookings'=>['calendar-check', 'My bookings'], 'profile'=>['person', 'My profile'], 'password'=>['lock', 'Change password']];
+    : ['bookings'=>['calendar-check', 'My bookings'], 'payments'=>['credit-card','Payment History'], 'profile'=>['person', 'My profile'], 'password'=>['lock', 'Change password']];
 ?>
 <div class="dropdown">
     <button aria-label="Account menu" class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">

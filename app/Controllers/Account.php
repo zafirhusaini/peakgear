@@ -106,7 +106,7 @@ class Account extends Site
         $destination = session('after_login');
         session()->remove('after_login');
         if ($user['role'] === 'hiker' && is_string($destination)
-            && preg_match('~^(?:dashboard|profile|password|cart|bookings(?:/[0-9]+(?:/(?:receipt|confirmed|pdf))?)?)$~D', $destination)) {
+            && preg_match('~^(?:dashboard|profile|password|cart|payments(?:/[0-9]+(?:/(?:return|receipt))?)?|bookings(?:/[0-9]+(?:/(?:receipt|confirmed|pdf|pay))?)?)$~D', $destination)) {
             session()->remove(['pending_item','pending_quantity']);
             return redirect()->to(base_url($destination));
         }

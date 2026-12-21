@@ -98,7 +98,7 @@ class Bookings extends Site
         $q = Reports::query('rental_report', 'r');
         $admin = session('role') === 'admin';
         if (!$admin) {
-            $q->select('r.*')->join('rentals b', 'b.id=r.id')->where('b.user_id', session('uid'));
+            $q->where('r.user_id', session('uid'));
         }
         if (($search = queryValue('q')) !== '') {
             $q->groupStart()->like('r.rental_code', $search)->orLike('r.customer_name', $search)->groupEnd();
@@ -127,7 +127,7 @@ class Bookings extends Site
                 ->join('rentals b','b.user_id=u.id','left')->where('u.role','hiker')
                 ->where('u.id',queryValue('customer'))->groupBy('u.id,u.name')->get()->getRowArray();
             if (!$customer) throw PageNotFoundException::forPageNotFound();
-            $q->select('r.*')->join('rentals b','b.id=r.id')->where('b.user_id',(int)queryValue('customer'));
+            $q->where('r.user_id',(int)queryValue('customer'));
         }
         return $this->page($admin ? 'Booking Records' : 'My bookings', 'customer/bookings',
             resultPage($q->orderBy('r.id', 'DESC')) + compact('customer'));
@@ -136,7 +136,7 @@ class Bookings extends Site
     public function confirmation($id)
     {
         $r = $this->rental($id);
-        if ($r['collection_status'] !== 'awaiting') {
+        if ($r['collection_status'] !== 'awaiting' || !\App\Libraries\PaymentService::cleared($r)) {
             return redirect()->to(base_url('bookings/'.$id));
         }
         return $this->page('Booking confirmed', 'customer/detail', [
@@ -157,6 +157,7 @@ class Bookings extends Site
     public function receipt($id)
     {
         $r = $this->rental($id);
+        if (\App\Libraries\PaymentService::payable($r)) return redirect()->to(base_url('bookings/'.$id.'/pay'));
         return $this->page('Booking receipt', 'customer/receipt', ['r' => $r, 'rows' => $this->lines($id)]);
     }
 
@@ -167,7 +168,7 @@ class Bookings extends Site
             $r['rental_code'],
             ['equipment_name','quantity','daily_rate','subtotal'],
             $this->lines($id),
-            $r['customer_name'].' · '.$r['pickup_date'].' to '.$r['return_due_date'].' · '.Reports::COLLECTION_STATUSES[$r['collection_status']],
+            $r['customer_name'].' · '.$r['pickup_date'].' to '.$r['return_due_date'].' · '.Reports::COLLECTION_STATUSES[$r['collection_status']].' · Payment: '.ucfirst($r['payment_status']).($r['payment_environment']==='test'?' (test)':''),
             $r['total_amount']
         );
     }

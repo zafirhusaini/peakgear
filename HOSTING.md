@@ -9,4 +9,4 @@ The [provider](https://www.infinityfree.com/) advertises PHP 8.4 and MySQL 8.0. 
 5. Check that /private/.env, /private/vendor/autoload.php and /.git/config return 403 or 404 and never expose contents. Verify the homepage, a catalogue detail, registration, checkout, administration and logout. Pause launch if any protection or runtime check fails.
 6. Before updates back up the current files, uploads, private configuration and database outside htdocs. To roll back, restore the prior application and its matching configuration. Restore a database backup only after reconciling bookings created since the backup.
 
-No server CLI, Composer, worker or cron is needed. Package limits are checked by the builder; the provider's current account quotas and per-file rules still apply.
+Live payments require outbound HTTPS, signed webhook delivery and a scheduled CLI job. The static hosting package omits spark. Use a full server checkout with a public/ document root and follow [payment deployment](docs/PAYMENTS.md) before enabling payments. Package limits are checked by the builder; the provider's current account quotas and per-file rules still apply.

@@ -1,5 +1,5 @@
 RewriteEngine On
-RewriteRule ^(?:app|vendor|writable|database|tools|licenses|private)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:app|vendor|writable|database|tests|tools|licenses|private)(?:/|$) - [F,L,NC]
 RewriteRule (^|/)\. - [F,L]
 RewriteRule ^public(?:/|$) - [L]
 RewriteRule ^(.*)$ public/$1 [L]

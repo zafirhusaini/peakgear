@@ -9,8 +9,16 @@ foreach (['login','register'] as $path) {
     $routes->match(['get','head'], $path, 'Account::form/'.$path);
     $routes->post($path, 'Account::'.$path);
 }
+$routes->post('stripe/webhook', 'Payments::webhook');
 $routes->post('logout', 'Account::logout');
 $routes->group('', ['filter'=>'role:hiker'], static function ($r) {
+    $r->get('payments', 'Payments::listing');
+    $r->get('payments/(:num)', 'Payments::detail/$1');
+    $r->get('payments/(:num)/return', 'Payments::back/$1');
+    $r->get('payments/(:num)/receipt', 'Payments::receipt/$1');
+    $r->post('payments/(:num)/close', 'Payments::close/$1');
+    $r->get('bookings/(:num)/pay', 'Payments::checkout/$1');
+    $r->post('bookings/(:num)/pay', 'Payments::pay/$1');
     $r->get('dashboard', 'Hiker::dashboard');
     $r->get('profile', 'Hiker::profile');
     $r->post('profile', 'Hiker::save');
@@ -45,6 +53,11 @@ $routes->group('management', ['filter'=>'role:admin'], static function ($r) {
     $r->get('danger-zone', 'DangerZone::index');
     $r->post('danger-zone/preview', 'DangerZone::preview');
     $r->post('danger-zone/delete', 'DangerZone::delete');
+    $r->get('payments', 'Payments::listing');
+    $r->get('payments/pdf', 'Payments::listing/pdf');
+    $r->get('payments/(:num)', 'Payments::detail/$1');
+    $r->get('payments/(:num)/receipt', 'Payments::receipt/$1');
+    $r->post('payments/(:num)/refund', 'Payments::refund/$1');
     $r->get('collections', 'Bookings::collections');
     $r->get('rentals', 'Bookings::listing');
     $r->get('rentals/(:num)', 'Bookings::detail/$1');

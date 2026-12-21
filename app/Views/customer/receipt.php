@@ -1,7 +1,7 @@
 <main class="page-wrap rental-flow receipt-page">
 <a class="page-back" data-booking-back href="<?=esc(base_url('bookings'))?>">← Go back</a>
-<?php if ($r['collection_status']==='awaiting'): ?><nav class="review-progress" aria-label="Booking progress"><span>1. Cart</span><span>2. Review booking</span><span aria-current="step">3. Confirmation</span></nav><?php endif ?>
-<header class="review-heading"><h1><?=$r['collection_status']==='awaiting'?'Booking confirmed':'Booking receipt'?></h1><p><?= $r['collection_status']==='awaiting' ? 'Your equipment is reserved. Save your reference for collection.' : 'Keep this reference for your records.' ?> No online payment was taken.</p></header>
+<?php if ($r['collection_status']==='awaiting' && $r['payment_status']==='paid'): ?><nav class="review-progress" aria-label="Booking progress"><span>1. Cart</span><span>2. Review booking</span><span aria-current="step">3. Payment</span></nav><?php endif ?>
+<header class="review-heading"><h1><?=$r['collection_status']==='awaiting' && $r['payment_status']==='paid'?'Booking confirmed':'Booking receipt'?></h1><p><?= $r['collection_status']==='awaiting' && $r['payment_status']==='paid' ? 'Your equipment is reserved. Save your reference for collection.' : 'Keep this reference for your records.' ?></p></header>
 <div class="review-grid">
 <section class="panel review-details">
 <h2>Rental dates</h2><div class="review-dates">
@@ -17,6 +17,7 @@
 <h2>Booking summary</h2><div class="booking-reference"><small>Booking reference</small><strong><?=esc($r['rental_code'])?></strong><?=view('includes/phase', ['phase'=>$r['collection_status']])?></div>
 <h2>Customer details</h2><p class="booking-contact"><?=esc($r['customer_name'])?><br><?=esc($r['customer_email'])?><?php if (!empty($r['customer_phone'])): ?><br><?=esc($r['customer_phone'])?><?php endif ?></p>
 <div class="review-total"><span>Total rental cost</span><strong><?=rm_currency($r['total_amount'])?></strong></div>
+<?=view('payments/booking',['entry'=>$r])?>
 <div class="booking-actions">
     <a class="btn btn-green" href="<?=esc(base_url('bookings/'.$r['id']))?>">Track booking</a>
     <a class="btn btn-outline-green" href="<?=esc(base_url('bookings/'.$r['id'].'/pdf'))?>">Download rental slip (PDF)</a>

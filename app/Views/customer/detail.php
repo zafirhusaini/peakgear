@@ -5,13 +5,13 @@ $base = $list.'/'.$r['id'];
 $context = $context ?? '';
 $back = $context ? '/management/collections'.$context : $list;
 $phase = $r['collection_status'];
-$inWindow = $r['pickup_date'] <= date('Y-m-d') && date('Y-m-d') <= $r['return_due_date'];
+$inWindow = \App\Libraries\PaymentService::cleared($r) && $r['pickup_date'] <= date('Y-m-d') && date('Y-m-d') <= $r['return_due_date'];
 ?>
 <main class="page-wrap<?= $admin ? '' : ' rental-flow detail-page' ?>">
 <a class="page-back" <?= $admin ? '' : 'data-booking-back' ?> href="<?=esc(base_url(ltrim($back,'/')))?>">← <?= $context ? 'Equipment Collection' : ($admin ? 'All bookings' : 'Go back') ?></a>
 <header class="review-heading"><h1><?=esc($title)?></h1><p>View your rental information and booking status.</p></header>
 <?php if (!empty($confirmed)): ?>
-<p>Your equipment is reserved. Save your slip for collection. No online payment was taken.</p>
+<p>Your equipment is reserved. Save your slip for collection.</p>
 <?php endif ?>
 <div class="<?= $admin ? 'basket' : 'review-grid' ?>">
 <section class="panel">
@@ -40,7 +40,9 @@ $inWindow = $r['pickup_date'] <= date('Y-m-d') && date('Y-m-d') <= $r['return_du
 </div>
 </section>
 <aside class="panel review-summary mt-3 mt-md-0">
-<?php if (!$admin): ?><a href="<?=$base?>/receipt">Booking receipt →</a><?php endif ?>
+<h2>Payment</h2>
+<?=view('payments/booking',['entry'=>$r])?>
+<?php if ($phase==='awaiting' && !$inWindow && $r['payment_status']!=='paid'): ?><p>Payment is required before collection.</p><?php endif ?>
 <h2 class="h4">Rental timeline</h2>
 <?=view('includes/timeline', ['booking'=>$r])?>
 <?php if ($admin && !empty($r['staffNotes'])): ?><p>Staff notes<br><?=nl2br(esc($r['staffNotes']))?></p><?php endif ?>
@@ -50,13 +52,13 @@ $inWindow = $r['pickup_date'] <= date('Y-m-d') && date('Y-m-d') <= $r['return_du
 <?php if ($r['status']==='confirmed'): ?>
     <?php if ($phase==='missed'): ?>
     <p>The collection period has ended. <?=$admin?'Cancel the missed booking with a reason.':'Contact the rental team or cancel this reservation.'?></p>
-    <?php elseif (!$admin): ?>
+    <?php elseif (!$admin && $r['payment_status']==='paid'): ?>
     <p>Confirm arrangements with staff and bring your slip during the rental period.</p>
-    <?php elseif (!$inWindow): ?>
+    <?php elseif (!$inWindow && $r['payment_status']==='paid'): ?>
     <p>Collection opens on <?=date('j M Y', strtotime($r['pickup_date']))?>.</p>
     <?php endif ?>
     <?php if (!$admin): ?>
-    <form method="post" action="<?=$base?>/cancel" data-confirm="Cancel this booking?">
+    <form method="post" action="<?=$base?>/cancel" data-confirm="Cancel this booking?<?=$r['payment_status']==='paid'?' The rental team will review your refund.':''?>">
         <?=csrf_field()?><button class="btn btn-outline-danger">Cancel booking</button>
     </form>
     <?php else: ?>

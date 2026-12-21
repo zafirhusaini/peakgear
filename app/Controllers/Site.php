@@ -45,6 +45,15 @@ abstract class Site extends BaseController
     {
         try {
             $result = (new \App\Libraries\RentalService())->run($action, $args);
+            if (in_array($action, ['cancel','staff_cancel'], true)) {
+                // The rental cancellation has committed. A provider outage must not undo it.
+                try {
+                    $pending = db_connect()->table('payments')->where(['active_rental'=>$args[0],'status'=>'pending'])->get()->getRowArray();
+                    if ($pending && $pending['session_id']) (new \App\Libraries\PaymentService())->sync($pending['id'], true);
+                } catch (\Throwable $e) {
+                    log_message('error','Cancelled booking {id} requires payment reconciliation.',['id'=>$args[0]]);
+                }
+            }
             if ($action === 'book') {
                 $cart = session('cart') ?? [];
                 foreach ($args[3] as $line) {
@@ -52,7 +61,7 @@ abstract class Site extends BaseController
                     unset($cart[$id]);
                 }
                 session()->set('cart', $cart);
-                $url = '/bookings/'.$result.'/receipt';
+                $url = '/bookings/'.$result.'/pay';
             }
         } catch (\DomainException $error) {
             $message = $error->getMessage();
@@ -81,6 +90,6 @@ abstract class Site extends BaseController
         $pdf->setPaper('A4', count($columns) > 6 ? 'landscape' : 'portrait');
         $pdf->render();
         $pdf->getCanvas()->page_text(36, 22, 'PeakGear Rent   |   {PAGE_NUM} / {PAGE_COUNT}', null, 9);
-        return $this->response->download(preg_replace('/[^A-Za-z0-9-]/', '-', $title).'.pdf', $pdf->output());
+        return $this->response->download(preg_replace('/[^A-Za-z0-9-]/', '-', $title).'.pdf', $pdf->output())->setHeader('Cache-Control','private, no-store');
     }
 }

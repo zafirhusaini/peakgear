@@ -516,10 +516,10 @@ if (reviewConfirm) {
     if (event.target !== reviewConfirm || event.defaultPrevented) return;
     if (submitting) { event.preventDefault(); return; }
     submitting = true; submit.disabled = true;
-    submit.textContent = 'Confirming booking…';
-    status.textContent = 'Please wait while we confirm your booking.';
+    submit.textContent = 'Preparing checkout…';
+    status.textContent = 'Please wait while we reserve your equipment.';
   });
-  window.addEventListener('pageshow', () => { submitting=false; submit.disabled=false; submit.textContent='Confirm rental booking'; status.textContent=''; });
+  window.addEventListener('pageshow', () => { submitting=false; submit.disabled=false; submit.textContent='Continue to payment'; status.textContent=''; });
 }
 
 // Return to the previous internal page when policy was opened outside checkout.
@@ -576,3 +576,22 @@ if(document.querySelector('.layout .side')){
  form.addEventListener('submit',e=>{const bad=fields.filter(el=>!check(el));if(bad.length){e.preventDefault();e.stopImmediatePropagation();bad[0].closest('details')?.setAttribute('open','');bad[0].focus();}},true);
  }
 }
+
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (!form.matches('[data-payment]') || event.defaultPrevented) return;
+  form.setAttribute('aria-busy', 'true');
+  const button = form.querySelector('button');
+  button.dataset.original = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Processing…';
+});
+window.addEventListener('pageshow', () => {
+  for (const form of document.querySelectorAll('[data-payment]')) {
+    form.removeAttribute('aria-busy');
+    const button = form.querySelector('button');
+    if (!button.dataset.original) continue;
+    button.disabled = false;
+    button.textContent = button.dataset.original;
+  }
+});

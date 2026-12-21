@@ -225,7 +225,7 @@ class Shop extends Site
                 return $this->done('/cart', 'Some equipment is unavailable for these dates. Adjust the dates or remove the item.');
             }
             $rate = (int) str_replace('.', '', $item['daily_rate']);
-            if ($rate <= 0 || $line['quantity'] > intdiv(999999999999 - $total, $rate * $days)) {
+            if ($rate <= 0 || $line['quantity'] > intdiv(99999999 - $total, $rate * $days)) {
                 return $this->done('/cart', 'The selected booking exceeds the supported total.');
             }
             $subtotal = $rate * $days * $line['quantity'];
@@ -238,7 +238,8 @@ class Shop extends Site
             $lines[$row['item']['id']]['rate'] = $row['item']['daily_rate'];
         }
         session()->set(['pickup'=>$start, 'due'=>$end, 'quote'=>compact('token','start','end','lines','cart')]);
-        return $this->page('Review booking', 'customer/checkout', compact('token', 'rows', 'start', 'end', 'days', 'total'));
+        $gateway = new \App\Libraries\StripeCheckout();
+        return $this->page('Review booking', 'customer/checkout', compact('token', 'rows', 'start', 'end', 'days', 'total','gateway'));
     }
     public function confirmCheckout()
     {
@@ -249,9 +250,15 @@ class Shop extends Site
             || $quote['start'] !== session('pickup') || $quote['end'] !== session('due')) {
             return $this->done('/cart', 'This review has expired. Check your cart and bookings.');
         }
+        if (!(new \App\Libraries\StripeCheckout())->methods()) {
+            return redirect()->to(base_url('cart'))->with('error','Online payments are unavailable. Your cart has been saved.');
+        }
+        if (!service('throttler')->check('booking_'.session('uid'), 10, 3600)) {
+            return redirect()->to(base_url('cart'))->with('error','Too many booking attempts. Please try again later.');
+        }
         session()->remove('quote');
         return $this->changeRental('book', [
             session('uid'), $quote['start'], $quote['end'], array_values($quote['lines']), $quote['token'],
-        ], '/cart', 'Booking confirmed.');
+        ], '/cart', 'Equipment held for one hour. Complete payment to confirm your booking.');
     }
 }

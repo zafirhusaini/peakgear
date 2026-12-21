@@ -50,7 +50,7 @@
 <span class="eyebrow">03 / Simple by nature</span><h2>From plan to trail.</h2>
 <div class="row g-4">
 <?php foreach (['Choose your dates'=>'See how many units are available for the entire trip before adding gear to your cart.',
-'Reserve your gear'=>'Review the daily rates, quantities and total. Confirm once and save your rental slip.',
+'Reserve your gear'=>'Review your equipment and total. Pay to confirm, then save your rental slip.',
 'Collect and return'=>'Bring your booking reference for collection. Return the full kit by the due date for inspection.'] as $heading=>$copy): ?>
 <div class="col-md-4 home-step"><h3><?=esc($heading)?></h3><p><?=esc($copy)?></p></div>
 <?php endforeach ?>
@@ -64,6 +64,6 @@
 <section class="wrap block home-faq">
 <div class="headline"><h2>Before you set out</h2><a href="/faq">All questions →</a></div>
 <details><summary>How long is a weekend rental?</summary>Friday to Sunday reserves three calendar dates and costs two days. A same-day trip costs one day.</details>
-<details><summary>Does my cart reserve stock?</summary>Stock is checked again when you confirm. Save your rental slip after booking.</details>
+<details><summary>Does my cart reserve stock?</summary>Checkout holds equipment for one hour. Pay before the deadline to confirm your booking.</details>
 <details><summary>What should I bring?</summary>Choose gear for your route, weather and group size. <a href="/gear-guide">Use the packing guide</a>.</details>
 </section><section class="home-close"><div class="wrap"><div><span class="eyebrow">Your next adventure</span><h2>Ready to get outside?</h2><p>Choose your dates. Find your gear. Make the most of the outdoors.</p></div><a class="btn gold" href="/equipment">Explore equipment <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div><div class="wrap home-endmark" aria-hidden="true">PeakGear<span> Rent.</span></div></section></main>

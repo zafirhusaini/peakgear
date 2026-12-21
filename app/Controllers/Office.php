@@ -8,6 +8,7 @@ class Office extends Site
     {
         $db = db_connect();
         $summary = \App\Libraries\Reports::query('dashboard_summary')->get()->getRowArray();
+        $summary['net_revenue'] = $db->query("SELECT COALESCE(SUM(amount),0) AS net FROM payments WHERE status='paid' AND environment='live'")->getRow()->net;
         $period = queryValue('months');
         $months = $period === 'all' ? 'all' : (int)$period;
         if (!in_array($months, ['all',6,12,24,36], true)) {
@@ -53,7 +54,7 @@ class Office extends Site
     }
     public function reports($format = null)
     {
-        $types = ['rentals' => ['rental_report','rental_code','customer_name','pickup_date','return_due_date','status','total_amount'],
+        $types = ['rentals' => ['rental_report','rental_code','customer_name','pickup_date','return_due_date','status','total_amount','payment_status','net_revenue'],
             'inventory' => ['inventory_report','item_code','equipment_name','category','total_stock','available_stock','company_hold_stock','damaged_stock'],
             'adjustments' => ['stock_adjustment_report','created_at','item_code','equipment_name','adjustment_type','quantity','reason','admin_name']];
         $type = queryValue('type') ?? 'rentals';
@@ -117,7 +118,7 @@ class Office extends Site
             $date = $type === 'rentals' ? 'pickup_date' : 'DATE(created_at)';
             $q->where($date.' >=',$from)->where($date.' <=',$until);
         }
-        $column = ['rentals'=>'total_amount','inventory'=>'total_stock','adjustments'=>'quantity'][$type];
+        $column = ['rentals'=>'net_revenue','inventory'=>'total_stock','adjustments'=>'quantity'][$type];
         $sum = (clone $q)->selectSum($column,'amount')->get()->getRow()->amount ?? 0;
         [$sortColumn,$direction] = match($sort) {
             'oldest'=>[$type==='rentals'?'id':'created_at','ASC'],
@@ -135,10 +136,12 @@ class Office extends Site
         if (in_array($format,['pdf','excel'],true)) {
             $rows=$q->orderBy('id','DESC')->get()->getResultArray();
             $results=['rows'=>$rows,'count'=>count($rows)];
-            $sum=array_sum(array_column($rows,$column));
+            if ($type==='rentals') {
+                $sum=\App\Libraries\RentalService::decimal(array_sum(array_map(static fn($row)=>(int)str_replace('.','',$row['net_revenue']),$rows)));
+            } else $sum=array_sum(array_column($rows,$column));
         } else $results = resultPage($q->orderBy('id','DESC'),25);
         $summary = implode(' · ',array_merge($filters,[$results['count'].((int)$results['count']===1?' record':' records'), match ($type) {
-            'rentals'=>rm_currency($sum).' booking value including cancellations. No payments recorded.',
+            'rentals'=>rm_currency($sum).' net revenue for matching rentals (live payments less refunds).',
             'inventory'=>$sum.' units in physical inventory across matching items.',
             'adjustments'=>$sum.' units moved across all matching adjustments, counting both directions.',
         }]));
@@ -160,8 +163,11 @@ class Office extends Site
             };
             $writeRow(['PeakGear Rent - '.ucfirst($type).' report']); $writeRow([$summary]);
             $writeRow(array_map(static fn($c)=>ucwords(str_replace('_',' ',$c)),$columns));
-            $numeric=array_keys(array_intersect($columns,['total_amount','total_stock','available_stock','company_hold_stock','damaged_stock','quantity']));
-            foreach ($results['rows'] as $row) $writeRow(array_map(static fn($c)=>$row[$c]??'',$columns),$numeric);
+            $numeric=array_keys(array_intersect($columns,['total_amount','net_revenue','total_stock','available_stock','company_hold_stock','damaged_stock','quantity']));
+            foreach ($results['rows'] as $row) {
+                if (($row['payment_environment']??'')==='test') $row['payment_status'].=' (test)';
+                $writeRow(array_map(static fn($c)=>$row[$c]??'',$columns),$numeric);
+            }
             $xml->endElement(); $xml->endElement(); $xml->endElement(); $xml->endDocument();
             return $this->response->download('peakgear-'.$type.'.xml',$xml->outputMemory())->setContentType('application/vnd.ms-excel');
         }

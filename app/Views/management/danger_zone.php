@@ -16,6 +16,7 @@
 </tbody></table></div></form>
 <div class="danger-pagination"><?php if ($page>1): ?><a href="?<?=esc(http_build_query(['scope'=>$scope,'q'=>$q,'page'=>$page-1]))?>">Previous</a><?php endif ?><span>Page <?=intval($page)?> of <?=max(1,(int)ceil($count/25))?></span><?php if ($page*25<$count): ?><a href="?<?=esc(http_build_query(['scope'=>$scope,'q'=>$q,'page'=>$page+1]))?>">Next</a><?php endif ?></div>
 </section>
+<p class="muted">Bookings with payment history and their linked hikers and equipment are protected. Deletions or resets that include them are blocked.</p>
 <div class="danger-reset"><form method="post" action="/management/danger-zone/preview"><?=csrf_field()?><input type="hidden" name="scope" value="reset"><button class="btn btn-outline-danger" name="mode" value="reset">Reset All Data</button></form></div>
 <?php if ($review): ?>
 <dialog id="danger-confirm" class="danger-dialog" aria-labelledby="danger-title"><form method="post" action="/management/danger-zone/delete">

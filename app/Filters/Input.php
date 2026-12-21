@@ -31,6 +31,10 @@ class Input implements FilterInterface
             $phases = array_keys(\App\Libraries\Reports::COLLECTION_STATUSES);
             $statuses = $collectionRoute ? $phases : array_merge($statuses, $phases);
         }
+        if (in_array($path,['payments','management/payments','management/payments/pdf'],true)) {
+            $statuses = array_keys(\App\Models\PaymentModel::STATUSES);
+            if ($path!=='payments') $statuses[]='refund_due';
+        }
         $enums = [
             'category'=>in_array($path,['management/calendar','management/utilisation','management/utilisation/pdf','management/condition'],true) ? [...\App\Controllers\Shop::CATEGORIES,'all'] : \App\Controllers\Shop::CATEGORIES,
             'status'=>$path==='management/equipment' ? ['Available','Unavailable','Inactive'] : $statuses,
@@ -72,6 +76,8 @@ class Input implements FilterInterface
             'equipment/#', 'cart/#' => ['action','quantity','pickup','due'],
             'checkout' => ['selected','quantities','pickup','due'],
             'checkout/confirm' => ['token'],
+            'bookings/#/pay' => ['method'],
+            'management/payments/#/refund' => ['refund_reference'],
             'management/equipment' => [...$gear, 'total_stock'],
             'management/equipment/#' => $gear,
             'management/equipment/#/adjust' => ['quantity','reason','type'],

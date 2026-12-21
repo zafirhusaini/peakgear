@@ -107,6 +107,18 @@ def page():
 
 
 pw = secrets.token_hex(10)
+def pay_fixture(page, rental):
+    assert "Test checkout" in page.content()
+    state = Path("writable/cache/payment-fixture")
+    state.write_text("paid")
+    try:
+        page.click("form[data-payment] button")
+        page.wait_for_url("**/payments/*")
+        assert sql(f"SELECT status FROM payments WHERE rental_id={rental}") == "paid"
+    finally:
+        state.unlink(missing_ok=True)
+
+
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.getenv("CHROMIUM"))
     create()
@@ -126,6 +138,7 @@ with sync_playwright() as p:
     page()
     ref = t.url.split("/")[-2]
     path = "/bookings/" + ref
+    pay_fixture(t, ref)
 
     def pdf(url):
         r = t.request.get(base + url)
@@ -214,19 +227,19 @@ with sync_playwright() as p:
         nav = t.locator("nav a[aria-current=page]")
         assert nav.count() == 1
         if url == "rentals?overdue=1":
-            assert nav.get_attribute("aria-label") == "Overdue"
+            assert nav.get_attribute("aria-label") == "Booking Records"
         if url.startswith("reports?type=adjustments"):
-            assert nav.get_attribute("aria-label") == "Stock history"
+            assert nav.get_attribute("aria-label") == "Reports"
     pdf("/management/utilisation/pdf")
     go("/management/reports?type=rentals&q=missing-ref-xyz")
     assert "0 records" in t.locator("main").inner_text()
     go("/management/reports?type=rentals")
-    expected = sql("select sum(total_amount) from rentals")
+    expected = sql("select coalesce(sum(amount),0) from payments where environment='live' and status='paid'")
     assert f"RM {float(expected):,.2f}" in t.locator("main").inner_text()
-    assert t.request.get(base + "/management/reports?from=2028-02-30").status == 400
+    assert "Choose valid start and end dates" in t.request.get(base + "/management/reports?from=2028-02-30").text()
     assert t.request.get(base + "/equipment?q%5B%5D=1").status == 400
-    go("/equipment?q=missing-ref-xyz")
-    assert "No gear matches" in t.content()
+    go("/equipment?min=99999999")
+    assert "No equipment found" in t.content()
     print("Operations passed")
     adminpage = t
     create()
@@ -459,7 +472,8 @@ with sync_playwright() as p:
     uploads = set(Path("public/uploads/equipment").iterdir())
     fill(name=code, daily_rate="2.49", total_stock="1")
     t.locator("[name=photo]").set_input_files("README.md")
-    submit("button.btn-green")
+    t.click("button.btn-green")
+    assert t.locator("[name=photo]").get_attribute("aria-invalid") == "true"
     assert not sql("select id from equipment_items where name='" + code + "'")
     go("/management/equipment/new")
     fill(name=code, daily_rate="2.49", total_stock="1")

@@ -1,6 +1,6 @@
 <main class="page-wrap rental-flow cart-page">
     <a class="page-back" href="<?=esc(base_url('equipment'))?>">← Back to equipment</a>
-    <nav class="review-progress" aria-label="Booking progress"><span aria-current="step">1. Cart</span><span>2. Review booking</span><span>3. Confirmation</span></nav>
+    <nav class="review-progress" aria-label="Booking progress"><span aria-current="step">1. Cart</span><span>2. Review booking</span><span>3. Payment</span></nav>
     <header class="review-heading"><h1>Your rental cart</h1><p>All items in your cart will share the same pickup and return dates.</p></header>
     <?php if (!$items): ?>
         <section class="panel cart-empty">

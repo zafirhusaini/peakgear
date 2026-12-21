@@ -8,7 +8,8 @@ from playwright.sync_api import sync_playwright
 
 if not __debug__ or os.getenv("PGR_ISOLATED") != "yes":
     raise SystemExit("Use an isolated installation with assertions enabled.")
-base = "http://localhost/peakgear"
+base = os.getenv("PGR_BASE", "http://localhost/peakgear").rstrip("/")
+assert base in ("http://localhost/peakgear","http://localhost:8181/peakgear")
 port = int(os.getenv("PGR_PORT", "3306"))
 config = Path(".env").read_text().splitlines()
 assert "database.default.database = pgr_v3_test" in config
@@ -90,8 +91,20 @@ def book(t):
     submit(t, "#group-booking button.btn-green")
     assert "Review your booking" in t.locator("main").inner_text()
     submit(t, 'form[action$="/checkout/confirm"] button')
-    assert t.url.endswith("/receipt") and "No online payment was taken" in t.content()
+    assert t.url.endswith("/pay") and "Test checkout" in t.content(), (t.url,t.locator("body").inner_text()[:500])
     return t.url.split("/")[-2]
+
+
+def pay_fixture(page, rental):
+    assert "Test checkout" in page.content()
+    state = Path("writable/cache/payment-fixture")
+    state.write_text("paid")
+    try:
+        page.click("form[data-payment] button")
+        page.wait_for_url("**/payments/*")
+        assert sql(f"SELECT status FROM payments WHERE rental_id={rental}") == "paid"
+    finally:
+        state.unlink(missing_ok=True)
 
 
 with sync_playwright() as p:
@@ -102,19 +115,19 @@ with sync_playwright() as p:
     hiker, staff = page(), page()
     visit(hiker, "/")
     visit(hiker, "/equipment")
-    assert "0 results" in hiker.content()
+    assert "0 items found" in hiker.content()
     visit(hiker, "/register")
     fill(hiker, fullname="Pilot guest", email="guest@example.invalid", phone="0123456789",
          emergency="0123456789", password=pw, confirm=pw+"1")
     hiker.click("form.fields button.btn-green")
-    assert "same password" in hiker.locator("#confirm-error").inner_text()
+    assert "match" in hiker.locator("#confirm-error").inner_text()
     assert sql("SELECT COUNT(*) FROM users") == "0"
     visit(hiker, "/dashboard")
     assert hiker.url == base + "/login"
     staff_email = account(staff, admin=True)
-    visit(staff, "/management?months=3")
-    assert "No bookings recorded yet" in staff.content()
-    assert staff.evaluate("Chart.getChart('monthly').data.labels.length") == 3
+    visit(staff, "/management?months=6")
+    assert "No matching records" in staff.content()
+    assert staff.evaluate("Chart.getChart('monthly').data.labels.length") == 6
     for area in ("calendar", "reports", "customers", "condition", "utilisation", "equipment"):
         visit(staff, "/management/" + area)
     print("PASS empty installation, guest redirect and staff dashboards")
@@ -132,6 +145,7 @@ with sync_playwright() as p:
     for name, price in (("Pilot tent", "12.35"), ("Pilot pack", "3.05")):
         visit(staff, "/management/equipment/new")
         fill(staff, name=name, description="Pilot equipment", daily_rate=price, total_stock="4")
+        staff.locator("[name=photo]").set_input_files("public/assets/images/dusk.webp")
         submit(staff, "button.btn-green")
         assert "Equipment saved" in staff.content()
     assert sql("SELECT COUNT(DISTINCT item_code) FROM equipment_items") == "2"
@@ -145,13 +159,13 @@ with sync_playwright() as p:
     email = account(hiker)
     visit(hiker, "/profile")
     fill(hiker, fullname="   ")
-    submit(hiker)
+    hiker.click("form.account-fields button[type=submit]")
     assert sql(f"SELECT name FROM users WHERE email='{email}'") == "Pilot hiker"
     add(hiker, 1)
     add(hiker, 2)
     visit(hiker, "/cart")
     hiker.locator("article input[type=number]").first.fill("2")
-    submit(hiker, "article .btn-outline-green")
+    hiker.locator("article input[type=number]").first.blur()
     hiker.wait_for_selector("#group-booking button.btn-green:enabled")
     assert "27.75" in hiker.locator("#booking-estimate").inner_text()
     hiker.route("**/cart/availability?*", lambda route: route.abort())
@@ -166,7 +180,8 @@ with sync_playwright() as p:
     assert sql("SELECT COUNT(*) FROM rental_items WHERE rental_id=" + rental) == "2"
     hiker.reload()
     assert sql("SELECT COUNT(*) FROM rentals") == "1"
-    print("PASS two-item cart, update, network recovery, billing and receipt refresh")
+    pay_fixture(hiker, rental)
+    print("PASS two-item cart, update, network recovery, billing and payment")
 
     path = "/management/rentals/" + rental
     visit(staff, path)
@@ -204,16 +219,17 @@ with sync_playwright() as p:
     missed = book(hiker)
     sql("UPDATE rentals SET pickup_date='2020-01-01',return_due_date='2020-01-01' WHERE id=" + missed)
     visit(staff, "/management")
-    staff.click('a[href$="missed=1"]')
-    staff.click(f'main a[href$="/rentals/{missed}"]')
+    staff.click('main a[href$="status=missed"]')
+    staff.click(f'.collection-table a[href*="/rentals/{missed}?"][href$="#cancellation"]')
     if staff.locator("#cancellation").get_attribute("open") is None:
         staff.click("#cancellation summary")
     fill(staff, reason="   ")
-    submit(staff, 'form[action$="/cancel"] button')
+    staff.click('#cancellation button')
+    assert staff.locator("[name=reason]").get_attribute("aria-invalid")=="true"
     assert sql("SELECT status FROM rentals WHERE id=" + missed) == "confirmed"
     assert staff.locator("details").get_attribute("open") is not None
     fill(staff, reason="Closed after follow-up")
-    submit(staff, 'form[action$="/cancel"] button')
+    submit(staff, '#cancellation button')
     assert "Closed after follow-up" in staff.locator("main").inner_text()
     visit(hiker, "/bookings/" + missed)
     assert "Cancelled" in hiker.content() and "Closed after follow-up" not in hiker.content()
@@ -236,17 +252,17 @@ with sync_playwright() as p:
     assert staff.locator("main tbody tr").count() == 1
     visit(staff, "/management/rentals?status=cancelled")
     assert staff.locator("main tbody tr").count() == 2
-    visit(staff, "/management/reports?type=rentals&until=2020-01-02")
+    visit(staff, "/management/reports?type=rentals&period=custom&from=2020-01-01&until=2020-01-02")
     assert "RM 3.05" in staff.content()
     visit(staff, "/management/condition?damaged=1")
     assert staff.locator("main tbody tr").count() == 1
     visit(staff, "/management/calendar?item=1")
-    assert "2 remaining" in staff.content()
+    assert staff.locator(".av-table tr").filter(has_text="Pilot tent").locator(".av-cell").first.inner_text().strip() == "2"
     visit(hiker, "/equipment?q=Pilot&sort=low")
     assert "Pilot gear" in hiker.locator(".product").first.inner_text()
     hiker.click(".mobile-filter")
-    hiker.click("#filters a.btn")
-    assert "62 results" in hiker.content()
+    hiker.click("#filters .catalogue-reset a")
+    assert "62 items found" in hiker.content()
     print("PASS rental and condition filters, calendar, date total and catalogue reset")
     assert not problems, problems
     browser.close()
