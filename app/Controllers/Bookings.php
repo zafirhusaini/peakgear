@@ -27,6 +27,8 @@ class Bookings extends Site
             'q' => mb_substr(queryValue('q'), 0, 150),
             'date' => validDay(queryValue('date')) ? queryValue('date') : '',
             'status' => isset(Reports::COLLECTION_STATUSES[$status]) ? $status : '',
+            'tab' => in_array(queryValue('tab'), ['upcoming','ongoing','history'], true) ? queryValue('tab') : (match ($status) {'collected','overdue'=>'ongoing','returned','cancelled'=>'history',default=>'upcoming'}),
+            'due' => validDay(queryValue('due')) ? queryValue('due') : '',
         ];
     }
 
@@ -49,11 +51,15 @@ class Bookings extends Site
             $query->groupStart()->like('rental_code', $filters['q'])->orLike('customer_name', $filters['q'])->groupEnd();
         }
         if ($filters['date'] !== '') $query->where('pickup_date', $filters['date']);
+        if ($filters['due'] !== '') $query->where('return_due_date', $filters['due']);
 
         // Cards share the search and scheduled date, independent of the selected status.
         $groups = (clone $query)->select('collection_status')->selectCount('id', 'n')
             ->groupBy('collection_status')->get()->getResultArray();
         $counts = array_column($groups, 'n', 'collection_status');
+        $query->whereIn('collection_status', match ($filters['tab']) {
+            'ongoing'=>['collected','overdue'], 'history'=>['returned','cancelled'], default=>['awaiting','missed'],
+        });
         if ($filters['status'] !== '') $query->where('collection_status', $filters['status']);
         $query->orderBy("CASE
             WHEN collection_status='overdue' THEN 0
@@ -70,7 +76,7 @@ class Bookings extends Site
                 ->whereIn('rental_id', array_column($page['rows'], 'id'))->orderBy('equipment_id')->get()->getResultArray();
             foreach ($lines as $line) $equipment[$line['rental_id']][] = $line;
         }
-        return $this->page('Equipment Collection', 'management/collections',
+        return $this->page('Rental Operations', 'management/collections',
             $page + compact('filters', 'counts', 'equipment', 'error'));
     }
 

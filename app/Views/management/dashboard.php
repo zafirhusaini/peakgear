@@ -4,11 +4,11 @@
 <?php foreach (['total_equipment_types'=>['Equipment types','box-seam'],'confirmed_bookings'=>['Confirmed bookings','calendar-check'],'active_rentals'=>['Active rentals','box-arrow-up-right'],'available_equipment_units'=>['Available units','check-circle']] as $key=>[$label,$icon]): ?>
 <div class="panel dash-kpi"><span><i class="bi bi-<?=$icon?>" aria-hidden="true"></i> <?=esc($label)?></span><strong><?=intval($summary[$key])?></strong></div><?php endforeach ?></div>
 <?php $today=date('Y-m-d');
-$queues=['pickups'=>'status=confirmed&from='.$today.'&until='.$today,'returns_today'=>'due_today=1',
-'overdue'=>'overdue=1','upcoming'=>'status=confirmed&from='.date('Y-m-d',strtotime('tomorrow')).'&until='.date('Y-m-d',strtotime('+7 days'))]; ?>
-<section class="panel dash-section"><h2>Today's operations</h2><div class="dash-operations"><?php foreach (['pickups'=>"Today's pickups",'returns_today'=>"Today's returns",'overdue'=>'Overdue rentals','upcoming'=>'Next 7 days'] as $key=>$label): ?><div class="<?=$key==='overdue' && (int) ($operations[$key] ?? 0)>0?'text-danger':''?>"><a href="/management/rentals?<?=esc($queues[$key])?>"><?=esc($label)?> →</a><strong><?=intval($operations[$key]??0)?></strong></div><?php endforeach ?></div></section>
+$queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=>'tab=ongoing&status=collected&due='.$today,
+'overdue'=>'tab=ongoing&status=overdue','upcoming'=>'tab=upcoming&status=awaiting']; ?>
+<section class="panel dash-section"><h2>Today's operations</h2><div class="dash-operations"><?php foreach (['pickups'=>"Today's pickups",'returns_today'=>"Today's returns",'overdue'=>'Overdue rentals','upcoming'=>'Next 7 days'] as $key=>$label): ?><div class="<?=$key==='overdue' && (int) ($operations[$key] ?? 0)>0?'text-danger':''?>"><a href="<?=$key==='upcoming'?'/management/rentals?status=confirmed&amp;from='.date('Y-m-d',strtotime('tomorrow')).'&amp;until='.date('Y-m-d',strtotime('+7 days')):'/management/collections?'.esc($queues[$key])?>"><?=esc($label)?> →</a><strong><?=intval($operations[$key]??0)?></strong></div><?php endforeach ?></div></section>
 <?php if ($operations['missed']): ?>
-<p class="panel"><a href="/management/rentals?missed=1">Review missed collections (<?=intval($operations['missed'])?>) →</a> · The collection period has ended.</p>
+<p class="panel"><a href="/management/collections?tab=upcoming&amp;status=missed">Review missed collections (<?=intval($operations['missed'])?>) →</a> · The collection period has ended.</p>
 <?php endif ?>
 <div class="dash-heading"><h2 class="dash-title">Rental analytics</h2>
 <form id="trend-filter" class="d-flex align-items-center gap-2"><label for="months">Trends</label>

@@ -6,13 +6,13 @@ $today = date('Y-m-d');
 ?>
 <main class="page-wrap operations-page collection-page">
 <header class="admin-heading"><div>
-    <h1>Equipment Collection</h1>
+    <h1>Rental Operations</h1>
     <p>Verify each booking at pickup and inspect every item on return.</p>
 </div></header>
 <nav class="collection-counts" aria-label="Filter by collection status">
 <?php foreach ($icons as $key=>$icon):
     $selected = $filters['status'] === $key;
-    $params = array_replace($filters, ['status'=>$selected ? '' : $key]);
+    $params = array_replace($filters, ['status'=>$selected ? '' : $key, 'tab'=>match($key) {'collected','overdue'=>'ongoing','returned'=>'history',default=>'upcoming'}]);
 ?>
     <a href="?<?=esc(http_build_query($params))?>" class="phase-<?=$key?>" <?=$selected?'aria-current="true"':''?>>
         <span><i class="bi bi-<?=$icon?>" aria-hidden="true"></i><?=esc($labels[$key])?></span>
@@ -20,12 +20,19 @@ $today = date('Y-m-d');
     </a>
 <?php endforeach ?>
 </nav>
+<nav class="nav nav-pills gap-2 mb-3" aria-label="Rental workflow">
+<?php foreach (['upcoming'=>'Upcoming','ongoing'=>'Ongoing','history'=>'History'] as $key=>$label): ?>
+<a class="btn <?=$filters['tab']===$key?'btn-green':'btn-outline-green'?>" <?=$filters['tab']===$key?'aria-current="page"':''?> href="?<?=esc(http_build_query(['tab'=>$key]))?>"><?=esc($label)?></a>
+<?php endforeach ?>
+</nav>
 <form class="filters" data-manual-filters method="get" action="/management/collections">
+    <input type="hidden" name="tab" value="<?=esc($filters['tab'])?>">
     <label>Search<input class="form-control" name="q" maxlength="150" value="<?=esc($filters['q'])?>" placeholder="Booking reference or customer"></label>
     <label>Scheduled collection<input class="form-control" type="date" name="date" value="<?=esc($filters['date'])?>"></label>
+    <label>Return due<input class="form-control" type="date" name="due" value="<?=esc($filters['due'])?>"></label>
     <label>Status<select class="form-select" name="status">
         <option value="">All statuses</option>
-        <?php foreach ($labels as $key=>$label): ?>
+        <?php foreach ($labels as $key=>$label): if (!in_array($key, match($filters['tab']) {'ongoing'=>['collected','overdue'],'history'=>['returned','cancelled'],default=>['awaiting','missed']},true)) continue; ?>
         <option value="<?=$key?>" <?=$filters['status']===$key?'selected':''?>><?=esc($label)?></option>
         <?php endforeach ?>
     </select></label>
@@ -34,7 +41,7 @@ $today = date('Y-m-d');
 </form>
 <?php if ($error): ?><p class="alert alert-danger" role="alert"><?=esc($error)?></p><?php endif ?>
 <section class="panel admin-results">
-    <header class="admin-heading"><div><h2>Collection and return log</h2>
+    <header class="admin-heading"><div><h2><?=esc(match($filters['tab']) {'ongoing'=>'Ongoing rentals','history'=>'Rental history',default=>'Upcoming collections'})?></h2>
     <p><?=intval($count)?> <?=$count===1?'booking':'bookings'?> · Select a reference for history and inspection details.</p></div></header>
     <?php if (!$rows): ?><p class="muted my-4">No matching bookings. Try a different date, name or status.</p>
     <?php else: ?>

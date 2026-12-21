@@ -34,7 +34,7 @@ if ($section === 'rentals' && queryValue('source') === 'collections') $section =
 $current = $section === '' ? '' : '/'.$section;
 
 
-foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVENTORY','box-seam'],['/rentals','Rentals','OPERATIONS','calendar-check'],['/collections','Equipment Collection','','box-seam-fill'],
+foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVENTORY','box-seam'],['/collections','Rental Operations','OPERATIONS','box-seam-fill'],['/rentals','Rentals','','calendar-check'],
 ['/calendar','Availability','', 'calendar3'],
 ['/customers','Customers','','people'],
 
@@ -43,7 +43,31 @@ foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVE
 ['/utilisation','Utilisation','','bar-chart'],
 ['/reports','Reports','REPORTING','file-earmark-bar-graph']] as [$path,$name,$group,$icon]): ?>
 <?php if ($group): ?><small><?=$group?></small><?php endif ?><a class="navitem <?=$current === $path ? 'active' : ''?>" <?=$current === $path ? 'aria-current="page"' : ''?> title="<?=$name?>" aria-label="<?=$name?>" href="/management<?=$path?>"><i class="bi bi-<?=$icon?>"></i><span class="label"><?=$name?></span></a><?php endforeach ?></nav></aside><div class="workspace"><header class="topbar"><div class="d-flex align-items-center gap-3"><button id="toggle" class="toggle" aria-label="Toggle management navigation" aria-controls="side" aria-expanded="true"><i class="bi bi-list"></i></button><span class="crumb"><a href="/management">Management</a> <i class="bi bi-chevron-right" aria-hidden="true"></i> <?=esc($title)?></span>
-<span class="mobile-office">PeakGear Rent</span></div><?=view('includes/accountmenu')?></header>
+<span class="mobile-office">PeakGear Rent</span></div><div class="d-flex align-items-center gap-2">
+<?php
+$notificationDay = (new DateTimeImmutable('now', new DateTimeZone('Asia/Kuala_Lumpur')))->format('Y-m-d');
+$pending = db_connect()->query("SELECT
+    COALESCE(SUM(status='confirmed' AND pickup_date=?),0) AS pickups,
+    COALESCE(SUM(status='picked_up' AND return_due_date=?),0) AS returns_today,
+    COALESCE(SUM(status='picked_up' AND return_due_date<?),0) AS overdue,
+    COALESCE(SUM(status='confirmed' AND return_due_date<?),0) AS missed
+    FROM rentals", array_fill(0,4,$notificationDay))->getRowArray();
+$notificationTotal = array_sum($pending);
+$notificationLinks = [
+    'pickups'=>["Today's pickups",['tab'=>'upcoming','status'=>'awaiting','date'=>$notificationDay]],
+    'returns_today'=>["Today's returns",['tab'=>'ongoing','status'=>'collected','due'=>$notificationDay]],
+    'overdue'=>['Overdue returns',['tab'=>'ongoing','status'=>'overdue']],
+    'missed'=>['Missed collections',['tab'=>'upcoming','status'=>'missed']],
+];
+?>
+<div class="dropdown">
+<button type="button" class="btn btn-outline-green position-relative" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Rental notifications, <?=intval($notificationTotal)?> pending"><i class="bi bi-bell" aria-hidden="true"></i><?php if ($notificationTotal): ?> <span class="badge bg-danger"><?=intval($notificationTotal)?></span><?php endif ?></button>
+<div class="dropdown-menu dropdown-menu-end shadow p-2" style="min-width: 230px">
+<h2 class="dropdown-header">Rental notifications</h2>
+<?php foreach ($notificationLinks as $key=>[$label,$params]): ?>
+<a class="dropdown-item d-flex justify-content-between gap-3" href="<?=esc(base_url('management/collections').'?'.http_build_query($params))?>"><?=esc($label)?> <strong><?=intval($pending[$key])?></strong></a>
+<?php endforeach ?>
+</div></div><?=view('includes/accountmenu')?></div></header>
 <?php else: ?>
 <header class="mast">
 <div class="wrap bar">
