@@ -1,22 +1,22 @@
-<main class="page-wrap dashboard">
-<div class="dash-heading"><div><h1>Dashboard</h1><p>Net revenue · <?=rm_currency($summary['net_revenue'])?> <a href="/management/payments">View payments →</a></p></div></div>
+<main class="page-wrap dashboard bi-dashboard">
+<div class="dash-heading"><div><h1>Dashboard</h1><p>Business overview · <?=date('D, j M Y')?></p></div><a href="/management/reports" class="btn btn-outline-green">View reports →</a></div>
 <div class="dash-kpis">
-<?php foreach (['total_equipment_types'=>['Equipment types','box-seam'],'confirmed_bookings'=>['Open reservations','calendar-check'],'active_rentals'=>['Active rentals','box-arrow-up-right'],'available_equipment_units'=>['Available units','check-circle']] as $key=>[$label,$icon]): ?>
-<div class="panel dash-kpi"><span><i class="bi bi-<?=$icon?>" aria-hidden="true"></i> <?=esc($label)?></span><strong><?=intval($summary[$key])?></strong></div><?php endforeach ?></div>
+<?php foreach (['net_revenue'=>['Net revenue','All time · actual payments'],'confirmed_bookings'=>['Open reservations','Includes missed collections'],'active_rentals'=>['Active rentals','Includes overdue rentals'],'available_equipment_units'=>['Available units','Available today'],'total_equipment_types'=>['Equipment types','Active catalogue']] as $key=>[$label,$context]): ?>
+<div class="panel dash-kpi"><span><?=esc($label)?></span><strong><?=$key==='net_revenue'?rm_currency($summary[$key]):number_format((int)$summary[$key])?></strong><small><?=esc($context)?></small></div>
+<?php endforeach ?></div>
 <?php $today=date('Y-m-d');
-$queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=>'tab=ongoing&status=collected&due='.$today,
-'overdue'=>'tab=ongoing&status=overdue','upcoming'=>'tab=upcoming&status=awaiting']; ?>
-<section class="panel dash-section"><h2>Today's operations</h2><div class="dash-operations"><?php foreach (['pickups'=>"Today's pickups",'returns_today'=>"Today's returns",'overdue'=>'Overdue rentals','upcoming'=>'Next 7 days'] as $key=>$label): ?><div class="<?=$key==='overdue' && (int) ($operations[$key] ?? 0)>0?'text-danger':''?>"><a href="<?=$key==='upcoming'?'/management/rentals?status=confirmed&amp;from='.date('Y-m-d',strtotime('tomorrow')).'&amp;until='.date('Y-m-d',strtotime('+7 days')):'/management/collections?'.esc($queues[$key])?>"><?=esc($label)?> →</a><strong><?=intval($operations[$key]??0)?></strong></div><?php endforeach ?></div></section>
-<?php if ($operations['missed']): ?>
-<p class="panel"><a href="/management/collections?tab=upcoming&amp;status=missed">Review missed collections (<?=intval($operations['missed'])?>) →</a> · The collection period has ended.</p>
-<?php endif ?>
+$queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=>'tab=ongoing&status=collected&due='.$today,'overdue'=>'tab=ongoing&status=overdue','missed'=>'tab=upcoming&status=missed']; ?>
+<section class="panel dash-section"><div class="dash-heading"><h2>Operational priorities</h2><a href="/management/collections">Open work queue →</a></div><div class="dash-operations">
+<?php foreach (['overdue'=>'Overdue rentals','missed'=>'Missed collections','pickups'=>"Today's pickups",'returns_today'=>"Today's returns",'upcoming'=>'Next 7 days'] as $key=>$label): $urgent=in_array($key,['overdue','missed'],true)&&(int)($operations[$key]??0)>0; ?>
+<a class="operation-tile <?=$urgent?'operation-urgent':''?>" href="<?=$key==='upcoming'?'/management/rentals?status=confirmed&amp;from='.date('Y-m-d',strtotime('tomorrow')).'&amp;until='.date('Y-m-d',strtotime('+7 days')):'/management/collections?'.esc($queues[$key])?>"><span><?=esc($label)?></span><strong><?=number_format((int)($operations[$key]??0))?></strong><small><?=$urgent?'Needs attention':'View bookings'?> →</small></a>
+<?php endforeach ?></div></section>
 <div class="dash-heading"><h2 class="dash-title">Rental analytics</h2>
 <form id="trend-filter" class="d-flex align-items-center gap-2"><label for="months">Trends</label>
 <select class="form-select w-auto" name="months" id="months">
 <?php foreach (['all'=>'All time',36=>'3 years',24=>'2 years',12=>'1 year',6=>'6 months'] as $period=>$label): ?><option value="<?=$period?>" <?=$months===$period?'selected':''?>><?=esc($label)?></option><?php endforeach ?>
-</select><span id="trend-feedback" role="status" class="small"></span><noscript><button class="btn btn-outline-green">Apply</button></noscript></form></div><div class="dash-analytics"><section class="panel dash-section"><h2>Monthly rental trends</h2><div class="chart-box"><canvas id="monthly" role="img" aria-label="Monthly rental trends"></canvas></div></section><section class="panel dash-section"><h2>Rental status distribution</h2><?php if (!array_sum($series) && !$recent): ?><p>No bookings recorded yet.</p><?php endif ?>
+</select><span id="trend-feedback" role="status" class="small"></span><noscript><button class="btn btn-outline-green">Apply</button></noscript></form></div><div class="dash-analytics"><section class="panel dash-section"><h2>Monthly booking trends</h2><p class="chart-context">Bookings created by month · all statuses</p><div class="chart-box"><canvas id="monthly" role="img" aria-label="Monthly rental trends"></canvas></div></section><section class="panel dash-section"><h2>Rental status distribution</h2><p class="chart-context">All-time booking lifecycle</p><?php if (!array_sum(array_map('intval',[$summary['confirmed_bookings'],$summary['active_rentals'],$summary['completed_rentals'],$summary['cancelled_rentals']]))): ?><p>No bookings recorded yet.</p><?php endif ?>
 <div class="chart-box"><canvas id="statuses" role="img" aria-label="Rental status distribution"></canvas></div></section></div>
-<h2 class="dash-title">Inventory overview</h2><div class="dash-inventory"><section class="panel dash-section"><h2>Inventory summary</h2><?php foreach (['total_equipment_units'=>'Total units','available_equipment_units'=>'Available units','rented'=>'Rented units','company_held_units'=>'Company-held units','damaged_equipment_units'=>'Damaged units'] as $key=>$label): ?><div class="dash-row"><span><?=esc($label)?></span><strong><?=intval($key==='rented'?$rented:$summary[$key])?></strong></div><?php endforeach ?><?php $percent = $summary['total_equipment_units'] ? min(100, round(100*$summary['available_equipment_units']/$summary['total_equipment_units'])) : 0; ?><label for="stock-progress">Equipment availability · <?=$percent?>%</label><progress id="stock-progress" max="100" value="<?=$percent?>"></progress></section><section class="panel dash-section"><h2>Most booked equipment</h2><?php if (!$top): ?><p>No booked equipment yet.</p><?php endif ?>
+<h2 class="dash-title">Inventory overview</h2><div class="dash-inventory"><section class="panel dash-section"><h2>Inventory summary</h2><p class="chart-context">Current stock · categories may overlap</p><?php foreach (['total_equipment_units'=>'Total units','available_equipment_units'=>'Available units','rented'=>'Rented units','company_held_units'=>'Company-held units','damaged_equipment_units'=>'Damaged units'] as $key=>$label): ?><div class="dash-row"><span><?=esc($label)?></span><strong><?=intval($key==='rented'?$rented:$summary[$key])?></strong></div><?php endforeach ?><?php $percent = $summary['total_equipment_units'] ? min(100, round(100*$summary['available_equipment_units']/$summary['total_equipment_units'])) : 0; ?><label for="stock-progress">Equipment availability · <?=$percent?>%</label><progress id="stock-progress" max="100" value="<?=$percent?>"></progress></section><section class="panel dash-section"><h2>Most booked equipment</h2><p class="chart-context">Top 5 by units booked · excluding cancellations</p><?php if (!$top): ?><p>No booked equipment yet.</p><?php endif ?>
 <div class="chart-box"><canvas id="top-gear" role="img" aria-label="Most rented equipment"></canvas></div></section></div>
 <section class="panel dash-section"><div class="dash-heading"><h2>Recent rentals</h2><a href="/management/rentals">View all rentals →</a></div><?=view('includes/table',['rows'=>$recent,'columns'=>['rental_code','customer_name','pickup_date','return_due_date','total_amount','status','payment_status'],'showCollection'=>true,'link'=>'/management/rentals/','dashboardFormatting'=>true])?></section>
 <?php if ($shortages): ?><section class="panel"><h2 class="h5">Reservations above usable stock</h2>
@@ -26,9 +26,36 @@ $queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=
 <div id="trend-data" hidden style="display:none">
 <?php foreach ($series as $month=>$count): ?><span class="me-3"><?=esc($month)?> · <?=$count?></span><?php endforeach ?></div>
 
+<style>
+.bi-dashboard{padding-top:1.25rem;padding-bottom:2rem}
+.bi-dashboard > .dash-heading{margin-bottom:1rem}
+.bi-dashboard .dash-kpis{grid-template-columns:repeat(5,minmax(0,1fr));gap:.75rem;margin-bottom:1rem}
+.bi-dashboard .dash-kpi{min-height:0;padding:.85rem 1rem!important;gap:.35rem}
+.bi-dashboard .dash-kpi strong{font-size:clamp(1.15rem,1.8vw,1.65rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bi-dashboard .dash-kpi small,.bi-dashboard .chart-context{font-size:.75rem;color:#61736a}
+.bi-dashboard .dash-section{padding:1rem!important;margin-bottom:1rem!important}
+.bi-dashboard .dash-section h2{margin:0 0 .5rem}
+.bi-dashboard .dash-operations{grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem}
+.bi-dashboard .operation-tile{display:flex;flex-direction:column;gap:.25rem;padding:.65rem .8rem;border-left:2px solid #dce5dc;text-decoration:none;color:inherit;min-width:0}
+.bi-dashboard .operation-tile strong{font-size:1.55rem;margin:0;font-variant-numeric:tabular-nums}
+.bi-dashboard .operation-tile small{font-size:.72rem;color:#52685b}
+.bi-dashboard .operation-urgent{border-color:#a64238;background:#fbefeb;color:#923b32}
+.bi-dashboard .operation-urgent small{color:inherit}
+.bi-dashboard .operation-tile:hover{background:#eef3ed}
+.bi-dashboard a:focus-visible{outline:2px solid #245b40;outline-offset:3px}
+.bi-dashboard .dash-analytics,.bi-dashboard .dash-inventory{gap:.75rem;margin-bottom:1rem}
+.bi-dashboard .dash-analytics{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.bi-dashboard .dash-inventory{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr)}
+.bi-dashboard .chart-box{height:210px;position:relative}
+.bi-dashboard .chart-context{margin:0 0 .65rem}
+.bi-dashboard .dash-title{margin:.7rem 0}
+.bi-dashboard .dash-row{padding:.35rem 0}
+@media(max-width:1100px){.bi-dashboard .dash-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.bi-dashboard .dash-operations{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.bi-dashboard .dash-kpis,.bi-dashboard .dash-operations{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-dashboard .dash-analytics,.bi-dashboard .dash-inventory{grid-template-columns:minmax(0,1fr)}}
+</style>
 <script src="/assets/vendor/chart.umd.min.js"></script><script>
-const monthlyChart = new Chart(document.getElementById('monthly'),{type:'line',data:{labels:<?=json_encode(array_map(static fn ($month) => (new DateTimeImmutable($month.'-01'))->format('M Y'), array_keys($series)))?>,datasets:[{label:'Bookings',data:<?=json_encode(array_values($series))?>,borderColor:'#245b40',backgroundColor:'#dce9df',tension:.25}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
-new Chart(document.getElementById('statuses'),{type:'doughnut',data:{labels:['Reserved','Active','Completed','Cancelled'],datasets:[{data:<?=json_encode(array_map('intval',[$summary['confirmed_bookings'],$summary['active_rentals'],$summary['completed_rentals'],$summary['cancelled_rentals']]))?>,backgroundColor:['#587c68','#c58a38','#244737','#aaa89c']}]},options:{maintainAspectRatio:false}});
+const monthlyChart = new Chart(document.getElementById('monthly'),{type:'line',data:{labels:<?=json_encode(array_map(static fn ($month) => (new DateTimeImmutable($month.'-01'))->format('M Y'), array_keys($series)))?>,datasets:[{label:'Bookings',data:<?=json_encode(array_values($series))?>,borderColor:'#245b40',backgroundColor:'#dce9df',tension:.2,pointRadius:2,pointHoverRadius:5,fill:true}]},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8}},y:{beginAtZero:true,ticks:{precision:0}}}}});
+new Chart(document.getElementById('statuses'),{type:'doughnut',data:{labels:['Reserved','Active','Completed','Cancelled'],datasets:[{data:<?=json_encode(array_map('intval',[$summary['confirmed_bookings'],$summary['active_rentals'],$summary['completed_rentals'],$summary['cancelled_rentals']]))?>,backgroundColor:['#8ba99a','#c58a38','#244737','#aaa89c'],borderWidth:2}]},options:{maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,usePointStyle:true,padding:12}}}}});
 new Chart(document.getElementById('top-gear'),{type:'bar',data:{labels:<?=json_encode(array_column($top,'name'),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>,datasets:[{label:'Units booked',data:<?=json_encode(array_map('intval',array_column($top,'units')))?>,backgroundColor:'#587c68'}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{precision:0}}}}});
 const trendSelect = document.getElementById('months');
 const trendFeedback = document.getElementById('trend-feedback');
