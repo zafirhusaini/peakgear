@@ -8,12 +8,12 @@
 <p>Rent camping and hiking gear for your next adventure, from a day on the trail to a weekend under the stars.</p>
 <div class="home-hero-actions"><a class="btn gold" href="/equipment">Explore equipment <i class="bi bi-arrow-right" aria-hidden="true"></i></a><a class="home-hero-guide" href="/how-it-works">How it works <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>
 </div>
-<a class="home-scroll-link" href="#trip-finder">Plan your trip <i class="bi bi-arrow-down" aria-hidden="true"></i></a></section></div>
+</section></div>
 <div class="wrap home-main">
-<form id="trip-finder" class="finder" action="/equipment" data-dates>
-<div><strong>Plan your trip</strong><span>Check gear for your dates</span></div>
+<form id="trip-finder" class="finder" action="/equipment" data-dates aria-label="Find available equipment by rental dates">
+<div class="finder-intro"><strong>Plan your trip</strong><span>Find available gear for your dates.</span></div>
 <?=view('includes/dates',compact('start','end'))?>
-<button class="btn btn-green"><i class="bi bi-search"></i> Find gear</button>
+<button class="btn btn-green"><i class="bi bi-search" aria-hidden="true"></i> Find gear</button>
 </form>
 <section class="block home-categories">
 <span class="eyebrow">01 / Explore the collection</span><div class="headline"><h2>Gear for every adventure.</h2><a href="/equipment">View all gear <i class="bi bi-arrow-right"></i></a></div>
