@@ -185,9 +185,13 @@ with sync_playwright() as p:
     page()
     go("/management/rentals/" + ref)
     pdf("/management/rentals/" + ref + "/pdf")
-    submit("[data-confirm] button")
-    t.locator("input[type=number]").first.fill("1")
-    submit("[data-confirm] button")
+    for check in t.locator('#verification [type=checkbox]').all():
+        check.check()
+    submit("#verification button")
+    t.locator("#verification input[type=number]").first.fill("1")
+    for check in t.locator('#verification [type=checkbox]').all():
+        check.check()
+    submit("#verification button")
     assert sql("select status from rentals where id=" + ref) == "returned"
     print("Inspection passed")
     for typ in ["rentals", "inventory", "adjustments"]:

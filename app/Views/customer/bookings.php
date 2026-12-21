@@ -12,8 +12,11 @@
 <form class="filters<?= $admin ? '' : ' panel booking-filters' ?>" <?= $admin ? 'id="operations-rental-filters" data-manual-filters method="get" action="'.esc(base_url('management/rentals'),'attr').'"' : 'id="booking-filters"' ?>>
 <label>Search<input class="form-control" name="q" maxlength="150" placeholder="<?= $admin ? 'Booking reference or customer' : 'Booking reference' ?>" value="<?=esc(queryValue('q'))?>"></label>
 <label>Status<select class="form-select" name="status"><option value="">All statuses</option>
-<?php foreach (['confirmed','picked_up','returned','cancelled'] as $s): ?>
-<option value="<?=$s?>" <?=queryValue('status')===$s?'selected':''?>><?=$s==='picked_up'?'Collected':ucfirst(str_replace('_',' ',$s))?></option>
+<?php foreach (\App\Libraries\Reports::COLLECTION_STATUSES as $s=>$label): ?>
+<option value="<?=$s?>" <?=queryValue('status')===$s?'selected':''?>><?=esc($label)?></option>
+<?php endforeach ?>
+<?php foreach (['confirmed'=>'Confirmed (including missed)', 'picked_up'=>'Collected (including overdue)'] as $s=>$label): ?>
+<?php if (queryValue('status')===$s): ?><option value="<?=$s?>" selected><?=esc($label)?></option><?php endif ?>
 <?php endforeach ?></select></label>
 <?php if ($admin): ?><details class="rental-more" <?= (queryValue('from') || queryValue('until') || queryValue('missed') || queryValue('overdue') || queryValue('due_today')) ? 'open' : '' ?>><summary>More filters</summary><div class="rental-more-grid"><div class="rental-date-group"><span class="rental-filter-caption">Pickup date range</span><div class="rental-date-fields"><?php foreach (['from','until'] as $d): ?><label>Pickup <?=$d==='from'?'from':'until'?><input type="date" class="form-control" name="<?=$d?>" value="<?=esc(queryValue($d))?>"></label><?php endforeach; ?></div></div><fieldset class="rental-flags"><legend class="rental-filter-caption">Rental conditions</legend><?php endif ?>
 <?php if ($admin): ?>
@@ -25,7 +28,7 @@
 <?php if (!$admin): ?><div class="booking-history-heading"><h2>Booking history</h2><span>Newest first</span></div><?php endif ?>
 <section class="<?= $admin ? 'panel admin-results' : 'booking-results' ?>" aria-label="Bookings">
 <?php if ($admin): ?><h2>Rental records</h2><?php endif ?>
-<?=$admin?view('includes/table',['rows'=>$rows,'columns'=>['rental_code','customer_name','pickup_date','return_due_date','status','total_amount','is_overdue'],'link'=>'/management/rentals/']):view('includes/rentals',['entries'=>$rows,'bookingCards'=>true])?>
+<?=$admin?view('includes/table',['rows'=>$rows,'columns'=>['rental_code','customer_name','pickup_date','return_due_date','status','total_amount' ],'showCollection'=>true,'link'=>'/management/rentals/']):view('includes/rentals',['entries'=>$rows,'bookingCards'=>true])?>
 </section>
 <?=view('includes/pages',compact('pages','page'))?>
 <?php if ($admin): ?><script>(()=>{const f=document.getElementById("operations-rental-filters"),a=f.elements.from,b=f.elements.until;function check(){b.min=a.value; const error=a.value&&b.value&&b.value<a.value?"Pickup until must be on or after pickup from.":"";b.setCustomValidity(error);document.getElementById("rental-date-error").textContent=error;}a.addEventListener("change",check);b.addEventListener("change",check);f.addEventListener("submit",check);check();})();</script><?php endif ?>

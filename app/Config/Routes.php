@@ -42,6 +42,7 @@ $routes->group('management', ['filter'=>'role:admin'], static function ($r) {
     $r->post('equipment/(:num)', 'Gear::save/$1');
     $r->post('equipment/(:num)/delete', 'Gear::remove/$1');
     $r->post('equipment/(:num)/adjust', 'Gear::adjust/$1');
+    $r->get('collections', 'Bookings::collections');
     $r->get('rentals', 'Bookings::listing');
     $r->get('rentals/(:num)', 'Bookings::detail/$1');
     $r->get('rentals/(:num)/pdf', 'Bookings::slip/$1');

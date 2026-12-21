@@ -170,10 +170,14 @@ with sync_playwright() as p:
 
     path = "/management/rentals/" + rental
     visit(staff, path)
+    for checkbox in staff.locator('#verification [type=checkbox]').all():
+        checkbox.check()
     submit(staff, 'form[action$="/collect"] button')
     assert "Return inspection" in staff.content()
     staff.locator('[name="items[1][damaged_qty]"]').fill("1")
     staff.locator('[name="items[1][notes]"]').fill("Synthetic inspection")
+    for checkbox in staff.locator('#verification [type=checkbox]').all():
+        checkbox.check()
     submit(staff, 'form[action$="/return"] button')
     assert "Inspected by Pilot staff" in staff.content()
     assert sql("SELECT damaged_stock FROM equipment_items WHERE id=1") == "1"
@@ -202,7 +206,8 @@ with sync_playwright() as p:
     visit(staff, "/management")
     staff.click('a[href$="missed=1"]')
     staff.click(f'main a[href$="/rentals/{missed}"]')
-    staff.click("summary")
+    if staff.locator("#cancellation").get_attribute("open") is None:
+        staff.click("#cancellation summary")
     fill(staff, reason="   ")
     submit(staff, 'form[action$="/cancel"] button')
     assert sql("SELECT status FROM rentals WHERE id=" + missed) == "confirmed"

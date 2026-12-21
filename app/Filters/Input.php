@@ -16,10 +16,24 @@ class Input implements FilterInterface
             }
         }
         $path = trim($request->getUri()->getRoutePath(), '/');
-        if (array_key_exists('source', $request->getGet()) && ($path !== 'rental-policy' || $request->getGet('source') !== 'review')) return $this->invalid();
+        $route = preg_replace('~/[0-9]+(?=/|$)~', '/#', $path);
+        $collectionRoute = in_array($route, [
+            'management/collections', 'management/rentals/#', 'management/rentals/#/collect',
+            'management/rentals/#/return', 'management/rentals/#/cancel',
+        ], true);
+        if (array_key_exists('source', $request->getGet())) {
+            $source = $request->getGet('source');
+            if (!(($path === 'rental-policy' && $source === 'review')
+                || ($collectionRoute && $source === 'collections'))) return $this->invalid();
+        }
+        $statuses = ['confirmed','picked_up','returned','cancelled'];
+        if ($collectionRoute || in_array($path, ['bookings', 'management/rentals'], true)) {
+            $phases = array_keys(\App\Libraries\Reports::COLLECTION_STATUSES);
+            $statuses = $collectionRoute ? $phases : array_merge($statuses, $phases);
+        }
         $enums = [
             'category'=>in_array($path,['management/calendar','management/utilisation','management/utilisation/pdf','management/condition'],true) ? [...\App\Controllers\Shop::CATEGORIES,'all'] : \App\Controllers\Shop::CATEGORIES,
-            'status'=>$path==='management/equipment' ? ['Available','Unavailable','Inactive'] : ['confirmed','picked_up','returned','cancelled'],
+            'status'=>$path==='management/equipment' ? ['Available','Unavailable','Inactive'] : $statuses,
             'action'=>\App\Controllers\Gear::TYPES,
             'type'=>['rentals','inventory','adjustments'],
             'period'=>['all','today','week','month','last_month','year','custom'],
@@ -48,7 +62,6 @@ class Input implements FilterInterface
         if ($request->getMethod() !== 'POST') return;
 
         // Keep the browser's writable fields separate from server-owned data.
-        $route = preg_replace('~/[0-9]+(?=/|$)~', '/#', $path);
         $profile = ['fullname','email','phone','emergency'];
         $gear = ['name','description','category','daily_rate','active'];
         $fields = match ($route) {
@@ -62,14 +75,15 @@ class Input implements FilterInterface
             'management/equipment' => [...$gear, 'total_stock'],
             'management/equipment/#' => $gear,
             'management/equipment/#/adjust' => ['quantity','reason','type'],
-            'management/rentals/#/return' => ['items'],
+            'management/rentals/#/collect' => ['verified'],
+            'management/rentals/#/return' => ['items','verified'],
             'management/rentals/#/cancel' => ['reason'],
-            default => [], // logout, cancel, delete and collect need only CSRF
+            default => [], // logout, cancel, and delete need only CSRF
         };
         $fields[] = csrf_token();
         foreach ($request->getPost() as $key=>$value) {
             if (!in_array($key, $fields, true)
-                || (!is_string($value) && !in_array($key, ['items','selected','quantities'], true))) {
+                || (!is_string($value) && !in_array($key, ['items','selected','quantities','verified'], true))) {
                 return $this->invalid();
             }
         }

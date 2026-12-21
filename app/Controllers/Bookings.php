@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Reports;
 use CodeIgniter\Exceptions\PageNotFoundException;
 
 class Bookings extends Site
@@ -12,17 +13,72 @@ class Bookings extends Site
         if (session('role') !== 'admin' && $r['user_id'] != session('uid')) {
             throw PageNotFoundException::forPageNotFound();
         }
-        $report = \App\Libraries\Reports::query('rental_report')->where('id', $id)->get()->getRowArray();
+        $report = Reports::query('rental_report')->where('id', $id)->get()->getRowArray();
         if (session('role') === 'admin' && $r['status'] === 'cancelled') {
             $report['staffNotes'] = $r['remarks'];
         }
         return $report;
     }
+    // Carry only recognised filters through the existing rental detail and POST routes.
+    private function collectionFilters(): array
+    {
+        $status = queryValue('status');
+        return [
+            'q' => mb_substr(queryValue('q'), 0, 150),
+            'date' => validDay(queryValue('date')) ? queryValue('date') : '',
+            'status' => isset(Reports::COLLECTION_STATUSES[$status]) ? $status : '',
+        ];
+    }
+
+    private function collectionContext(): string
+    {
+        if (session('role') !== 'admin' || queryValue('source') !== 'collections') return '';
+        return '?'.http_build_query(['source'=>'collections', 'page'=>max(1, (int)queryValue('page'))] + $this->collectionFilters());
+    }
+
+    public function collections()
+    {
+        $filters = $this->collectionFilters();
+        $query = Reports::query('rental_report');
+        $error = '';
+        if ($filters['date'] !== queryValue('date') || $filters['status'] !== queryValue('status')) {
+            $error = 'Choose a valid collection date and status or reset the filters.';
+            $query->where('1=0', null, false);
+        }
+        if ($filters['q'] !== '') {
+            $query->groupStart()->like('rental_code', $filters['q'])->orLike('customer_name', $filters['q'])->groupEnd();
+        }
+        if ($filters['date'] !== '') $query->where('pickup_date', $filters['date']);
+
+        // Cards share the search and scheduled date, independent of the selected status.
+        $groups = (clone $query)->select('collection_status')->selectCount('id', 'n')
+            ->groupBy('collection_status')->get()->getResultArray();
+        $counts = array_column($groups, 'n', 'collection_status');
+        if ($filters['status'] !== '') $query->where('collection_status', $filters['status']);
+        $query->orderBy("CASE
+            WHEN collection_status='overdue' THEN 0
+            WHEN collection_status='awaiting' AND pickup_date <= CURDATE() THEN 1
+            WHEN collection_status='collected' THEN 2
+            WHEN collection_status='missed' THEN 3
+            WHEN collection_status='awaiting' THEN 4 ELSE 5 END", '', false)
+            ->orderBy("CASE WHEN status='confirmed' THEN pickup_date WHEN status='picked_up' THEN return_due_date END", 'ASC', false)
+            ->orderBy('id', 'DESC');
+        $page = resultPage($query);
+        $equipment = [];
+        if ($page['rows']) {
+            $lines = Reports::query('rental_details')->select('rental_id,equipment_name,quantity')
+                ->whereIn('rental_id', array_column($page['rows'], 'id'))->orderBy('equipment_id')->get()->getResultArray();
+            foreach ($lines as $line) $equipment[$line['rental_id']][] = $line;
+        }
+        return $this->page('Equipment Collection', 'management/collections',
+            $page + compact('filters', 'counts', 'equipment', 'error'));
+    }
+
     public function listing()
     {
         $db = db_connect();
         $customer = null;
-        $q = \App\Libraries\Reports::query('rental_report', 'r');
+        $q = Reports::query('rental_report', 'r');
         $admin = session('role') === 'admin';
         if (!$admin) {
             $q->select('r.*')->join('rentals b', 'b.id=r.id')->where('b.user_id', session('uid'));
@@ -32,6 +88,9 @@ class Bookings extends Site
         }
         foreach (($admin ? ['status' => 'r.status','from' => 'r.pickup_date >=','until' => 'r.pickup_date <='] : ['status' => 'r.status']) as $key => $col) {
             if ($value = queryValue($key)) {
+                if ($key === 'status' && isset(Reports::COLLECTION_STATUSES[$value])) {
+                    $col = 'r.collection_status';
+                }
                 $q->where($col, $value);
             }
         }
@@ -60,7 +119,7 @@ class Bookings extends Site
     public function confirmation($id)
     {
         $r = $this->rental($id);
-        if ($r['status'] !== 'confirmed') {
+        if ($r['collection_status'] !== 'awaiting') {
             return redirect()->to(base_url('bookings/'.$id));
         }
         return $this->page('Booking confirmed', 'customer/detail', [
@@ -70,13 +129,13 @@ class Bookings extends Site
 
     private function lines($id)
     {
-        return \App\Libraries\Reports::query('rental_details')->where('rental_id', $id)
+        return Reports::query('rental_details')->where('rental_id', $id)
             ->orderBy('equipment_id')->get()->getResultArray();
     }
     public function detail($id)
     {
         $r = $this->rental($id);
-        return $this->page('Rental details', 'customer/detail', ['r'=>$r, 'rows'=>$this->lines($id)]);
+        return $this->page('Rental details', 'customer/detail', ['r'=>$r, 'rows'=>$this->lines($id), 'context'=>$this->collectionContext()]);
     }
     public function receipt($id)
     {
@@ -91,7 +150,7 @@ class Bookings extends Site
             $r['rental_code'],
             ['equipment_name','quantity','daily_rate','subtotal'],
             $this->lines($id),
-            $r['customer_name'].' · '.$r['pickup_date'].' to '.$r['return_due_date'].' · '.$r['status'],
+            $r['customer_name'].' · '.$r['pickup_date'].' to '.$r['return_due_date'].' · '.Reports::COLLECTION_STATUSES[$r['collection_status']],
             $r['total_amount']
         );
     }
@@ -102,28 +161,45 @@ class Bookings extends Site
     }
     public function staffCancel($id)
     {
-        $url = '/management/rentals/'.$id;
+        $url = '/management/rentals/'.$id.$this->collectionContext();
         if (!$this->validateData($this->request->getPost(), ['reason'=>'required|string|max_length[1000]'])) {
-            return $this->invalid($url);
+            return $this->fieldError($url, 'reason', 'Enter a cancellation reason of up to 1,000 characters.');
         }
         return $this->changeRental('staff_cancel', [$id, session('uid'), ['reason'=>$this->request->getPost('reason')]],
             $url, 'Booking cancelled. The reason is recorded in the staff timeline.');
     }
+    private function verifiedKit($id): bool
+    {
+        $checked = $this->request->getPost('verified');
+        if (!is_array($checked) || !$checked) return false;
+        $lines = $this->lines($id);
+        if (count($checked) !== count($lines)) return false;
+        foreach ($lines as $line) {
+            if (($checked[$line['equipment_id']] ?? null) !== (string)$line['quantity']) return false;
+        }
+        return true;
+    }
+
     public function collect($id)
     {
-        return $this->changeRental('collect', [$id,session('uid')], '/management/rentals/'.$id, 'Collection recorded.');
+        $url = '/management/rentals/'.$id.$this->collectionContext();
+        if (!$this->verifiedKit($id)) {
+            return redirect()->to(base_url(ltrim($url, '/')))->with('error', 'Verify every item and quantity before collection.');
+        }
+        return $this->changeRental('collect', [$id,session('uid')], $url, 'Collection recorded for the full booking.');
     }
     public function inspect($id)
     {
         $inspection = $this->request->getPost('items');
-        if (!is_array($inspection)) {
-            return $this->done('/management/rentals/'.$id, 'Inspect every item.');
+        $url = '/management/rentals/'.$id.$this->collectionContext();
+        if (!$this->verifiedKit($id) || !is_array($inspection)) {
+            return redirect()->to(base_url(ltrim($url, '/')))->with('error', 'Check and inspect every item before recording the return.');
         }
         foreach ($inspection as $line) {
             if (!is_array($line) || array_diff(array_keys($line), ['notes','damaged_qty']) || !is_string($line['damaged_qty'] ?? null) || !is_string($line['notes'] ?? '') || !$this->validateData($line, ['damaged_qty' => 'required|is_natural','notes' => 'permit_empty|string|max_length[1000]'])) {
-                return $this->done('/management/rentals/'.$id, 'Check damaged quantities and notes.');
+                return redirect()->to(base_url(ltrim($url, '/')))->with('error', 'Check damaged quantities and notes.');
             }
         }
-        return $this->changeRental('inspect',[$id,session('uid'),$inspection],'/management/rentals/'.$id,'Return inspection saved.');
+        return $this->changeRental('inspect',[$id,session('uid'),$inspection],$url,'Return inspection saved.');
     }
 }

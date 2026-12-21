@@ -36,6 +36,9 @@ abstract class Site extends BaseController
         $safe = $this->request->getPost(['name','description','category','daily_rate','total_stock','fullname','email','phone','emergency','quantity','type','reason']);
         if (isset($safe['name'])) $safe['active'] = $this->request->getPost('active') ?? '0';
         session()->setFlashdata('safe', array_filter($safe, static fn ($v) => is_string($v) && strlen($v) <= 16000));
+        if (str_starts_with($url, '/management/rentals/')) {
+            return redirect()->to(base_url(ltrim($url, '/')))->with('error', implode(' ', $errors));
+        }
         return $this->done($url, implode(' ', $errors));
     }
     protected function changeRental($action, array $args, $url, $message)
@@ -57,11 +60,17 @@ abstract class Site extends BaseController
                 return $this->fieldError($url, $action === 'adjust' ? 'quantity' : 'reason', $message);
             }
             if ($action === 'inspect') session()->setFlashdata('inspection', $args[2]);
+            if (in_array($action, ['collect', 'inspect'], true)) {
+                return redirect()->to(base_url(ltrim($url, '/')))->with('error', $message);
+            }
         } catch (\Throwable $error) {
             log_message('error', 'Rental operation failed during {action}', ['action'=>$action]);
             $message = $action === 'book'
                 ? 'Could not confirm the result. Check My bookings before trying again.'
                 : 'Could not confirm the change. Check the current record before retrying.';
+            if (in_array($action, ['collect', 'inspect', 'staff_cancel'], true)) {
+                return redirect()->to(base_url(ltrim($url, '/')))->with('error', $message);
+            }
         }
         return $this->done($url, $message);
     }

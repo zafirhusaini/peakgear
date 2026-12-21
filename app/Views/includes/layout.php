@@ -30,10 +30,12 @@ $brand='<img width="46" height="38" alt="" src="/assets/logo/peakgear-light.svg"
 <?php if($admin): ?><div class="layout"><aside class="side" id="side"><a class="logo" href="/management"><img src="<?=esc(base_url('assets/logo/peakgear-light.svg'))?>" alt="" width="32" height="32"><span class="logo-text">PeakGear <span>Rent</span><small>Management</small></span></a><button type="button" class="close-side" aria-label="Close navigation"><i class="bi bi-x-lg"></i></button><nav aria-label="Management">
 <?php
 $section = explode('/', $requestPath)[1] ?? '';
+if ($section === 'rentals' && queryValue('source') === 'collections') $section = 'collections';
 $current = $section === '' ? '' : '/'.$section;
 
 
-foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVENTORY','box-seam'],['/rentals','Rentals','OPERATIONS','calendar-check'],['/calendar','Availability','', 'calendar3'],
+foreach ([['','Dashboard','OVERVIEW','grid-1x2'],['/equipment','Equipment','INVENTORY','box-seam'],['/rentals','Rentals','OPERATIONS','calendar-check'],['/collections','Equipment Collection','','box-seam-fill'],
+['/calendar','Availability','', 'calendar3'],
 ['/customers','Customers','','people'],
 
 ['/condition','Condition','','tools'],

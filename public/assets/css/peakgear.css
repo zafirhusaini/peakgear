@@ -491,3 +491,168 @@ footer a:hover { color: white; }
     .peak-home .home-hero-copy { padding-bottom: 76px; }
     .peak-home .finder input { padding-inline: 5px; }
 }
+
+/* Booking-level progress. The same colours identify each state in both roles. */
+.phase-awaiting { --phase-ink: #775012; --phase-bg: #fff2d3; }
+.phase-collected { --phase-ink: #165c71; --phase-bg: #e1f2f6; }
+.phase-overdue { --phase-ink: #9c2822; --phase-bg: #fce8e5; }
+.phase-missed { --phase-ink: #92421c; --phase-bg: #ffebdc; }
+.phase-returned { --phase-ink: #205c40; --phase-bg: #e1f1e7; }
+.phase-cancelled { --phase-ink: #50595b; --phase-bg: #edf0ef; }
+.rental-phase {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--phase-bg);
+    color: var(--phase-ink);
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: .78rem;
+    line-height: 1.35;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.rental-phase::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.booking-card-ref .rental-phase, .booking-reference .rental-phase { margin-top: 8px; }
+.booking-progress { grid-column: 1/-1; border: 0; border-top: 1px solid var(--line); }
+.booking-progress summary { padding: 12px 0 0; font-size: .9rem; }
+.rental-timeline { list-style: none; padding: 0; margin: 20px 0; }
+.rental-timeline li {
+    display: grid;
+    position: relative;
+    padding: 0 0 18px 24px;
+    font-size: .9rem;
+    line-height: 1.5;
+    color: var(--muted);
+}
+.rental-timeline li:last-child { padding-bottom: 0; }
+.rental-timeline li > span:first-child { color: var(--pine); font-weight: 700; }
+.rental-timeline li[aria-current] > span:last-child { color: var(--phase-ink); font-weight: 700; }
+.rental-timeline li::before, .rental-timeline li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 16px;
+    bottom: -6px;
+    width: 2px;
+    background: var(--line);
+}
+.rental-timeline li::before {
+    top: 5px;
+    left: 0;
+    width: 12px;
+    height: 12px;
+    background: white;
+    border: 2px solid #9cad9e;
+    border-radius: 50%;
+}
+.rental-timeline .recorded::before { background: var(--spruce); border-color: var(--spruce); }
+.rental-timeline .scheduled::before { border-color: var(--spruce); }
+.rental-timeline li[aria-current]::before { outline: 3px solid #f8dfaa; border-color: #946513; }
+.rental-timeline small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+@media (min-width: 960px) {
+    .booking-progress .rental-timeline { display: flex; margin-bottom: 0; }
+    .booking-progress .rental-timeline li { flex: 1; padding: 24px 8px 0 0; }
+    .booking-progress .rental-timeline li:not(:last-child)::after {
+        inset: 10px 0 auto 12px;
+        width: auto;
+        height: 2px;
+    }
+}
+
+/* Equipment Collection */
+.office .layout .side .navitem .label { white-space: normal; line-height: 1.25; }
+.collection-counts {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.collection-counts a {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: white;
+    text-decoration: none;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    gap: 12px;
+}
+.collection-counts a:is(:hover,[aria-current]) { background: var(--phase-bg); border-color: var(--phase-ink); }
+.collection-counts span { display: flex; gap: 8px; align-items: center; line-height: 1.3; font-weight: 650; }
+.collection-counts i {
+    display: grid;
+    place-items: center;
+    color: var(--phase-ink);
+    background: var(--phase-bg);
+    border-radius: 9px;
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+    flex: none;
+}
+.collection-counts strong { font: 800 1.9rem/1.1 var(--heading); font-variant-numeric: tabular-nums; }
+.layout .collection-page > .filters label:first-child { flex: 2 1 240px; }
+.collection-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.layout .collection-page .collection-table :is(td,th) { padding: 12px 8px; line-height: 1.45; }
+.layout .collection-page .collection-table td:first-child { max-width: 14ch; }
+.collection-table td:first-child a { text-decoration-thickness: 1px; text-decoration-color: #97b1a2; }
+.collection-table td:first-child a:hover { text-decoration-color: currentColor; }
+.collection-table details { border: 0; }
+.collection-table summary { padding: 5px 0; color: var(--spruce); font-size: .82rem; }
+.layout .collection-page .collection-table .btn { min-height: 40px; padding: 9px 12px; }
+#verification, #inspection, #cancellation { scroll-margin-top: 12px; }
+.verify-line {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 140px minmax(0,1fr);
+    align-items: center;
+    gap: 16px;
+    border-top: 1px solid var(--line);
+    padding-block: 14px;
+}
+.kit-check { display: flex; align-items: center; gap: 14px; cursor: pointer; min-height: 46px; }
+.kit-check:only-child { grid-column: 1/-1; }
+.kit-check input { flex: none; width: 20px; height: 20px; margin: 0; }
+.kit-check small { display: block; color: var(--muted); font-weight: 500; }
+@media (max-width: 1200px) {
+    .collection-counts a { padding: 12px; }
+    .collection-counts span { align-items: flex-start; flex-direction: column; }
+    .collection-page .collection-buttons { margin-left: auto; }
+}
+@media (max-width: 980px) {
+    .verify-line { grid-template-columns: 1fr; gap: 8px; }
+    .collection-counts { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .collection-counts span { flex-direction: row; align-items: center; }
+}
+@media (max-width: 700px) {
+    .collection-counts { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .collection-counts a { padding: 10px; gap: 6px; }
+    .collection-counts span { font-size: .8rem; }
+    .collection-counts i { width: 24px; height: 24px; font-size: .85rem; }
+    .collection-counts strong { font-size: 1.5rem; }
+    .collection-counts a:last-child { grid-column: 1/-1; flex-direction: row; align-items: center; }
+    .collection-buttons { width: 100%; }
+    .collection-buttons > * { flex: 1; }
+    .collection-table, .collection-table :is(tbody,tr) { display: block; }
+    .collection-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .layout .collection-page .collection-table tbody tr td {
+        display: grid;
+        grid-template-columns: 35% minmax(0,1fr);
+        gap: 4px 10px;
+        padding: 6px 0;
+        max-width: none;
+        border: 0;
+        justify-items: start;
+    }
+    .collection-table td[data-label]::before { content: attr(data-label); color: var(--muted); font-weight: 600; font-size: .8rem; }
+    .collection-table details { grid-column: 2; }
+    .layout .collection-page .collection-table td .btn { grid-column: 1/-1; width: 100%; min-height: 44px; }
+    .collection-table tr + tr { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+}

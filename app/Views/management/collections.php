@@ -1,0 +1,85 @@
+<?php
+$labels = \App\Libraries\Reports::COLLECTION_STATUSES;
+$icons = ['awaiting'=>'clock','collected'=>'box-seam','overdue'=>'exclamation-triangle','missed'=>'calendar-x','returned'=>'check-circle'];
+$context = '?'.http_build_query(['source'=>'collections','page'=>$page] + $filters);
+$today = date('Y-m-d');
+?>
+<main class="page-wrap operations-page collection-page">
+<header class="admin-heading"><div>
+    <h1>Equipment Collection</h1>
+    <p>Verify each booking at pickup and inspect every item on return.</p>
+</div></header>
+<nav class="collection-counts" aria-label="Filter by collection status">
+<?php foreach ($icons as $key=>$icon):
+    $selected = $filters['status'] === $key;
+    $params = array_replace($filters, ['status'=>$selected ? '' : $key]);
+?>
+    <a href="?<?=esc(http_build_query($params))?>" class="phase-<?=$key?>" <?=$selected?'aria-current="true"':''?>>
+        <span><i class="bi bi-<?=$icon?>" aria-hidden="true"></i><?=esc($labels[$key])?></span>
+        <strong><?=intval($counts[$key] ?? 0)?></strong>
+    </a>
+<?php endforeach ?>
+</nav>
+<form class="filters" data-manual-filters method="get" action="/management/collections">
+    <label>Search<input class="form-control" name="q" maxlength="150" value="<?=esc($filters['q'])?>" placeholder="Booking reference or customer"></label>
+    <label>Scheduled collection<input class="form-control" type="date" name="date" value="<?=esc($filters['date'])?>"></label>
+    <label>Status<select class="form-select" name="status">
+        <option value="">All statuses</option>
+        <?php foreach ($labels as $key=>$label): ?>
+        <option value="<?=$key?>" <?=$filters['status']===$key?'selected':''?>><?=esc($label)?></option>
+        <?php endforeach ?>
+    </select></label>
+    <div class="collection-buttons"><button class="btn btn-green" type="submit">Apply filters</button>
+    <a class="btn btn-outline-green" href="/management/collections">Reset</a></div>
+</form>
+<?php if ($error): ?><p class="alert alert-danger" role="alert"><?=esc($error)?></p><?php endif ?>
+<section class="panel admin-results">
+    <header class="admin-heading"><div><h2>Collection and return log</h2>
+    <p><?=intval($count)?> <?=$count===1?'booking':'bookings'?> · Select a reference for history and inspection details.</p></div></header>
+    <?php if (!$rows): ?><p class="muted my-4">No matching bookings. Try a different date, name or status.</p>
+    <?php else: ?>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Collection and return log">
+    <table class="table align-middle collection-table">
+        <thead><tr>
+        <?php foreach (['Reference','Customer','Equipment','Collection','Return due','Status','Action'] as $col): ?>
+            <th scope="col"><?=$col?></th>
+        <?php endforeach ?>
+        </tr></thead>
+        <tbody>
+        <?php foreach ($rows as $r):
+            $id = (int)$r['id'];
+            $url = base_url('management/rentals/'.$id).$context;
+            $phase = $r['collection_status'];
+            [$action,$anchor] = match ($phase) {
+                'awaiting' => $r['pickup_date'] <= $today ? ['Record collection','#verification'] : ['View details',''],
+                'collected','overdue' => ['Record return','#verification'],
+                'missed' => ['Cancel booking','#cancellation'],
+                'returned' => ['View inspection','#inspection'],
+                default => ['View details',''],
+            };
+            $items = $equipment[$id] ?? [];
+        ?>
+        <tr>
+            <td data-label="Reference"><a href="<?=esc($url)?>"><?=esc($r['rental_code'])?></a></td>
+            <td data-label="Customer"><?=esc($r['customer_name'])?></td>
+            <td data-label="Equipment">
+                <?php foreach ($items as $i=>$item): ?>
+                    <?php if ($i===1): ?><details><summary>+ <?=count($items)-1?> more</summary><?php endif ?>
+                    <div><?=intval($item['quantity'])?> × <?=esc($item['equipment_name'])?></div>
+                <?php endforeach ?>
+                <?php if (count($items)>1): ?></details><?php endif ?>
+            </td>
+            <td data-label="Collection"><?=date('j M Y', strtotime($r['pickup_date']))?></td>
+            <td data-label="Return due"><?=date('j M Y', strtotime($r['return_due_date']))?></td>
+            <td data-label="Status"><?=view('includes/phase', ['phase'=>$phase])?></td>
+            <td><a class="btn <?=$phase==='missed'?'btn-outline-danger':($anchor==='#verification'?'btn-green':'btn-outline-green')?>"
+                href="<?=esc($url.$anchor)?>" aria-label="<?=esc($action.' for '.$r['rental_code'])?>"><?=$action?></a></td>
+        </tr>
+        <?php endforeach ?>
+        </tbody>
+    </table>
+    </div>
+    <?php endif ?>
+</section>
+<?=view('includes/pages', compact('pages','page'))?>
+</main>
