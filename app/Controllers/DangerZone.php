@@ -4,36 +4,43 @@ namespace App\Controllers;
 class DangerZone extends Site
 {
     private const URL = 'management/danger-zone';
-    private const SCOPES = ['bookings','inspections','hikers','equipment','demo','reset'];
+    private const CATEGORIES = ['bookings'=>'Bookings','payments'=>'Payments (not recorded)','hikers'=>'Hikers','equipment'=>'Equipment','collections'=>'Collections','returns'=>'Returns','inspections'=>'Inspections','lines'=>'Rental line items','adjustments'=>'Stock adjustments','demo'=>'Demo bookings'];
+    private function categories(): array { return self::CATEGORIES; }
     private function fail(string $message)
     {
         return redirect()->to(base_url(self::URL))->with('error',$message);
     }
     private function records($db, string $scope): array
     {
-        if (in_array($scope,['bookings','inspections','demo','reset'],true)) {
+        if (in_array($scope,['bookings','collections','returns','inspections','demo','reset'],true)) {
             $sql = "SELECT id,rental_code AS label,status AS detail FROM rentals WHERE 1=1";
-            if ($scope==='inspections') $sql .= " AND actual_pickup_date IS NOT NULL";
+            if ($scope==='collections') $sql .= " AND actual_pickup_date IS NOT NULL";
+            if (in_array($scope,['returns','inspections'],true)) $sql .= " AND actual_return_date IS NOT NULL";
             if ($scope==='demo') $sql .= " AND rental_code REGEXP '^PGDEMO-[0-9]+$'";
         } elseif ($scope==='hikers') {
             $sql = "SELECT u.id,u.name AS label,u.email AS detail FROM users u WHERE u.role='hiker'";
         } elseif ($scope==='equipment') {
             $sql = "SELECT e.id,e.name AS label,e.item_code AS detail FROM equipment_items e";
-        } else throw new \DomainException('Invalid record category.');
-        return $db->query($sql.' ORDER BY id')->getResultArray();
+        } elseif ($scope==='lines') {
+            $sql="SELECT i.id, CONCAT(r.rental_code,' / ',e.item_code) AS label, CONCAT(e.name,' × ',i.quantity) AS detail FROM rental_items i JOIN rentals r ON r.id=i.rental_id JOIN equipment_items e ON e.id=i.equipment_id";
+        } elseif ($scope==='adjustments') {
+            $sql="SELECT s.id, CONCAT(e.item_code,' / ',s.id) AS label, CONCAT(s.adjustment_type,' × ',s.quantity) AS detail FROM stock_adjustments s JOIN equipment_items e ON e.id=s.equipment_id";
+        } elseif ($scope==='payments') return [];
+        else throw new \DomainException('Invalid record category.');
+        return $db->query($sql.' ORDER BY 1')->getResultArray();
     }
-    private function plan($db, string $scope, array $ids): array
+    private function plan($db, string $scope, array $ids, bool $clear=false): array
     {
-        if (!in_array($scope,self::SCOPES,true)) throw new \DomainException('Invalid category.');
+        if (!isset(self::CATEGORIES[$scope]) && $scope!=='reset') throw new \DomainException('Invalid category.');
         // Fail closed if a payment subsystem is added later without a retention policy.
         $tables = $db->listTables();
         foreach ($tables as $table) {
             if (preg_match('/payment|transaction|invoice|refund/i',$table)) throw new \DomainException('Financial records detected. A retention policy is required before deletion.');
         }
         $available = array_map('strval',array_column($this->records($db,$scope),'id'));
-        if ($scope==='demo') $ids=$available;
+        if ($clear && $scope!=='reset') $ids=$available;
         $ids=array_values(array_unique($ids)); sort($ids,SORT_STRING);
-        if ($scope!=='reset' && (!$ids || count($ids)>5000 || array_diff($ids,$available))) throw new \DomainException('No records selected, selection changed, or batch exceeds 5,000 records.');
+        if ($scope!=='reset' && (!$ids || (!$clear && count($ids)>5000) || array_diff($ids,$available))) throw new \DomainException('No records selected, selection changed, or batch exceeds 5,000 records.');
         $keys=static function($builder): array {
             $result=array_map('strval',array_column($builder->select('id')->get()->getResultArray(),'id'));
             sort($result,SORT_STRING); return $result;
@@ -53,6 +60,11 @@ class DangerZone extends Site
             $rentals=array_values(array_unique(array_map('strval',array_column($db->table('rental_items')->select('rental_id')->whereIn('equipment_id',$ids)->get()->getResultArray(),'rental_id'))));
             sort($rentals,SORT_STRING);
             $adjustments=$keys($db->table('stock_adjustments')->whereIn('equipment_id',$ids));
+        } elseif ($scope==='adjustments') {
+            $adjustments=$ids;
+        } elseif ($scope==='lines') {
+            $rentals=array_values(array_unique(array_map('strval',array_column($db->table('rental_items')->select('rental_id')->whereIn('id',$ids)->get()->getResultArray(),'rental_id'))));
+            sort($rentals,SORT_STRING);
         } else $rentals=$ids;
         $lines=$rentals?$keys($db->table('rental_items')->whereIn('rental_id',$rentals)):[];
         $plan=array_filter(['rental_items'=>$lines,'rentals'=>$rentals,'stock_adjustments'=>$adjustments,'equipment_items'=>$equipment,'users'=>$users]);
@@ -62,26 +74,33 @@ class DangerZone extends Site
     public function index()
     {
         $scope=queryValue('scope');
-        if (!in_array($scope,['bookings','inspections','hikers','equipment'],true)) $scope='bookings';
+        $categories=$this->categories();
+        if (!isset($categories[$scope])) $scope='bookings';
         $db=db_connect(); $rows=$this->records($db,$scope);
+        $total=count($rows);
         $q=mb_substr(queryValue('q'),0,150);
         if ($q!=='') $rows=array_values(array_filter($rows,static fn($r)=>mb_stripos($r['label'].' '.$r['detail'],$q)!==false));
         $count=count($rows); $page=max(1,min((int)ceil($count/25),max(1,(int)queryValue('page'))));
         $rows=array_slice($rows,($page-1)*25,25);
         $review=session('danger_review');
         if ($review && $review['expires']<time()) {session()->remove('danger_review'); $review=null;}
-        return $this->page('Danger Zone','management/danger_zone',compact('scope','rows','q','count','page','review'));
+        return $this->page('Danger Zone','management/danger_zone',compact('scope','rows','q','count','page','review','categories','total'));
     }
     public function preview()
     {
         session()->remove('danger_review');
         $scope=$this->request->getPost('scope');
         $ids=$this->request->getPost('selected')??[];
+        $mode=$this->request->getPost('mode')??'selected';
+        if (!in_array($mode,['selected','clear','reset'],true)) return $this->fail('Invalid operation.');
+        if ($mode==='reset') $scope='reset';
+        elseif ($scope==='reset') return $this->fail('Invalid operation.');
+        $clear=$mode!=='selected';
         if (!is_string($scope)||!is_array($ids)||count($ids)>5000) return $this->fail('Invalid selection.');
         foreach ($ids as $id) if (!is_string($id)||!preg_match('/^[1-9][0-9]{0,17}$/D',$id)) return $this->fail('Invalid record identifier.');
         try {
-            $plan=$this->plan(db_connect(),$scope,$ids);
-            session()->set('danger_review',['scope'=>$scope,'ids'=>$ids,'plan'=>$plan,'token'=>bin2hex(random_bytes(32)),'expires'=>time()+300,'actor'=>(string)session('uid')]);
+            $plan=$this->plan(db_connect(),$scope,$ids,$clear);
+            session()->set('danger_review',['scope'=>$scope,'clear'=>$clear,'mode'=>$mode,'ids'=>$ids,'plan'=>$plan,'token'=>bin2hex(random_bytes(32)),'expires'=>time()+300,'actor'=>(string)session('uid')]);
             return redirect()->to(base_url(self::URL).'?scope='.$scope);
         } catch (\DomainException $e) {return $this->fail($e->getMessage());}
         catch (\Throwable $e) {return $this->fail('Unable to prepare deletion. No records changed.');}
@@ -109,12 +128,13 @@ class DangerZone extends Site
             $db->query('SELECT id FROM equipment_items ORDER BY id FOR UPDATE')->getResultArray();
             $db->query('SELECT id FROM rentals ORDER BY id FOR UPDATE')->getResultArray();
             $db->query('SELECT id FROM users ORDER BY id FOR UPDATE')->getResultArray();
-            $plan=$this->plan($db,$review['scope'],$review['ids']);
+            $plan=$this->plan($db,$review['scope'],$review['ids'],$review['clear']??false);
             if ($plan!==$review['plan']) throw new \DomainException('Records changed. Review the updated selection.');
             $this->audit($event+['outcome'=>'intent']);
             foreach ($plan as $table=>$ids) {
-                if (!$ids) continue;
-                if (!$db->table($table)->whereIn('id',$ids)->delete()||$db->affectedRows()!==count($ids)) throw new \RuntimeException();
+                foreach (array_chunk($ids,500) as $batch) {
+                    if (!$db->table($table)->whereIn('id',$batch)->delete()||$db->affectedRows()!==count($batch)) throw new \RuntimeException();
+                }
             }
             if (!$db->transStatus()||!$db->transCommit()) throw new \RuntimeException();
             $committed=true;
