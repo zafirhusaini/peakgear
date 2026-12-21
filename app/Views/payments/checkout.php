@@ -19,7 +19,7 @@
 </section>
 <aside class="panel review-summary">
 <?php $simulated = \App\Libraries\StripeCheckout::simulated(); ?>
-<?php if ($mode==='test'): ?><p class="alert alert-warning">Test checkout · No real funds will be transferred.</p><?php endif ?>
+<?php if ($mode==='test'): ?><p class="small text-muted">No real funds will be transferred.</p><?php endif ?>
 <?php if ($methods): ?>
 <form data-payment <?= $simulated ? 'data-confirm="Confirm this simulated payment? No real funds will be transferred."' : '' ?> method="post" action="/bookings/<?=intval($r['id'])?>/pay">
 <?=csrf_field()?>
