@@ -7,7 +7,7 @@ $admin = session('role') === 'admin' && ($requestPath === 'management' || str_st
 $brand='<img width="46" height="38" alt="" src="/assets/logo/peakgear-light.svg">PeakGear <span>Rent</span>';
 ?>
 <!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/logo/peakgear.svg"><title><?=esc($title)?> | PeakGear Rent</title>
-<?php foreach(['vendor/bootstrap.min.css','vendor/bootstrap-icons.min.css','css/style.css',...($admin?['css/management.css']:[]),'css/localhost.css','css/peakgear.css'] as $css): ?><link rel="stylesheet" href="<?=base_url('assets/'.$css)?>?v=<?=filemtime(FCPATH.'assets/'.$css)?>"><?php endforeach ?>
+<?php foreach(['vendor/bootstrap.min.css','vendor/bootstrap-icons.min.css','css/style.css',...($admin?['css/management.css']:[]),'css/localhost.css','css/peakgear.css',...($admin?['css/rental-operations.css']:[])] as $css): ?><link rel="stylesheet" href="<?=base_url('assets/'.$css)?>?v=<?=filemtime(FCPATH.'assets/'.$css)?>"><?php endforeach ?>
 <script defer src="<?=base_url('assets/vendor/bootstrap.bundle.min.js')?>"></script><script defer src="<?=base_url('assets/js/site.js')?>"></script>
 <?php if ($template==='home'): ?><script defer src="<?=base_url('assets/js/home.js')?>?v=<?=filemtime(FCPATH.'assets/js/home.js')?>"></script><?php endif ?>
 <noscript><style>
@@ -60,13 +60,15 @@ $notificationLinks = [
     'missed'=>['Missed collections',['tab'=>'upcoming','status'=>'missed']],
 ];
 ?>
-<div class="dropdown">
-<button type="button" class="btn btn-outline-green position-relative" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Rental notifications, <?=intval($notificationTotal)?> pending"><i class="bi bi-bell" aria-hidden="true"></i><?php if ($notificationTotal): ?> <span class="badge bg-danger"><?=intval($notificationTotal)?></span><?php endif ?></button>
-<div class="dropdown-menu dropdown-menu-end shadow p-2" style="min-width: 230px">
-<h2 class="dropdown-header">Rental notifications</h2>
+<div class="dropdown rental-notifications">
+<button type="button" class="rental-bell" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Rental notifications, <?=intval($notificationTotal)?> pending"><i class="bi bi-bell" aria-hidden="true"></i><?php if ($notificationTotal): ?> <span class="rental-bell-count"><?=intval($notificationTotal)?></span><?php endif ?></button>
+<div class="dropdown-menu dropdown-menu-end rental-notification-menu">
+<div class="rental-notification-heading"><div><h2>Notifications</h2><p><?=date('l, j M',strtotime($notificationDay))?> · Rental operations</p></div><span><?=intval($notificationTotal)?> pending</span></div>
+<?php $noticeIcons=['pickups'=>'box-arrow-up-right','returns_today'=>'box-arrow-in-down','overdue'=>'exclamation-triangle','missed'=>'calendar-x']; $noticeDescriptions=['pickups'=>'Awaiting equipment collection','returns_today'=>'Equipment due back today','overdue'=>'Return date has passed','missed'=>'Collection period has ended']; ?>
 <?php foreach ($notificationLinks as $key=>[$label,$params]): ?>
-<a class="dropdown-item d-flex justify-content-between gap-3" href="<?=esc(base_url('management/collections').'?'.http_build_query($params))?>"><?=esc($label)?> <strong><?=intval($pending[$key])?></strong></a>
+<a class="dropdown-item rental-notice rental-notice-<?=$key?>" href="<?=esc(base_url('management/collections').'?'.http_build_query($params))?>"><span class="rental-notice-icon"><i class="bi bi-<?=$noticeIcons[$key]?>" aria-hidden="true"></i></span><span class="rental-notice-copy"><strong><?=esc($label)?></strong><small><?=esc($noticeDescriptions[$key])?></small></span><span class="rental-notice-number"><?=intval($pending[$key])?></span></a>
 <?php endforeach ?>
+<a class="rental-notification-footer" href="<?=esc(base_url('management/collections'))?>">View rental operations <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
 </div></div><?=view('includes/accountmenu')?></div></header>
 <?php else: ?>
 <header class="mast">

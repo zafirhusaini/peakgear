@@ -5,10 +5,10 @@ $context = '?'.http_build_query(['source'=>'collections','page'=>$page] + $filte
 $today = date('Y-m-d');
 ?>
 <main class="page-wrap operations-page collection-page">
-<header class="admin-heading"><div>
+<header class="admin-heading rental-heading"><div><span class="rental-eyebrow">DAILY OPERATIONS</span>
     <h1>Rental Operations</h1>
     <p>Verify each booking at pickup and inspect every item on return.</p>
-</div></header>
+</div><div class="rental-date"><i class="bi bi-calendar3" aria-hidden="true"></i> <?=date('l, j M Y',strtotime($today))?></div></header>
 <nav class="collection-counts" aria-label="Filter by collection status">
 <?php foreach ($icons as $key=>$icon):
     $selected = $filters['status'] === $key;
@@ -20,9 +20,9 @@ $today = date('Y-m-d');
     </a>
 <?php endforeach ?>
 </nav>
-<nav class="nav nav-pills gap-2 mb-3" aria-label="Rental workflow">
-<?php foreach (['upcoming'=>'Upcoming','ongoing'=>'Ongoing','history'=>'History'] as $key=>$label): ?>
-<a class="btn <?=$filters['tab']===$key?'btn-green':'btn-outline-green'?>" <?=$filters['tab']===$key?'aria-current="page"':''?> href="?<?=esc(http_build_query(['tab'=>$key]))?>"><?=esc($label)?></a>
+<nav class="rental-tabs" aria-label="Rental workflow">
+<?php foreach (['upcoming'=>['Upcoming','calendar-event','awaiting','missed'],'ongoing'=>['Ongoing','arrow-left-right','collected','overdue'],'history'=>['History','clock-history','returned','cancelled']] as $key=>[$label,$icon,$first,$second]): ?>
+<a class="rental-tab <?=$filters['tab']===$key?'is-active':''?>" <?=$filters['tab']===$key?'aria-current="page"':''?> href="?<?=esc(http_build_query(['tab'=>$key]))?>"><i class="bi bi-<?=$icon?>" aria-hidden="true"></i> <?=esc($label)?> <span class="rental-tab-count"><?=intval(($counts[$first]??0)+($counts[$second]??0))?></span></a>
 <?php endforeach ?>
 </nav>
 <form class="filters" data-manual-filters method="get" action="/management/collections">
@@ -37,13 +37,13 @@ $today = date('Y-m-d');
         <?php endforeach ?>
     </select></label>
     <div class="collection-buttons"><button class="btn btn-green" type="submit">Apply filters</button>
-    <a class="btn btn-outline-green" href="/management/collections">Reset</a></div>
+    <a class="btn btn-outline-green" href="?tab=<?=esc($filters['tab'])?>">Reset</a></div>
 </form>
 <?php if ($error): ?><p class="alert alert-danger" role="alert"><?=esc($error)?></p><?php endif ?>
 <section class="panel admin-results">
     <header class="admin-heading"><div><h2><?=esc(match($filters['tab']) {'ongoing'=>'Ongoing rentals','history'=>'Rental history',default=>'Upcoming collections'})?></h2>
     <p><?=intval($count)?> <?=$count===1?'booking':'bookings'?> · Select a reference for history and inspection details.</p></div></header>
-    <?php if (!$rows): ?><p class="muted my-4">No matching bookings. Try a different date, name or status.</p>
+    <?php if (!$rows): ?><div class="rental-empty"><i class="bi bi-calendar-check" aria-hidden="true"></i><h3>No matching bookings</h3><p>Try a different date, name or status.</p><a class="btn btn-outline-green" href="?tab=<?=esc($filters['tab'])?>">Clear filters</a></div>
     <?php else: ?>
     <div class="table-responsive" tabindex="0" role="region" aria-label="Collection and return log">
     <table class="table align-middle collection-table">

@@ -1,0 +1,40 @@
+/* Rental operations: scoped presentation styles, loaded after the shared theme. */
+.office .rental-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.rental-eyebrow{display:block;color:#667d70;font-size:11px;font-weight:750;letter-spacing:.13em;margin-bottom:6px}
+.rental-date{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #dce5dd;border-radius:10px;padding:11px 15px;color:#244b39;font-weight:600}
+.office .collection-page .collection-counts{margin-bottom:24px}
+.office .collection-page .collection-counts a{transition:background .15s,border-color .15s,box-shadow .15s}
+.office .collection-page .collection-counts a:hover,.office .collection-page .collection-counts a[aria-current=true]{border-color:#49785e;box-shadow:0 0 0 2px #49785e25;background:#f1f7f1}
+.rental-tabs{display:flex;gap:4px;flex-wrap:wrap;background:#e9eee7;border:1px solid #dce4da;padding:5px;border-radius:12px;margin-bottom:16px}
+.office .rental-tabs .rental-tab{display:flex;align-items:center;justify-content:center;gap:9px;flex:1 1 130px;padding:12px 16px;border-radius:8px;text-decoration:none;color:#52665a;font-weight:650;white-space:nowrap}
+.office .rental-tabs .rental-tab:hover{background:#f6f8f4}
+.office .rental-tabs .rental-tab.is-active{background:#fff;color:#173d2d;box-shadow:0 1px 5px #173d2d19}
+.rental-tab-count{font-size:12px;border-radius:20px;padding:2px 8px;background:#dce6dc;color:#244b39}
+.office .collection-page .filters{display:grid;grid-template-columns:minmax(180px,1.6fr) repeat(3,minmax(125px,1fr));gap:14px;background:#fff;padding:18px;border:1px solid #dce4da;border-radius:12px}
+.office .collection-page .collection-buttons{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+.office .collection-page .admin-results{border-radius:14px}
+.office .collection-page .collection-table tbody tr:hover{background:#f7f9f5}
+.rental-empty{text-align:center;padding:40px 16px;color:#617268}
+.rental-empty>i{font-size:32px;color:#47785c}
+.rental-empty h3{font-size:18px;margin:12px 0 6px;color:#173d2d}
+.office .rental-bell{position:relative;display:grid;place-items:center;width:42px;height:42px;border:1px solid #dce5dd;border-radius:12px;background:#f5f8f4;color:#173d2d;font-size:20px}
+.office .rental-bell:hover,.office .rental-bell[aria-expanded=true]{background:#e5eee4}
+.rental-bell-count{position:absolute;top:-5px;right:-6px;background:#b73535;color:white;border:2px solid white;border-radius:20px;min-width:21px;padding:2px 4px;font-size:10px;font-weight:750;line-height:1.2}
+.office .rental-notification-menu{width:min(360px,calc(100vw - 24px));padding:0;border:1px solid #dce5dd;border-radius:15px;box-shadow:0 12px 36px #173d2d26;overflow:hidden;z-index:1050}
+.rental-notification-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:18px 16px;border-bottom:1px solid #e5ebe4}
+.rental-notification-heading h2{font-size:17px;font-weight:750;margin:0 0 4px;color:#173d2d}
+.rental-notification-heading p{font-size:11px;color:#64756a;margin:0}
+.rental-notification-heading>span{font-size:11px;font-weight:650;background:#edf3eb;color:#315d45;border-radius:20px;padding:5px 8px;white-space:nowrap}
+.office .rental-notification-menu .rental-notice{display:flex;align-items:center;gap:12px;padding:13px 16px;white-space:normal;color:#173d2d;border-bottom:1px solid #eef1ed}
+.office .rental-notification-menu .rental-notice:hover,.office .rental-notification-menu .rental-notice:focus{background:#f3f7f1;color:#173d2d}
+.rental-notice-icon{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:10px;background:#fbefd3;color:#805c17;font-size:17px}
+.rental-notice-returns_today .rental-notice-icon{background:#e0eef2;color:#24677b}
+.rental-notice-overdue .rental-notice-icon{background:#f9e5e4;color:#a62d2d}
+.rental-notice-missed .rental-notice-icon{background:#f9ebdc;color:#99591e}
+.rental-notice-copy{flex:1;min-width:0;display:grid;gap:3px}
+.rental-notice-copy strong{font-size:13px}
+.rental-notice-copy small{font-size:11px;color:#64756a}
+.rental-notice-number{font-size:18px;font-weight:750;font-variant-numeric:tabular-nums}
+.office .rental-notification-footer{display:flex;justify-content:center;align-items:center;gap:8px;padding:14px;color:#173d2d;background:#f5f8f4;text-decoration:none;font-weight:700;font-size:13px}
+@media(max-width:1100px){.office .collection-page .filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.office .collection-page .filters{grid-template-columns:1fr}.office .rental-tabs .rental-tab{flex:1 1 auto;padding:10px 8px;font-size:12px;gap:5px}.rental-date{font-size:12px}.office .rental-notification-menu{width:min(320px,calc(100vw - 24px))}.office .collection-page .collection-buttons .btn{flex:1}}
