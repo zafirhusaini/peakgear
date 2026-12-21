@@ -45,10 +45,10 @@ Pause writes first. Back up the current application, configuration, uploaded ima
 
 | Area and rubric weight | Evidence or gap |
 | --- | --- |
-| Database 6 | Five-table InnoDB schema, generated days, constraints, MySQL rollback, concurrent booking tests. |
+| Database 6 | Seven business tables (users, equipment_items, rentals, rental_items, payments, payment_refunds, stock_adjustments) plus framework migrations, generated days, constraints, MySQL rollback, concurrent booking tests. |
 | Authentication 4 | Registration, login, role filter, protected details, password change for both roles, logout. No self-service reset. |
 | CRUD 10 | Equipment create, list, detail, edit and deletion of unused items. References trigger safe deactivation. |
-| Search and export 4 | Catalogue filters, rental search, inventory and rental reports, audit, utilisation and booking PDFs. |
+| Search and export 4 | Catalogue filters, rental search, four report types, PDF and CSV exports, audit, utilisation and booking PDFs. |
 | UI 6 | Bootstrap, local assets, branded customer and management views, responsive checks and mobile cart evidence. |
 | Navigation 4 | Guest mobile menu, Hiker account menu, staff sidebar, protected navigation and subdirectory checks. |
 | Code quality 4 | CodeIgniter 4, PHP 8.3 minimum, GitHub branch, validation, transaction service and automated tests. |
@@ -56,3 +56,17 @@ Pause writes first. Back up the current application, configuration, uploaded ima
 | Presentation and teamwork 6 | Human presentation, contribution records and assessor judgment outside the automated pilot. |
 
 No marks awarded. No human acceptance inferred.
+
+## Final coursework regression (pending execution)
+
+- [ ] Confirm lecturer approval of the original rental form/process and compare the formal ERD with the migrated schema.
+- [ ] Verify registration, login, logout, invalid inputs and cross-role access denial.
+- [ ] Demonstrate equipment create, list, detail, update and safe deletion of an unused test item.
+- [ ] Complete booking, payment, collection, return and cancellation/refund in an isolated database.
+- [ ] Compare dashboard all-time/year/month, category and status filters against database totals; confirm current operations remain independent.
+- [ ] Test all four report types, filtered PDF and CSV downloads, Unicode and spreadsheet formula protection.
+- [ ] Check large Danger Zone selections for truncation; use only disposable test records.
+- [ ] Verify no runtime sessions, logs, debug data or secrets are tracked; review historical exposure separately.
+- [ ] Verify the submitted branch, final report, user manual and team presentation.
+
+Record actual outcomes and tested commit SHA. These items are not claimed as passed.
