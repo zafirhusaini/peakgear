@@ -15,7 +15,7 @@ class Operations extends Site
             $query->groupStart()->like('u.name',$term)->orWhere('u.email',$term)->groupEnd();
         }
         return $this->page('Customers','management/customers',
-            resultPage($query->groupBy('u.id,u.name')->orderBy('u.name')->orderBy('u.id')));
+            resultPage(tableOrder($query->groupBy('u.id,u.name'),['name'=>'u.name','id'=>'u.id','bookings'=>'bookings','latest_booking'=>'latest_booking'],'u.name')->orderBy('u.id')));
     }
 
     public function condition()
@@ -25,7 +25,8 @@ class Operations extends Site
                 SUM(CASE WHEN a.adjustment_type='damaged' THEN a.quantity ELSE 0 END) AS damage_recorded,
                 SUM(CASE WHEN a.adjustment_type='repaired' THEN a.quantity ELSE 0 END) AS repairs_recorded", false)
             ->join('stock_adjustments a','a.equipment_id=e.id','left')
-            ->groupBy('e.id')->orderBy('e.damaged_stock','DESC')->orderBy('e.name')->orderBy('e.id');
+            ->groupBy('e.id');
+        tableOrder($query,['name'=>'e.name','total_stock'=>'e.total_stock','damaged_stock'=>'e.damaged_stock','company_hold_stock'=>'e.company_hold_stock','damage_recorded'=>'damage_recorded','repairs_recorded'=>'repairs_recorded'],'e.damaged_stock','DESC')->orderBy('e.name')->orderBy('e.id');
         $category = queryValue('category') ?: 'all';
         if ($category !== 'all') $query->where('e.category',$category);
         if (queryValue('damaged')==='1' || queryValue('condition')==='damaged') $query->where('e.damaged_stock >',0);
@@ -110,7 +111,8 @@ class Operations extends Site
             COALESCE(SUM(IF(i.actual_pickup_date IS NOT NULL,i.quantity,0)),0) collected_units,
             COALESCE(ROUND(100*SUM(IF(i.actual_pickup_date IS NOT NULL,i.quantity,0))/NULLIF(SUM(i.quantity),0),1),0) collected_percent
             ",false)->join('('.$lines->getCompiledSelect().') i','e.id=i.equipment_id','left',false)
-            ->groupBy('e.id')->orderBy('collected_units','DESC')->orderBy('e.name')->orderBy('e.id');
+            ->groupBy('e.id');
+        tableOrder($query,['item_code'=>'e.item_code','name'=>'e.name','booked_units'=>'booked_units','collected_units'=>'collected_units','collected_percent'=>'collected_percent'],'collected_units','DESC')->orderBy('e.name')->orderBy('e.id');
         $category = queryValue('category') ?: 'all';
         if ($category !== 'all') $query->where('e.category',$category);
         $results = resultPage($query,$format==='pdf'?500:25);
