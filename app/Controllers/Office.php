@@ -8,7 +8,9 @@ class Office extends Site
     {
         $db = db_connect();
         $summary = \App\Libraries\Reports::query('dashboard_summary')->get()->getRowArray();
-        $summary['net_revenue'] = $db->query("SELECT COALESCE(SUM(amount),0) AS net FROM payments WHERE status='paid' AND environment='live'")->getRow()->net;
+        $simulated = \App\Libraries\StripeCheckout::simulated();
+        $summary['revenue_simulated'] = $simulated;
+        $summary['net_revenue'] = $db->query("SELECT COALESCE(SUM(amount),0) AS net FROM payments WHERE status='paid' AND environment=? AND provider=?", $simulated ? ['test','simulated'] : ['live','stripe'])->getRow()->net;
         $period = queryValue('months');
         $months = $period === 'all' ? 'all' : (int)$period;
         if (!in_array($months, ['all',6,12,24,36], true)) {
