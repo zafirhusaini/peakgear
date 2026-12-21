@@ -12,19 +12,25 @@ class Office extends Site
         $summary['revenue_simulated'] = $simulated;
         $summary['net_revenue'] = $db->query("SELECT COALESCE(SUM(amount),0) AS net FROM payments WHERE status='paid' AND environment=? AND provider=?", $simulated ? ['test','simulated'] : ['live','stripe'])->getRow()->net;
         $year = queryValue('year') ?? '';
-        $from = queryValue('from') ?? ''; $until = queryValue('until') ?? '';
+        $period = queryValue('period') ?? 'all'; $month = queryValue('month') ?? '';
+        $from = $until = '';
         $category = queryValue('category') ?? ''; $status = queryValue('status') ?? '';
         $years = array_column($db->query("SELECT DISTINCT YEAR(pickup_date) AS yr FROM rentals ORDER BY yr DESC")->getResultArray(),'yr');
         $categories = array_column($db->table('equipment_items')->distinct()->select('category')->orderBy('category')->get()->getResultArray(),'category');
         if (!in_array($category,$categories,true)) $category='';
         if (!in_array($status,['confirmed','picked_up','returned','cancelled'],true)) $status='';
-        if ($year!=='' && in_array((int)$year,array_map('intval',$years),true)) {
-            $from=$year.'-01-01'; $until=$year.'-12-31';
-        } else $year='';
+        if (!in_array($period,['all','year','month'],true)) $period='all';
         $error='';
-        if (($from!=='' || $until!=='') && (!validDay($from)||!validDay($until)||$from>$until)) {
-            $error='Choose a valid start and end date.'; 
+        if ($period !== 'all') {
+            if (!in_array((int)$year,array_map('intval',$years),true) || !preg_match('/^\\d{4}$/D',$year)) $year=(string)($years[0]??date('Y'));
+            if ($period==='month') {
+                if (!preg_match('/^(0[1-9]|1[0-2])$/D',$month)) $month=date('m');
+                $from=$year.'-'.$month.'-01';
+                $until=date('Y-m-t',strtotime($from));
+            } else { $from=$year.'-01-01'; $until=$year.'-12-31'; }
         }
+        if ($period==='all') $year='';
+        if ($period!=='month') $month='';
         $q=\App\Libraries\Reports::query('rental_report');
         if ($error) $q->where('1=0',null,false);
         elseif ($from && $until) $q->where('pickup_date >=',$from)->where('pickup_date <=',$until);
@@ -38,7 +44,8 @@ class Office extends Site
         foreach ((clone $q)->select('status, COUNT(*) AS n',false)->groupBy('status')->get()->getResultArray() as $row) $statusCounts[$row['status']]=(int)$row['n'];
         $performance['completed']=$statusCounts['returned'];
         $series=[]; $revenueSeries=[];
-        foreach ((clone $q)->select("DATE_FORMAT(pickup_date,'%Y-%m') AS month, COUNT(*) AS n, SUM(net_revenue) AS revenue",false)->groupBy('month')->orderBy('month')->get()->getResultArray() as $row) {
+        $bucket=$period==='month'?'%Y-%m-%d':'%Y-%m';
+        foreach ((clone $q)->select("DATE_FORMAT(pickup_date,'$bucket') AS month, COUNT(*) AS n, SUM(net_revenue) AS revenue",false)->groupBy('month')->orderBy('month')->get()->getResultArray() as $row) {
             $series[$row['month']]=(int)$row['n']; $revenueSeries[$row['month']]=(float)$row['revenue'];
         }
         $filteredIds=(clone $q)->select('id');
@@ -67,7 +74,7 @@ class Office extends Site
         if ($category) $topQuery->where('e.category',$category);
         $top=$topQuery->groupBy('e.id,e.name')->orderBy('units','DESC')->limit(5)->get()->getResultArray();
         $rented = $db->query("SELECT COALESCE(SUM(i.quantity),0) n FROM rental_items i JOIN rentals r ON r.id=i.rental_id WHERE r.status='picked_up'")->getRow()->n;
-        return $this->page('Dashboard', 'management/dashboard', compact('summary', 'series', 'revenueSeries', 'performance', 'statusCounts', 'year', 'years', 'from', 'until', 'category', 'categories', 'status', 'error', 'recent', 'shortages', 'operations', 'top', 'rented'));
+        return $this->page('Dashboard', 'management/dashboard', compact('summary', 'series', 'revenueSeries', 'performance', 'statusCounts', 'period', 'month', 'year', 'years', 'from', 'until', 'category', 'categories', 'status', 'error', 'recent', 'shortages', 'operations', 'top', 'rented'));
     }
     public function reports($format = null)
     {
