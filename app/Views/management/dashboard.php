@@ -1,8 +1,28 @@
 <main class="page-wrap dashboard bi-dashboard">
 <div class="dash-heading"><div><h1>Dashboard</h1><p>Business overview · <?=date('D, j M Y')?></p></div><a href="/management/reports" class="btn btn-outline-green">View reports →</a></div>
+<form id="dashboard-filters" class="panel dash-section" method="get">
+<div class="bi-filter-grid">
+<label>Year<select class="form-select" name="year"><option value="">All years / custom range</option><?php foreach($years as $y): ?><option value="<?=esc($y)?>" <?= (string)$y===$year?'selected':''?>><?=esc($y)?></option><?php endforeach ?></select></label>
+<label>Start date<input class="form-control" type="date" name="from" value="<?=esc($from)?>"></label>
+<label>End date<input class="form-control" type="date" name="until" value="<?=esc($until)?>"></label>
+<label>Category<select class="form-select" name="category"><option value="">All categories</option><?php foreach($categories as $cat): ?><option <?= $cat===$category?'selected':''?>><?=esc($cat)?></option><?php endforeach ?></select></label>
+<label>Rental status<select class="form-select" name="status"><option value="">All statuses</option><?php foreach(['confirmed'=>'Confirmed','picked_up'=>'Collected','returned'=>'Returned','cancelled'=>'Cancelled'] as $k=>$v): ?><option value="<?=$k?>" <?=$k===$status?'selected':''?>><?=esc($v)?></option><?php endforeach ?></select></label>
+<div class="d-flex gap-2"><button class="btn btn-green">Apply filters</button><a class="btn btn-outline-green" href="<?=esc(base_url('management'))?>">Reset</a></div></div>
+<p class="chart-context mt-2 mb-0">Performance by pickup date · Category matches whole bookings containing selected equipment.</p>
+<?php if($error): ?><p class="text-danger"><?=esc($error)?></p><?php endif ?>
+<span id="dashboard-feedback" role="status"></span></form>
+<div id="dashboard-performance">
+<h2 class="dash-title">Business performance</h2>
+<div class="bi-metric-grid bi-performance-grid">
+<?php foreach(['revenue'=>'Net revenue','bookings'=>'Total bookings','completed'=>'Completed rentals','average_value'=>'Average booking value'] as $k=>$label): ?>
+<div class="bi-metric-card"><span><?=esc($label)?></span><strong><?=in_array($k,['revenue','average_value'],true)?rm_currency($performance[$k]):number_format((int)$performance[$k])?></strong><small>Selected period</small></div><?php endforeach ?></div>
+<div class="dash-analytics"><section class="panel dash-section"><h2>Booking trends</h2><p class="chart-context">Bookings by pickup month</p><div class="chart-box"><canvas id="monthly"></canvas></div></section><section class="panel dash-section"><h2>Rental status distribution</h2><p class="chart-context">Matching bookings</p><div class="chart-box"><canvas id="statuses"></canvas></div></section></div>
+<div class="dash-analytics"><section class="panel dash-section"><h2>Revenue trends</h2><p class="chart-context">Net payments by rental pickup month</p><div class="chart-box"><canvas id="revenue"></canvas></div></section><section class="panel dash-section"><h2>Most booked equipment</h2><p class="chart-context">Top 5 · excluding cancellations</p><div class="chart-box"><canvas id="top-gear"></canvas></div></section></div>
+<script type="application/json" id="performance-data"><?=json_encode(['labels'=>array_keys($series),'bookings'=>array_values($series),'revenue'=>array_values($revenueSeries),'statuses'=>array_values($statusCounts),'gear'=>array_column($top,'name'),'units'=>array_map('intval',array_column($top,'units'))],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script></div>
+<h2 class="dash-title">Current operations</h2>
 <div class="bi-metric-grid">
-<?php foreach (['net_revenue'=>['Net revenue',!empty($summary['revenue_simulated'])?'All time · simulated payments':'All time · live payments'],'confirmed_bookings'=>['Open reservations','Includes missed collections'],'active_rentals'=>['Active rentals','Includes overdue rentals'],'available_equipment_units'=>['Available units','Available today'],'total_equipment_types'=>['Equipment types','Active catalogue']] as $key=>[$label,$context]): ?>
-<div class="bi-metric-card"><span><?=esc($label)?></span><strong><?=$key==='net_revenue'?rm_currency($summary[$key]):number_format((int)$summary[$key])?></strong><small><?=esc($context)?></small></div>
+<?php foreach (['confirmed_bookings'=>['Open reservations','Includes missed collections'],'active_rentals'=>['Active rentals','Includes overdue rentals'],'available_equipment_units'=>['Available units','Available today'],'total_equipment_types'=>['Equipment types','Active catalogue']] as $key=>[$label,$context]): ?>
+<div class="bi-metric-card"><span><?=esc($label)?></span><strong><?=number_format((int)$summary[$key])?></strong><small><?=esc($context)?></small></div>
 <?php endforeach ?></div>
 <?php $today=date('Y-m-d');
 $queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=>'tab=ongoing&status=collected&due='.$today,'overdue'=>'tab=ongoing&status=overdue','missed'=>'tab=upcoming&status=missed']; ?>
@@ -10,23 +30,15 @@ $queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=
 <?php foreach (['overdue'=>'Overdue rentals','missed'=>'Missed collections','pickups'=>"Today's pickups",'returns_today'=>"Today's returns",'upcoming'=>'Next 7 days'] as $key=>$label): $urgent=in_array($key,['overdue','missed'],true)&&(int)($operations[$key]??0)>0; ?>
 <a class="bi-operation <?=$urgent?'bi-operation-urgent':''?>" href="<?=$key==='upcoming'?'/management/rentals?status=confirmed&amp;from='.date('Y-m-d',strtotime('tomorrow')).'&amp;until='.date('Y-m-d',strtotime('+7 days')):'/management/collections?'.esc($queues[$key])?>"><span><?=esc($label)?></span><strong><?=number_format((int)($operations[$key]??0))?></strong><small><?=$urgent?'Needs attention':'View bookings'?> <span aria-hidden="true">→</span></small></a>
 <?php endforeach ?></div></section>
-<div class="dash-heading"><h2 class="dash-title">Rental analytics</h2>
-<form id="trend-filter" class="d-flex align-items-center gap-2"><label for="months">Trends</label>
-<select class="form-select w-auto" name="months" id="months">
-<?php foreach (['all'=>'All time',36=>'3 years',24=>'2 years',12=>'1 year',6=>'6 months'] as $period=>$label): ?><option value="<?=$period?>" <?=$months===$period?'selected':''?>><?=esc($label)?></option><?php endforeach ?>
-</select><span id="trend-feedback" role="status" class="small"></span><noscript><button class="btn btn-outline-green">Apply</button></noscript></form></div><div class="dash-analytics"><section class="panel dash-section"><h2>Monthly booking trends</h2><p class="chart-context">Bookings created by month · all statuses</p><div class="chart-box"><canvas id="monthly" role="img" aria-label="Monthly rental trends"></canvas></div></section><section class="panel dash-section"><h2>Rental status distribution</h2><p class="chart-context">All-time booking lifecycle</p><?php if (!array_sum(array_map('intval',[$summary['confirmed_bookings'],$summary['active_rentals'],$summary['completed_rentals'],$summary['cancelled_rentals']]))): ?><p>No bookings recorded yet.</p><?php endif ?>
-<div class="chart-box"><canvas id="statuses" role="img" aria-label="Rental status distribution"></canvas></div></section></div>
-<h2 class="dash-title">Inventory overview</h2><div class="dash-inventory"><section class="panel dash-section"><h2>Inventory summary</h2><p class="chart-context">Current stock · categories may overlap</p><?php foreach (['total_equipment_units'=>'Total units','available_equipment_units'=>'Available units','rented'=>'Rented units','company_held_units'=>'Company-held units','damaged_equipment_units'=>'Damaged units'] as $key=>$label): ?><div class="dash-row"><span><?=esc($label)?></span><strong><?=intval($key==='rented'?$rented:$summary[$key])?></strong></div><?php endforeach ?><?php $percent = $summary['total_equipment_units'] ? min(100, round(100*$summary['available_equipment_units']/$summary['total_equipment_units'])) : 0; ?><label for="stock-progress">Equipment availability · <?=$percent?>%</label><progress id="stock-progress" max="100" value="<?=$percent?>"></progress></section><section class="panel dash-section"><h2>Most booked equipment</h2><p class="chart-context">Top 5 by units booked · excluding cancellations</p><?php if (!$top): ?><p>No booked equipment yet.</p><?php endif ?>
-<div class="chart-box"><canvas id="top-gear" role="img" aria-label="Most rented equipment"></canvas></div></section></div>
+<h2 class="dash-title">Inventory overview</h2><div class="dash-inventory"><section class="panel dash-section"><h2>Inventory summary</h2><p class="chart-context">Current stock · categories may overlap</p><?php foreach (['total_equipment_units'=>'Total units','available_equipment_units'=>'Available units','rented'=>'Rented units','company_held_units'=>'Company-held units','damaged_equipment_units'=>'Damaged units'] as $key=>$label): ?><div class="dash-row"><span><?=esc($label)?></span><strong><?=intval($key==='rented'?$rented:$summary[$key])?></strong></div><?php endforeach ?><?php $percent = $summary['total_equipment_units'] ? min(100, round(100*$summary['available_equipment_units']/$summary['total_equipment_units'])) : 0; ?><label for="stock-progress">Equipment availability · <?=$percent?>%</label><progress id="stock-progress" max="100" value="<?=$percent?>"></progress></section></div>
 <section class="panel dash-section"><div class="dash-heading"><h2>Recent rentals</h2><a href="/management/rentals">View all rentals →</a></div><?=view('includes/table',['rows'=>$recent,'columns'=>['rental_code','customer_name','pickup_date','return_due_date','total_amount','status','payment_status'],'showCollection'=>true,'link'=>'/management/rentals/','dashboardFormatting'=>true])?></section>
 <?php if ($shortages): ?><section class="panel"><h2 class="h5">Reservations above usable stock</h2>
 <?=view('includes/table',['rows'=>array_slice($shortages,0,25),'columns'=>['day','name','usable','reserved'],'link'=>null])?>
 <?php if (count($shortages)>25): ?><p>Showing the earliest 25 shortages.</p><?php endif ?>
 <a href="/management/calendar">Check the availability calendar →</a></section><?php endif ?>
-<div id="trend-data" hidden style="display:none">
-<?php foreach ($series as $month=>$count): ?><span class="me-3"><?=esc($month)?> · <?=$count?></span><?php endforeach ?></div>
-
 <style>
+.bi-dashboard .bi-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}.bi-filter-grid label{min-width:0;font-size:.85rem}.bi-filter-grid .form-control,.bi-filter-grid .form-select{margin-top:5px}.bi-dashboard .bi-metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.bi-dashboard .dash-inventory{grid-template-columns:1fr!important}
+
 .bi-dashboard{padding-top:1.25rem;padding-bottom:2rem}
 .bi-dashboard > .dash-heading{margin-bottom:1rem}
 .bi-dashboard .dash-kpis{grid-template-columns:repeat(5,minmax(0,1fr));gap:.75rem;margin-bottom:1rem}
@@ -80,37 +92,11 @@ $queues=['pickups'=>'tab=upcoming&status=awaiting&date='.$today,'returns_today'=
 @container (max-width:480px){.bi-dashboard .bi-operations-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-dashboard .bi-operations-grid a.bi-operation,.bi-dashboard .bi-operations-grid a.bi-operation:nth-child(n+4){grid-column:span 1}.bi-dashboard .bi-operations-grid a.bi-operation:last-child{grid-column:1/-1}}
 </style>
 <script src="/assets/vendor/chart.umd.min.js"></script><script>
-const monthlyChart = new Chart(document.getElementById('monthly'),{type:'line',data:{labels:<?=json_encode(array_map(static fn ($month) => (new DateTimeImmutable($month.'-01'))->format('M Y'), array_keys($series)))?>,datasets:[{label:'Bookings',data:<?=json_encode(array_values($series))?>,borderColor:'#245b40',backgroundColor:'#dce9df',tension:.2,pointRadius:2,pointHoverRadius:5,fill:true}]},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8}},y:{beginAtZero:true,ticks:{precision:0}}}}});
-new Chart(document.getElementById('statuses'),{type:'doughnut',data:{labels:['Reserved','Active','Completed','Cancelled'],datasets:[{data:<?=json_encode(array_map('intval',[$summary['confirmed_bookings'],$summary['active_rentals'],$summary['completed_rentals'],$summary['cancelled_rentals']]))?>,backgroundColor:['#8ba99a','#c58a38','#244737','#aaa89c'],borderWidth:2}]},options:{maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,usePointStyle:true,padding:12}}}}});
-new Chart(document.getElementById('top-gear'),{type:'bar',data:{labels:<?=json_encode(array_column($top,'name'),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>,datasets:[{label:'Units booked',data:<?=json_encode(array_map('intval',array_column($top,'units')))?>,backgroundColor:'#587c68'}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{precision:0}}}}});
-const trendSelect = document.getElementById('months');
-const trendFeedback = document.getElementById('trend-feedback');
-let trendRequest, savedPeriod = trendSelect.value;
-document.getElementById('trend-filter').addEventListener('submit', e => e.preventDefault());
-trendSelect.addEventListener('change', async () => {
-    if (trendRequest) trendRequest.abort();
-    const request = new AbortController(); trendRequest = request;
-    const period = trendSelect.value;
-    const url = new URL(location.href); url.searchParams.set('months', period);
-    trendFeedback.textContent = 'Updating…';
-    try {
-        const response = await fetch(url, {signal:request.signal, credentials:'same-origin'});
-        if (!response.ok) throw new Error('Request failed');
-        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-        const data = page.getElementById('trend-data');
-        if (!data) throw new Error('Missing data');
-        const entries = Array.from(data.querySelectorAll('span')).map(el => el.textContent.trim().split(' · '));
-        if (request.signal.aborted) return;
-        monthlyChart.data.labels = entries.map(([month]) => new Date(month+'-01T00:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'}));
-        monthlyChart.data.datasets[0].data = entries.map(([,count]) => Number(count));
-        monthlyChart.update('none');
-        document.getElementById('trend-data').replaceChildren(...Array.from(data.children));
-        history.replaceState(history.state,'',url);
-        savedPeriod = period; trendFeedback.textContent = '';
-    } catch(error) {
-        if (request.signal.aborted) return;
-        trendSelect.value = savedPeriod;
-        trendFeedback.textContent = 'Could not update. Please try again.';
-    }
-});
+(()=>{const form=document.getElementById('dashboard-filters'),feedback=document.getElementById('dashboard-feedback');let charts=[],request;
+function render(){charts.forEach(c=>c.destroy());const d=JSON.parse(document.getElementById('performance-data').textContent);const opts={maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}};
+const make=(id,type,labels,data,color,options)=>new Chart(document.getElementById(id),{type,data:{labels,datasets:[{data,backgroundColor:color,borderColor:typeof color==='string'?color:undefined,tension:.2}]},options});
+charts=[make('monthly','bar',d.labels,d.bookings,'#8ba99a',opts),make('revenue','line',d.labels,d.revenue,'#245b40',opts),make('statuses','doughnut',['Confirmed','Collected','Returned','Cancelled'],d.statuses,['#8ba99a','#c59a4e','#245b40','#b76d60'],{maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'bottom'}}}),make('top-gear','bar',d.gear,d.units,'#587c68',{maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}})];}
+render();form.elements.year.addEventListener('change',()=>{const y=form.elements.year.value;form.elements.from.value=y?y+'-01-01':'';form.elements.until.value=y?y+'-12-31':'';});for(const key of ['from','until'])form.elements[key].addEventListener('change',()=>form.elements.year.value='');
+form.addEventListener('submit',async e=>{e.preventDefault();if(request)request.abort();const current=new AbortController();request=current;const url=new URL(location.href);url.search=new URLSearchParams(new FormData(form)).toString();feedback.textContent='Updating…';try{const res=await fetch(url,{signal:current.signal,credentials:'same-origin'});if(!res.ok)throw Error();const doc=new DOMParser().parseFromString(await res.text(),'text/html');const next=doc.getElementById('dashboard-performance');if(!next)throw Error();charts.forEach(c=>c.destroy());charts=[];document.getElementById('dashboard-performance').replaceWith(next);render();history.replaceState(null,'',url);feedback.textContent=doc.querySelector('#dashboard-filters .text-danger')?.textContent||'';}catch(err){if(!current.signal.aborted)feedback.textContent='Unable to update. Please try again.';}});
+})();
 </script></main>
