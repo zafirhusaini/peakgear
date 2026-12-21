@@ -56,6 +56,7 @@ class Office extends Site
     {
         $types = ['rentals' => ['rental_report','rental_code','customer_name','pickup_date','return_due_date','status','total_amount','payment_status','net_revenue'],
             'inventory' => ['inventory_report','item_code','equipment_name','category','total_stock','available_stock','company_hold_stock','damaged_stock'],
+            'payments' => ['payment_report','transaction_reference','rental_code','customer_name','amount','payment_method','payment_status','paid_at'],
             'adjustments' => ['stock_adjustment_report','created_at','item_code','equipment_name','adjustment_type','quantity','reason','admin_name']];
         $type = queryValue('type') ?? 'rentals';
         if (!isset($types[$type])) {
@@ -89,6 +90,7 @@ class Office extends Site
         $sortOptions = [
             'rentals'=>['newest'=>'Newest booking first','oldest'=>'Oldest booking first','pickup_asc'=>'Pickup date (earliest first)','pickup_desc'=>'Pickup date (latest first)','amount_high'=>'Booking value (high to low)','amount_low'=>'Booking value (low to high)','customer_az'=>'Customer (A–Z)'],
             'inventory'=>['equipment_az'=>'Equipment (A–Z)','equipment_za'=>'Equipment (Z–A)','stock_high'=>'Total stock (high to low)','stock_low'=>'Total stock (low to high)','available_high'=>'Available stock (high to low)','available_low'=>'Available stock (low to high)'],
+            'payments'=>['newest'=>'Newest transaction first','oldest'=>'Oldest transaction first','payment_high'=>'Amount (high to low)','payment_low'=>'Amount (low to high)','customer_az'=>'Customer (A–Z)'],
             'adjustments'=>['newest'=>'Newest first','oldest'=>'Oldest first','equipment_az'=>'Equipment (A–Z)','quantity_high'=>'Quantity (high to low)','quantity_low'=>'Quantity (low to high)','adjustment_type'=>'Adjustment type'],
         ];
         $sort = queryValue('sort');
@@ -118,7 +120,7 @@ class Office extends Site
             $date = $type === 'rentals' ? 'pickup_date' : 'DATE(created_at)';
             $q->where($date.' >=',$from)->where($date.' <=',$until);
         }
-        $column = ['rentals'=>'net_revenue','inventory'=>'total_stock','adjustments'=>'quantity'][$type];
+        $column = ['rentals'=>'net_revenue','inventory'=>'total_stock','adjustments'=>'quantity','payments'=>'amount'][$type];
         $sum = (clone $q)->selectSum($column,'amount')->get()->getRow()->amount ?? 0;
         [$sortColumn,$direction] = match($sort) {
             'oldest'=>[$type==='rentals'?'id':'created_at','ASC'],
@@ -127,6 +129,7 @@ class Office extends Site
             'pickup_asc'=>['pickup_date','ASC'], 'pickup_desc'=>['pickup_date','DESC'],
             'amount_high'=>['total_amount','DESC'], 'amount_low'=>['total_amount','ASC'],
             'customer_az'=>['customer_name','ASC'],
+            'payment_high'=>['amount','DESC'], 'payment_low'=>['amount','ASC'],
             'stock_high'=>['total_stock','DESC'], 'stock_low'=>['total_stock','ASC'],
             'available_high'=>['available_stock','DESC'], 'available_low'=>['available_stock','ASC'],
             'quantity_high'=>['quantity','DESC'], 'quantity_low'=>['quantity','ASC'],
@@ -143,6 +146,7 @@ class Office extends Site
         $summary = implode(' · ',array_merge($filters,[$results['count'].((int)$results['count']===1?' record':' records'), match ($type) {
             'rentals'=>rm_currency($sum).' net revenue for matching rentals (live payments less refunds).',
             'inventory'=>$sum.' units in physical inventory across matching items.',
+            'payments'=>rm_currency($sum).' total recorded transaction amounts (all matching statuses; not net revenue).',
             'adjustments'=>$sum.' units moved across all matching adjustments, counting both directions.',
         }]));
         if ($format === 'pdf') return $this->pdf(ucfirst($type).' report',$columns,$results['rows'],$summary);
@@ -163,7 +167,7 @@ class Office extends Site
             };
             $writeRow(['PeakGear Rent - '.ucfirst($type).' report']); $writeRow([$summary]);
             $writeRow(array_map(static fn($c)=>ucwords(str_replace('_',' ',$c)),$columns));
-            $numeric=array_keys(array_intersect($columns,['total_amount','net_revenue','total_stock','available_stock','company_hold_stock','damaged_stock','quantity']));
+            $numeric=array_keys(array_intersect($columns,['amount','total_amount','net_revenue','total_stock','available_stock','company_hold_stock','damaged_stock','quantity']));
             foreach ($results['rows'] as $row) {
                 if (($row['payment_environment']??'')==='test') $row['payment_status'].=' (test)';
                 $writeRow(array_map(static fn($c)=>$row[$c]??'',$columns),$numeric);
