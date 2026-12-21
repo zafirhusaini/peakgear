@@ -28,7 +28,7 @@ SELECT `r`.`id` AS `id`, `r`.`rental_code` AS `rental_code`, `u`.`name` AS `cust
 r.user_id, r.payment_due_at, (SELECT f.status FROM payment_refunds f WHERE f.payment_id=p.id ORDER BY f.id DESC LIMIT 1) AS refund_status,
 p.id AS payment_id, p.environment AS payment_environment, p.provider AS payment_provider,
 COALESCE(p.status,'unpaid') AS payment_status, p.paid_at,
-CASE WHEN p.status='paid' AND p.environment='live' THEN p.amount ELSE 0 END AS net_revenue,
+(SELECT COALESCE(SUM(tx.amount),0) FROM payments tx WHERE tx.rental_id=r.id AND tx.status='paid' AND tx.environment='live' AND tx.provider='stripe') AS net_revenue,
 CASE
     WHEN r.status='confirmed' AND r.return_due_date < CURDATE() THEN 'missed'
     WHEN r.status='confirmed' THEN 'awaiting'
@@ -45,10 +45,19 @@ SQL,
 SELECT `sa`.`id` AS `id`, `e`.`item_code` AS `item_code`, `e`.`name` AS `equipment_name`, `e`.`category` AS `category`, `u`.`name` AS `admin_name`, `sa`.`adjustment_type` AS `adjustment_type`, `sa`.`quantity` AS `quantity`, `sa`.`reason` AS `reason`, `sa`.`created_at` AS `created_at` FROM ((`stock_adjustments` `sa` join `equipment_items` `e` on((`e`.`id` = `sa`.`equipment_id`))) join `users` `u` on((`u`.`id` = `sa`.`admin_id`)))
 SQL,
     ];
+    private static function sql(string $name): string
+    {
+        $sql = self::QUERIES[$name];
+        if ($name === 'rental_report' && StripeCheckout::simulated()) {
+            $sql = str_replace("tx.environment='live' AND tx.provider='stripe'", "tx.environment='test' AND tx.provider='simulated'", $sql);
+        }
+        return $sql;
+    }
+
     public static function query(string $name, string $alias = 'report_rows')
     {
         $db = db_connect();
-        $source = $db->newQuery()->select(new \CodeIgniter\Database\RawSql(substr(self::QUERIES[$name], 7)));
+        $source = $db->newQuery()->select(new \CodeIgniter\Database\RawSql(substr(self::sql($name), 7)));
         return $db->newQuery()->fromSubquery($source, $alias);
     }
 }
