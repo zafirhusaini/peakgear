@@ -18,20 +18,22 @@
 <?php endforeach ?>
 </section>
 <aside class="panel review-summary">
+<?php $simulated = \App\Libraries\StripeCheckout::simulated(); ?>
 <?php if ($mode==='test'): ?><p class="alert alert-warning">Test checkout · No real funds will be transferred.</p><?php endif ?>
 <?php if ($methods): ?>
-<form data-payment method="post" action="/bookings/<?=intval($r['id'])?>/pay">
+<form data-payment <?= $simulated ? 'data-confirm="Confirm this simulated payment? No real funds will be transferred."' : '' ?> method="post" action="/bookings/<?=intval($r['id'])?>/pay">
 <?=csrf_field()?>
+<?php if ($simulated): ?><input type="hidden" name="method" value="card"><?php else: ?>
 <fieldset><legend class="h5">Payment method</legend>
 <?php foreach ($methods as $key=>$name): ?>
 <label class="pay-method"><input type="radio" name="method" required value="<?=$key?>" <?=$key===array_key_first($methods)?'checked':''?>>
 <i aria-hidden="true" class="bi bi-<?=['card'=>'credit-card','fpx'=>'bank','grabpay'=>'wallet2'][$key]?>"></i><?=esc($name)?></label>
 <?php endforeach ?>
-</fieldset>
+</fieldset><?php endif ?>
 <div class="review-total"><span>Total payable</span><strong><?=rm_currency($r['total_amount'])?></strong></div>
 <?php if ($r['payment_due_at']): ?><p>Pay by <?=date('j M, g:i A',strtotime($r['payment_due_at']))?> MYT to keep your reservation.</p><?php endif ?>
 <button class="btn btn-green w-100"><i class="bi bi-lock" aria-hidden="true"></i> Pay now</button>
-<small class="d-block mt-2 text-center">Secure checkout with Stripe</small>
+<small class="d-block mt-2 text-center"><?=$simulated?'Simulated payment · No real charge':'Secure checkout with Stripe'?></small>
 </form>
 <?php else: ?><p role="alert">Payments are temporarily unavailable. Please contact the rental team.</p><?php endif ?>
 </aside></div></main>
