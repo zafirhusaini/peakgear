@@ -2,270 +2,138 @@
 
 namespace App\Controllers;
 
-use App\Libraries\DashboardStats;
-use App\Libraries\InventoryService;
-use CodeIgniter\Exceptions\PageNotFoundException;
-use CodeIgniter\HTTP\RedirectResponse;
-use CodeIgniter\HTTP\RequestInterface;
-use CodeIgniter\HTTP\ResponseInterface;
-use Psr\Log\LoggerInterface;
-
-/**
- * Administrator inventory: dashboard, equipment CRUD, stock control.
- * Business logic lives in App\Libraries\InventoryService / DashboardStats.
- */
-class Gear extends BaseController
+class Gear extends Site
 {
-    protected InventoryService $inventory;
-
-    /** Set to false only if your route filter already blocks non-admins. */
-    protected bool $enforceAdmin = true;
-
-    public function initController(RequestInterface $request, ResponseInterface $response, LoggerInterface $logger)
+    public const TYPES = ['stock_in','stock_out','company_hold','company_release','damaged','repaired'];
+    public function listing()
     {
-        parent::initController($request, $response, $logger);
-        helper(['form', 'url']);
-        $this->inventory = new InventoryService();
+        $q = \App\Libraries\Reports::query('inventory_report');
+        foreach (['category' => 'category','status' => 'equipment_status'] as $key => $column) {
+            if ($value = queryValue($key)) {
+                $q->where($column, $value);
+            }
+        }
+        if (($search = queryValue('q')) !== '') {
+            $q->groupStart()->like('equipment_name', $search)->orLike('item_code', $search)->groupEnd();
+        }
+        return $this->page('Equipment', 'management/equipment', resultPage(tableOrder($q,array_combine($keys=['item_code','equipment_name','category','daily_rate','available_stock','equipment_status'],$keys),'equipment_name')->orderBy('id'),25));
     }
-
-    /* ---------------------------- Dashboard ---------------------------- */
-
-    public function dashboard()
+    public function form($id = null)
     {
-        if ($r = $this->guard()) {
-            return $r;
-        }
-        $months = (int) $this->request->getGet('months');
-        $months = in_array($months, [3, 6, 12], true) ? $months : 6;
-        $stats  = (new DashboardStats($this->inventory))->build($months);
-
-        return view('management/dashboard', $stats + [
-            'title'      => 'Dashboard',
-            'active'     => 'dashboard',
-            'crumbs'     => [['Management', null], ['Dashboard', null]],
-            'months'     => $months,
-            'stockItems' => $stats['items'],
-        ]);
+        $item = $id ? $this->record('equipment_items', $id) : [];
+        $history = $id ? \App\Libraries\Reports::query('stock_adjustment_report')->where('item_code', $item['item_code'])->orderBy('id', 'DESC')->limit(25)->get()->getResultArray() : [];
+        return $this->page($id ? $item['name'] : 'Add equipment', 'management/edit_equipment', compact('item', 'history'));
     }
-
-    /* ---------------------------- Equipment ---------------------------- */
-
-    public function index()
+    public function save($id = null)
     {
-        if ($r = $this->guard()) {
-            return $r;
+        $url = '/management/equipment/'.($id ?? 'new');
+        if ($id) $this->record('equipment_items', $id);
+        $rules = ['name' => 'required|min_length[2]|max_length[150]','description' => 'permit_empty|max_length[4000]','category' => 'required|in_list['.implode(',', Shop::CATEGORIES).']','daily_rate' => 'required|regex_match[/^[0-9]{1,8}(\.[0-9]{1,2})?$/]|greater_than[0]'];
+        if (!$id) {
+            $rules['total_stock'] = 'required|is_natural|less_than[1000000000]';
         }
-        $filters = [
-            'q'        => trim((string) $this->request->getGet('q')),
-            'status'   => (string) $this->request->getGet('status'),
-            'category' => (string) $this->request->getGet('category'),
-        ];
-
-        return view('management/equipment', [
-            'title'      => 'Equipment',
-            'active'     => 'equipment',
-            'crumbs'     => [['Management', null], ['Equipment', null]],
-            'items'      => $this->inventory->all($filters),
-            'filters'    => $filters,
-            'categories' => $this->inventory->categories(),
-            'stockItems' => $this->inventory->all(),
-        ]);
+        $photo = $this->request->getFile('photo');
+        $upload = $photo && $photo->getError() !== UPLOAD_ERR_NO_FILE;
+        if ($upload) {
+            $rules['photo'] = [
+                'rules' => 'uploaded[photo]|is_image[photo]|mime_in[photo,image/jpeg,image/png,image/webp]|ext_in[photo,jpg,jpeg,png,webp]|max_size[photo,4096]|max_dims[photo,6000,6000]',
+                'errors' => [
+                    'mime_in' => 'Choose a JPEG, PNG or WebP with a matching file extension.',
+                    'ext_in' => 'Use the matching file extension .jpg, .jpeg, .png or .webp.',
+                    'is_image' => 'Choose a valid JPEG, PNG or WebP photograph.',
+                    'max_size' => 'Choose a photograph up to 4 MiB.',
+                    'max_dims' => 'Choose a photograph up to 6000 × 6000 pixels.',
+                ],
+            ];
+        }
+        if (!$this->validateData($this->request->getPost(), $rules)) {
+            return $this->invalid($url);
+        }
+        $row = $this->request->getPost(['name','description','category','daily_rate']);
+        if (mb_strlen(trim($this->request->getPost('name'))) < 2) {
+            return $this->fieldError($url, 'name', 'Enter a name of at least two characters.');
+        }
+        $row['name'] = trim($row['name']);
+        $row['is_active'] = $this->request->getPost('active') === '1' ? 1 : 0;
+        $old = [];
+        if (!$id) {
+            $row['item_code'] = 'PGR-'.strtoupper(bin2hex(random_bytes(5)));
+            $row['total_stock'] = $this->request->getPost('total_stock');
+        }
+        if ($upload) {
+            $ext = ['image/jpeg' => 'jpg','image/png' => 'png','image/webp' => 'webp'][$photo->getMimeType()];
+            $file = bin2hex(random_bytes(16)).'.'.$ext;
+            try {
+                if (!$photo->move(FCPATH.'uploads/equipment', $file)) {
+                    return $this->done($url, 'Could not save the photograph. Check upload permissions.');
+                }
+            } catch (\Throwable $e) {
+                return $this->done($url, 'Could not save the photograph. Check upload permissions.');
+            }
+            $row['image'] = 'uploads/equipment/'.$file;
+        }
+        $db = db_connect();
+        $q = $db->table('equipment_items');
+        try {
+            if (!$db->transException(true)->transBegin()) {
+                throw new \RuntimeException('Could not begin equipment transaction.');
+            }
+            if ($id) {
+                $old = $db->query('SELECT image FROM equipment_items WHERE id=? FOR UPDATE', [$id])->getRowArray();
+                if (!$old) throw new \RuntimeException();
+            }
+            $ok = $id ? $q->where('id', $id)->update($row) : $q->insert($row);
+            if (!$ok || !$db->transStatus() || !$db->transCommit()) {
+                throw new \RuntimeException();
+            }
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            if ($upload) $this->cleanup($row['image']);
+            return $this->done($url, 'Could not save equipment. Check the details.');
+        }
+        if ($upload) {
+            $this->cleanup($old['image'] ?? null);
+        }
+        return $this->done('/management/equipment', 'Equipment saved.');
     }
-
-    public function show(int $id)
+    private function cleanup($path)
     {
-        if ($r = $this->guard()) {
-            return $r;
+        if ($path && preg_match('~^uploads/equipment/[a-f0-9]{32}\.(jpg|png|webp)$~D', $path) && !db_connect()->table('equipment_items')->where('image', $path)->countAllResults() && is_file(FCPATH.$path)) {
+            unlink(FCPATH.$path);
         }
-        $item = $this->findOr404($id);
-
-        return view('management/show_equipment', [
-            'title'      => $item['name'],
-            'active'     => 'equipment',
-            'crumbs'     => [['Management', null], ['Equipment', base_url('management/equipment')], [$item['name'], null]],
-            'item'       => $item,
-            'history'    => $this->inventory->history($id, '', 15),
-            'stockItems' => [$item],
-        ]);
     }
-
-    public function create()
+    public function remove($id)
     {
-        if ($r = $this->guard()) {
-            return $r;
+        $db = db_connect();
+        $url = '/management/equipment';
+        if (!$db->transException(true)->transBegin()) {
+            return $this->done($url, 'Equipment could not be removed.');
         }
-
-        return $this->form(null, 'Add equipment');
+        try {
+            $item = $db->query('SELECT image FROM equipment_items WHERE id=? FOR UPDATE', [$id])->getRowArray();
+            if (!$item) {
+                $db->transRollback();
+                return $this->done($url, 'This equipment no longer exists.');
+            }
+            $history = $db->table('rental_items')->where('equipment_id', $id)->countAllResults()
+                || $db->table('stock_adjustments')->where('equipment_id', $id)->countAllResults();
+            $q = $db->table('equipment_items')->where('id', $id);
+            $ok = $history ? $q->update(['is_active'=>0]) : $q->delete();
+            if (!$ok || !$db->transStatus() || !$db->transCommit()) throw new \RuntimeException();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            return $this->done($url, 'Equipment could not be removed. Refresh and check its history.');
+        }
+        if ($history) return $this->done($url, 'Historical records retained. Equipment deactivated.');
+        $this->cleanup($item['image']);
+        return $this->done('/management/equipment', 'Equipment removed.');
     }
-
-    public function store()
+    public function adjust($id)
     {
-        if ($r = $this->guard()) {
-            return $r;
+        $url = '/management/equipment/'.$id;
+        if (!$this->validateData($this->request->getPost(), ['type' => 'required|in_list['.implode(',', self::TYPES).']','quantity' => 'required|is_natural_no_zero|less_than[1000000000]','reason' => 'required|max_length[1000]'])) {
+            return $this->invalid($url);
         }
-        if ($back = $this->validateForm(null)) {
-            return $back;
-        }
-        $id = $this->inventory->create($this->payload(true), $this->request->getFile('image'), $this->adminId());
-
-        return redirect()->to(base_url('management/equipment/' . $id))
-            ->with('success', 'Equipment created successfully.');
-    }
-
-    public function edit(int $id)
-    {
-        if ($r = $this->guard()) {
-            return $r;
-        }
-
-        return $this->form($this->findOr404($id), 'Edit equipment');
-    }
-
-    public function update(int $id)
-    {
-        if ($r = $this->guard()) {
-            return $r;
-        }
-        $this->findOr404($id);
-        if ($back = $this->validateForm($id)) {
-            return $back;
-        }
-        $this->inventory->update($id, $this->payload(false), $this->request->getFile('image'));
-
-        return redirect()->to(base_url('management/equipment/' . $id))
-            ->with('success', 'Equipment updated.');
-    }
-
-    public function delete(int $id)
-    {
-        if ($r = $this->guard()) {
-            return $r;
-        }
-        [$ok, $msg] = $this->inventory->delete($id);
-
-        return redirect()->to(base_url('management/equipment'))->with($ok ? 'success' : 'error', $msg);
-    }
-
-    public function toggle(int $id)
-    {
-        if ($r = $this->guard()) {
-            return $r;
-        }
-        $state = $this->inventory->toggle($id);
-        if ($state === null) {
-            throw PageNotFoundException::forPageNotFound();
-        }
-
-        return redirect()->back()->with('success', $state ? 'Equipment reactivated and visible to customers.' : 'Equipment deactivated and hidden from customers.');
-    }
-
-    /* ------------------------------ Stock ------------------------------ */
-
-    public function adjustStock(int $id)
-    {
-        if ($r = $this->guard()) {
-            return $r;
-        }
-        [$ok, $msg] = $this->inventory->adjust(
-            $id,
-            (string) $this->request->getPost('action'),
-            (int) $this->request->getPost('quantity'),
-            (string) $this->request->getPost('reason'),
-            $this->adminId()
-        );
-
-        return redirect()->back()->with($ok ? 'success' : 'error', $msg);
-    }
-
-    public function history()
-    {
-        if ($r = $this->guard()) {
-            return $r;
-        }
-        $equipmentId = (int) $this->request->getGet('equipment') ?: null;
-        $type        = (string) $this->request->getGet('type');
-
-        return view('management/stock_history', [
-            'title'      => 'Stock history',
-            'active'     => 'equipment',
-            'crumbs'     => [['Management', null], ['Equipment', base_url('management/equipment')], ['Stock history', null]],
-            'rows'       => $this->inventory->history($equipmentId, $type, 200),
-            'equipment'  => $this->inventory->all(),
-            'filterId'   => $equipmentId,
-            'filterType' => $type,
-            'stockItems' => $this->inventory->all(),
-        ]);
-    }
-
-    /* ----------------------------- Helpers ----------------------------- */
-
-    private function guard(): ?RedirectResponse
-    {
-        if ($this->enforceAdmin && session()->get('role') !== 'admin') {
-            return redirect()->to(base_url('login'))->with('error', 'Administrator access only.');
-        }
-
-        return null;
-    }
-
-    private function adminId(): int
-    {
-        return (int) session()->get('user_id');
-    }
-
-    private function findOr404(int $id): array
-    {
-        $item = $this->inventory->find($id);
-        if (! $item) {
-            throw PageNotFoundException::forPageNotFound();
-        }
-
-        return $item;
-    }
-
-    private function form(?array $item, string $title)
-    {
-        return view('management/edit_equipment', [
-            'title'      => $title,
-            'active'     => 'equipment',
-            'crumbs'     => [['Management', null], ['Equipment', base_url('management/equipment')], [$title, null]],
-            'item'       => $item,
-            'categories' => $this->inventory->categories(),
-            'stockItems' => $item ? [$item] : [],
-        ]);
-    }
-
-    /** Validate the form + image. Returns a redirect when invalid, otherwise null. */
-    private function validateForm(?int $id): ?RedirectResponse
-    {
-        $errors = [];
-        if (! $this->validate($this->inventory->rules($id), $this->inventory->messages())) {
-            $errors = $this->validator->getErrors();
-        }
-        if ($msg = $this->inventory->imageError($this->request->getFile('image'))) {
-            $errors['image'] = $msg;
-        }
-        if ($errors) {
-            return redirect()->back()->withInput()->with('errors', $errors);
-        }
-
-        return null;
-    }
-
-    private function payload(bool $withStock): array
-    {
-        $data = [
-            'name'        => trim((string) $this->request->getPost('name')),
-            'code'        => strtoupper(trim((string) $this->request->getPost('code'))),
-            'category'    => trim((string) $this->request->getPost('category')),
-            'description' => trim((string) $this->request->getPost('description')),
-            'rate'        => number_format((float) $this->request->getPost('rate'), 2, '.', ''),
-            'active'      => $this->request->getPost('active') ? 1 : 0,
-        ];
-        if ($withStock) {
-            $data['total_stock'] = (int) $this->request->getPost('total_stock');
-        }
-
-        return $data;
+        return $this->changeRental('adjust', [$id,session('uid'),$this->request->getPost('type'),$this->request->getPost('quantity'),$this->request->getPost('reason')], $url, 'Stock adjusted.');
     }
 }
