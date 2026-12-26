@@ -2,152 +2,381 @@
 
 **Outdoor Equipment Rental & Inventory Management System**
 
-PeakGear Rent is a database-driven web application that digitalises outdoor equipment reservations, payments, collection, return inspections and inventory management through a unified customer and administration platform.
+PeakGear Rent is a web-based rental and inventory management system designed to digitalise outdoor equipment reservations, payments, collections, returns and inventory operations through a centralised platform.
+
+Developed as part of the **IMS566 Group Project**.
 
 ![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4)
 ![CodeIgniter](https://img.shields.io/badge/CodeIgniter-4-EF4223)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3)
 
+## 1. System Overview
 
-## Overview
+PeakGear Rent provides two authenticated user roles: Hiker and Administrator. The system integrates equipment rental transactions, inventory monitoring, payment management and operational reporting within a relational database.
 
-PeakGear replaces manual rental records with a centralised workflow that connects customers, equipment availability, financial transactions and stock history. It supports two distinct authenticated roles: Hiker and Administrator.
+## 2. System Features
 
-## Features
+### Hiker
 
-| Hiker | Administrator |
-| --- | --- |
-| Account registration and profile management | Operational dashboard and business analytics |
-| Equipment catalogue, search and date availability | Equipment catalogue and inventory CRUD |
-| Shopping cart and rental checkout | Rental calendar, collection and return inspection |
-| Booking details and cancellation | Customer and payment management |
-| Payment history and PDF receipts | Refunds, stock adjustments and equipment condition |
-| Rental status tracking | Filtered reports, PDF and CSV export |
+- Account registration and authentication
+- Profile and password management
+- Equipment catalogue and search
+- Equipment availability checking
+- Shopping cart and rental checkout
+- Booking management and cancellation
+- Payment processing and payment history
+- PDF booking documents and payment receipts
+- Rental status tracking
 
-## Rental workflow
+### Administrator
 
-```mermaid
-flowchart LR
- A[Browse equipment] --> B[Select rental dates]
- B --> C[Checkout]
- C --> D[Payment verification]
- D --> E[Collection]
- E --> F[Return inspection]
- F --> G[Inventory update]
- G --> H[Reports and analytics]
-```
+- Dashboard and business analytics
+- Equipment catalogue management
+- Inventory and stock adjustments
+- Booking and rental management
+- Collection and return processing
+- Equipment condition inspection
+- Rental calendar
+- Customer management
+- Payment and refund management
+- Equipment utilisation monitoring
+- Report generation and PDF export
+- Danger Zone data management
 
-## Technology stack
+## 3. Technology Stack
 
-| Layer | Technology |
-| --- | --- |
+| Component | Technology |
+|---|---|
 | Backend | PHP 8.3+, CodeIgniter 4 |
-| Frontend | Bootstrap 5, HTML, CSS, JavaScript |
+| Architecture | Model-View-Controller (MVC) |
+| Frontend | HTML5, CSS3, JavaScript |
+| UI Framework | Bootstrap 5 |
 | Database | MySQL 8, InnoDB |
-| Analytics | Chart.js |
-| Documents | Dompdf, CSV |
-| Dependencies | Composer |
+| Data Visualisation | Chart.js |
+| PDF Generation | Dompdf |
+| Dependency Management | Composer |
+| Development Environment | Laragon |
+| Version Control | Git and GitHub |
 
-## Database architecture
-
-The application uses MVC with service libraries for rental, payment and reporting logic. Foreign keys, unique references, generated columns and transaction handling support data integrity.
-
-| Table | Responsibility |
-| --- | --- |
-| users | Customer and administrator accounts |
-| equipment_items | Catalogue and inventory quantities |
-| rentals | Rental transactions and lifecycle |
-| rental_items | Equipment line items and inspection quantities |
-| payments | Payment transaction ledger |
-| payment_refunds | Refund history |
-| stock_adjustments | Inventory movement history |
-| migrations | Schema version tracking |
+## 4. System Workflow
 
 ```mermaid
-erDiagram
- USERS ||--o{ RENTALS : books
- RENTALS ||--o{ RENTAL_ITEMS : contains
- EQUIPMENT_ITEMS ||--o{ RENTAL_ITEMS : references
- RENTALS ||--o{ PAYMENTS : records
- PAYMENTS ||--o{ PAYMENT_REFUNDS : has
- EQUIPMENT_ITEMS ||--o{ STOCK_ADJUSTMENTS : tracks
- USERS ||--o{ STOCK_ADJUSTMENTS : records
- USERS ||--o{ PAYMENT_REFUNDS : authorises
+flowchart TD
+    A[Browse Equipment] --> B[Select Rental Dates]
+    B --> C[Add to Cart]
+    C --> D[Confirm Booking]
+    D --> E[Complete Payment]
+    E --> F[Equipment Collection]
+    F --> G[Equipment Return]
+    G --> H[Return Inspection]
+    H --> I[Inventory Update]
+    I --> J[Reports and Analytics]
 ```
 
-This conceptual diagram omits additional staff relationships and framework metadata; consult the SQL schema and migrations for the complete definitions.
+## 5. Database Structure
 
-## Reports and analytics
+The system uses seven core relational database tables.
 
-The management dashboard supports all-time, yearly and monthly performance filters, equipment category and rental status. Current operational metrics remain independent of historical filters. Rental, inventory, payment and stock adjustment reports support PDF and CSV downloads.
+| Table | Description |
+|---|---|
+| `users` | Hiker and administrator accounts |
+| `equipment_items` | Equipment catalogue and inventory |
+| `rentals` | Booking and rental transactions |
+| `rental_items` | Equipment included in each booking |
+| `payments` | Payment transaction records |
+| `payment_refunds` | Payment refund records |
+| `stock_adjustments` | Inventory movement and adjustment history |
 
-## Security and payment configuration
+CodeIgniter may additionally maintain a `migrations` table for database version tracking.
 
-Role-based access, password hashing, CSRF protection, server-side validation and restricted financial relationships are implemented. Local test payments and live gateway configuration are separate; configure payment settings in .env using .env.example. Do not use real customer data or credentials in coursework environments.
+The database implements primary keys, foreign keys, unique constraints, generated columns and transactional operations to maintain data integrity.
 
-## Documentation
+## 6. Project Structure
 
-- [Image credits](IMAGE_CREDITS.md)
+```text
+peakgear/
+├── app/
+├── database/
+├── public/
+├── vendor/
+├── writable/
+├── .env.example
+├── .htaccess
+├── composer.json
+├── composer.lock
+├── spark
+├── IMAGE_CREDITS.md
+└── README.md
+```
 
-## IMS566 coursework
+| Directory | Purpose |
+|---|---|
+| `app/` | Controllers, models, views and application logic |
+| `database/` | Database SQL files |
+| `public/` | Public entry point, images, CSS and JavaScript |
+| `vendor/` | Composer dependencies |
+| `writable/` | Application logs, sessions and cache |
 
-The submission branch is `main`. The project demonstrates relational database design, authentication, CRUD, search, PDF export, responsive navigation and framework-based development. Formal ERD, original approved form, illustrated user manual and team contributions are supplied separately in the coursework documentation when completed.
+## 7. Local Installation
 
-Earlier pilot results do not certify later changes. Final regression testing on the submission installation is required before sign-off.
+### 7.1 System Requirements
 
-## Local setup on Windows with Laragon
+- Laragon
+- PHP 8.3 or later within the supported PHP 8 series
+- MySQL 8
+- Modern web browser
+- Composer 2, if dependencies require installation
 
-Use PHP 8.3 or later, MySQL 8 with InnoDB, Composer 2, and a current browser. Enable mysqli, intl, mbstring, DOM, XML, fileinfo, iconv and ctype. Use the same PHP version in Apache and the terminal. Enable cURL for Stripe. Review the payment settings in .env.example before enabling checkout.
+Required PHP extensions include MySQLi, Intl, Mbstring, DOM, XML, Fileinfo, Iconv and Ctype. Enable cURL when using Stripe.
 
-1. Start MySQL and Apache in Laragon. For a fresh installation open Laragon Terminal (cmd) in your www directory. Use an empty destination. If peakgear already contains your application, back up the project, .env, uploads and database and use a separate folder or an existing clean Git checkout.
+### 7.2 Download the Project
 
-   ```bat
-   cd /d D:\app\laragon\www
-   git clone --branch main --single-branch https://github.com/zafirhusaini/peakgear.git peakgear
-   cd peakgear
-   php --version
-   composer --version
-   composer install
-   composer check-platform-reqs
-   if not exist .env copy .env.example .env
-   notepad .env
-   ```
+Download the repository as a ZIP file or clone it using Git.
 
-2. In phpMyAdmin create an empty local database called peakgear (utf8mb4). Select it and use Import, first **database/peakgear.sql** for the application tables and constraints, then optionally **database/catalogue.sql** for 24 sample items. For zero business records import only the schema. Skip both imports if using an existing populated installation. Verify that rentals.rental_days is generated and the schema matches the release. Run `php spark migrate` after configuring the database. The new PeakGear session cookie requires signing in again after this update.
-3. In .env set database.default.database to the actual database name. Set database.default.username and database.default.password to your MySQL login. Some fresh Laragon installations use root with an empty password. Use that only if it matches your local settings. The database name and login are separate values. Match the port to MySQL (normally 3306). Use a dedicated restricted account for hosting. Keep .env private.
-4. Choose **one** URL below. Save the matching app.baseURL with a trailing slash. Give PHP write access to writable/ and public/uploads/equipment/. Preserve hidden files.
+```bash
+git clone https://github.com/zafirhusaini/peakgear.git
+```
 
-| Method | app.baseURL | How to open |
-| --- | --- | --- |
-| Laragon Apache | 'http://localhost/peakgear/' | Enable mod_rewrite and AllowOverride All for the local folder. Keep both .htaccess files. Open http://localhost/peakgear/ |
-| Spark | 'http://localhost:8080/' | Run `php spark serve` in the project root. Open http://localhost:8080/ |
-| Spark on an alternate port | 'http://127.0.0.1:8088/' | Run `php spark serve --host 127.0.0.1 --port 8088`. Open http://127.0.0.1:8088/ |
+Extract or place the project inside the Laragon `www` directory.
 
-For Spark, keep MySQL and the terminal running. Stop the server with Ctrl+C. To avoid exposing files through a second server, stop Apache when using Spark if Apache lists the project directory. A dedicated virtual host can instead use public/ as its document root. Change the example base URL to match the virtual host or folder you actually use.
+Example:
 
-### Troubleshooting
+```text
+D:\app\laragon\www\peakgear
+```
 
-- **Index of /peakgear** means Apache is listing private application files. Stop Apache, restore the root and public rewrite files and enable the settings above. Confirm requests for .env, vendor/autoload.php, database/peakgear.sql and writable/logs/ return 403 or 404 before using this setup.
-- **Whoops** means the production error page hid an exception. Check the latest ERROR or CRITICAL in writable/logs/log-YYYY-MM-DD.log. Access denied from MySQL normally means wrong login, password or grants. Unknown database means the name differs. Check .env is saved without .txt. Never post passwords or full logs.
-- **Missing vendor/autoload.php** means Composer dependencies need installing from the folder containing composer.json. For missing extensions check `php --ini` and `php -m`.
-- **Missing styling or expired forms** can occur when the browser origin or folder differs from app.baseURL. Restart the server, refresh and use one consistent address. Check My bookings before repeating confirmation.
-- **Image upload failed** requires fileinfo, a writable upload directory and PHP limits that allow the chosen file. The app accepts JPEG, PNG or WebP through 4 MiB and 6000 × 6000 pixels.
+Ensure that `app`, `public`, `vendor` and `spark` are located directly inside the project folder.
 
-### Accounts and walkthrough
+### 7.3 Start Laragon
 
-Register a Hiker through Sign up. Provision staff with `php spark peakgear:admin` in a private terminal using an owner-approved identity ending in `@adminpeakgear.com`. Store the generated secret securely and rotate it in Management → Change password.
+Open Laragon and start MySQL.
 
-1. Select today for both dates, filter for tents and add two units. Review the cart, complete checkout using the configured test payment method and download the receipt.
-2. Open a separate administrator browser profile. Follow Today's Pickups to the reference and record collection. Check the active rental on the Hiker dashboard.
-3. Return the complete booking and record one damaged unit. Compare condition, stock history, date availability and the utilisation PDF. Record a repair only when appropriate.
-4. Demonstrate cancellation on a second confirmed booking and check that its reservation is released.
+Apache is not required when using the recommended CodeIgniter development server.
 
-### Routes and operating rules
+### 7.4 Create the Database
 
-- Guests use /equipment, /equipment/{id}, /how-it-works, /gear-guide, /about, /contact, /faq, /rental-policy, /privacy and /terms.
-- Hikers use /dashboard, /profile, /password, /cart, /bookings and booking detail, receipt, confirmation and PDF routes. Checkout reserves the entire booking for one hour. Hikers track payments and download verified receipts at /payments.
-- Staff use /management and its equipment, rentals, calendar, customers, condition, password, utilisation and reports routes. Staff can cancel confirmed rentals with a private reason and review missed collections after the due date. Manage payments and refunds at /management/payments. Run `php spark routes` for exact methods and filters.
-- Dates use Asia/Kuala_Lumpur. Both dates reserve stock. Billing uses the difference between dates, minimum one day. Returns are complete inspections. Overdue collected units remain unavailable. The user, role, dates, price and availability are checked server-side. A new checkout review supersedes an earlier one. The same server review always maps to the same unique rental reference. Separate reviews are independent requests. Check My bookings after an interrupted confirmation.
-- Rental reports separate booking value from verified net revenue. Utilisation measures the share of reserved units collected for the scheduled pickup period. Narrow searches to 500 matching rows or fewer for report PDFs. The calendar shows up to 31 days per view.
-- Configure contact.email locally with an approved address for the email link. Collection arrangements, fees, privacy and terms need owner/legal review. Password recovery, email notifications and asset-level maintenance are separate from the payment workflow.
+Open phpMyAdmin and create a new database named:
+
+```text
+peakgear
+```
+
+Select `utf8mb4_unicode_ci` as the database collation.
+
+Import the supplied SQL files in the following order:
+
+| Order | SQL File | Purpose |
+|---|---|---|
+| 1 | `1. peakgear.sql` | Database structure |
+| 2 | `2. catalogue_2025.sql` | Equipment catalogue |
+| 3 | `3. admin & users.sql` | Initial user accounts |
+| 4 | `4. sample_data.sql` | Optional sample transactions |
+
+The numbered SQL files may be distributed separately from the repository. Use the supplied files that match the application version.
+
+The optional sample dataset is intended for coursework testing, reporting and demonstration.
+
+Do not repeatedly import account or sample transaction files into an existing populated database.
+
+### 7.5 Configure the Environment
+
+Create a file named `.env` by copying `.env.example`.
+
+Configure the following settings:
+
+```ini
+# ENVIRONMENT
+CI_ENVIRONMENT = development
+
+# APPLICATION
+app.baseURL = 'http://localhost:8080/'
+app.indexPage = ''
+app.forceGlobalSecureRequests = false
+
+# DATABASE
+database.default.hostname = localhost
+database.default.database = peakgear
+database.default.username = root
+database.default.password = ''
+database.default.DBDriver = MySQLi
+database.default.port = 3306
+database.default.charset = utf8mb4
+database.default.DBCollat = utf8mb4_unicode_ci
+
+# PAYMENT CONFIGURATION
+PAYMENTS_MODE = simulated
+```
+
+Change the database name, username, password and port according to your local MySQL configuration.
+
+Do not commit your private `.env` file to GitHub.
+
+### 7.6 Install Dependencies (If Required)
+
+Composer dependencies are included in the repository.
+
+If the `vendor` folder is missing or incomplete, run:
+
+```bash
+composer install
+```
+
+To verify PHP platform requirements:
+
+```bash
+composer check-platform-reqs
+```
+
+Review and apply any outstanding database migrations required by the application version:
+
+```bash
+php spark migrate
+```
+
+### 7.7 Run the Website
+
+Open the Laragon terminal inside the project directory.
+
+```bash
+php spark serve
+```
+
+Open the following address in your browser:
+
+http://localhost:8080/
+
+Keep MySQL and the terminal running while using the system.
+
+Press `Ctrl + C` to stop the development server.
+
+## 8. User Accounts
+
+Hikers can register through the website or use the initial accounts supplied in the user SQL file.
+
+Administrators can be provisioned through the supplied account SQL file or the administrator creation command:
+
+```bash
+php spark peakgear:admin
+```
+
+Initial coursework credentials are distributed separately. Change default passwords before using the system outside the local testing environment.
+
+## 9. Payment Management
+
+PeakGear supports simulated payments for local testing and Stripe integration for configured gateway transactions.
+
+For coursework testing, use:
+
+```ini
+PAYMENTS_MODE = simulated
+```
+
+Simulated payments do not involve real financial transactions.
+
+Live payment processing requires valid gateway credentials, secure hosting and appropriate payment configuration.
+
+## 10. Reports and Analytics
+
+The administrator dashboard provides operational and historical performance monitoring.
+
+Available reporting functions include:
+
+- Rental performance
+- Booking history
+- Payment and revenue records
+- Equipment inventory
+- Stock adjustments
+- Equipment utilisation
+- Date-based filtering
+- PDF document generation
+
+The application also provides CSV export routes for supported reports.
+
+## 11. Danger Zone
+
+The Danger Zone allows authorised administrators to manage eligible database records.
+
+Available record categories include:
+
+- Bookings
+- Payments
+- Hikers
+- Equipment
+- Stock adjustments
+
+Deletion operations are subject to database relationships and application-level protection.
+
+Hikers with linked rental records cannot be deleted until their associated history has been removed. Active collected rentals must be returned and inspected before deletion. Inventory adjustment history is protected against individual deletion.
+
+Simulated payment mode supports additional operational history cleanup and reset functions, subject to eligibility requirements.
+
+Destructive operations require a deletion preview, administrator password verification and confirmation. Deletion activity is recorded in an audit log.
+
+## 12. Security and Data Integrity
+
+The system incorporates:
+
+- Role-based access control
+- Password hashing
+- Session-based authentication
+- CSRF protection
+- Server-side input validation
+- Equipment availability validation
+- Database foreign key constraints
+- Transaction-based operations
+- Protected payment records
+- Administrative deletion confirmation
+
+For production deployment, configure HTTPS, secure database credentials and the `public/` directory as the web document root.
+
+The CodeIgniter development server is intended for local development only.
+
+## 13. Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| Database connection failed | Check MySQL, database name, username, password and port |
+| Missing CSS or images | Verify that `app.baseURL` matches the browser address |
+| 403 Forbidden | Use the CodeIgniter development server or check Apache configuration |
+| Missing Composer dependencies | Run `composer install` |
+| Unable to log in | Verify that the account SQL file has been imported |
+| Port 8080 unavailable | Use another port and update `app.baseURL` |
+| Unable to delete records | Check record eligibility and associated database relationships |
+
+To use an alternative port:
+
+```bash
+php spark serve --port 8081
+```
+
+Update the environment configuration accordingly:
+
+```ini
+app.baseURL = 'http://localhost:8081/'
+```
+
+Application error logs are available in `writable/logs/`.
+
+## 14. Academic Project
+
+**Course:** IMS566  
+**Project:** Group Project  
+**System:** PeakGear Rent  
+**Submission Branch:** `main`
+
+The project demonstrates relational database design, database-driven application development, authentication, CRUD operations, transaction management, inventory management and information reporting.
+
+## 15. Acknowledgements
+
+- CodeIgniter
+- Bootstrap
+- Chart.js
+- Dompdf
+- MySQL
+
+Equipment image acknowledgements are available in [IMAGE_CREDITS.md](IMAGE_CREDITS.md).
+
+---
+
+**PeakGear Rent — Outdoor Equipment Rental & Inventory Management System**
