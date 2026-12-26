@@ -9,7 +9,6 @@ PeakGear Rent is a database-driven web application that digitalises outdoor equi
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3)
 
-![PeakGear homepage](docs/home.webp)
 
 ## Overview
 
@@ -85,31 +84,27 @@ The management dashboard supports all-time, yearly and monthly performance filte
 
 ## Security and payment configuration
 
-Role-based access, password hashing, CSRF protection, server-side validation and restricted financial relationships are implemented. Local test payments and live gateway configuration are separate; see [payment setup](docs/PAYMENTS.md). Do not use real customer data or credentials in coursework environments.
+Role-based access, password hashing, CSRF protection, server-side validation and restricted financial relationships are implemented. Local test payments and live gateway configuration are separate; configure payment settings in .env using .env.example. Do not use real customer data or credentials in coursework environments.
 
 ## Documentation
 
-- [Payment configuration](docs/PAYMENTS.md)
-- [Hosting guide](HOSTING.md)
-- [Recorded pilot test results](docs/qa/PILOT_TEST_REPORT.md)
-- [Release and coursework checklist](docs/qa/RELEASE_READINESS.md)
 - [Image credits](IMAGE_CREDITS.md)
 
 ## IMS566 coursework
 
-The submission branch is `feature/peakgear-v2`. The project demonstrates relational database design, authentication, CRUD, search, PDF export, responsive navigation and framework-based development. Formal ERD, original approved form, illustrated user manual and team contributions are supplied separately in the coursework documentation when completed.
+The submission branch is `main`. The project demonstrates relational database design, authentication, CRUD, search, PDF export, responsive navigation and framework-based development. Formal ERD, original approved form, illustrated user manual and team contributions are supplied separately in the coursework documentation when completed.
 
 Earlier pilot results do not certify later changes. Final regression testing on the submission installation is required before sign-off.
 
 ## Local setup on Windows with Laragon
 
-Use PHP 8.3 or later, MySQL 8 with InnoDB, Composer 2, and a current browser. Enable mysqli, intl, mbstring, DOM, XML, fileinfo, iconv and ctype. Use the same PHP version in Apache and the terminal. Enable cURL for Stripe. Follow the [payment setup](docs/PAYMENTS.md) before enabling checkout.
+Use PHP 8.3 or later, MySQL 8 with InnoDB, Composer 2, and a current browser. Enable mysqli, intl, mbstring, DOM, XML, fileinfo, iconv and ctype. Use the same PHP version in Apache and the terminal. Enable cURL for Stripe. Review the payment settings in .env.example before enabling checkout.
 
 1. Start MySQL and Apache in Laragon. For a fresh installation open Laragon Terminal (cmd) in your www directory. Use an empty destination. If peakgear already contains your application, back up the project, .env, uploads and database and use a separate folder or an existing clean Git checkout.
 
    ```bat
    cd /d D:\app\laragon\www
-   git clone --branch feature/peakgear-v2 --single-branch https://github.com/zafirhusaini/pgr.git peakgear
+   git clone --branch main --single-branch https://github.com/zafirhusaini/peakgear.git peakgear
    cd peakgear
    php --version
    composer --version
