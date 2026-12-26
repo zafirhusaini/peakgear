@@ -1,8 +1,7 @@
+Options -Indexes
 DirectoryIndex index.php
 
 RewriteEngine On
-RewriteBase /peakgear/
-
 RewriteRule ^private(?:/|$) - [F,L,NC]
 RewriteRule (^|/)\. - [F,L]
 
