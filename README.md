@@ -57,6 +57,7 @@ PeakGear Rent provides two authenticated user roles: Hiker and Administrator. Th
 | PDF Generation | Dompdf |
 | Dependency Management | Composer |
 | Development Environment | Laragon |
+| Local Development Server | CodeIgniter Spark |
 | Version Control | Git and GitHub |
 
 ## 4. System Workflow
@@ -118,7 +119,7 @@ peakgear/
 | `vendor/` | Composer dependencies |
 | `writable/` | Application logs, sessions and cache |
 
-## 7. Local Installation
+## 7. Local Installation (CodeIgniter Spark)
 
 ### 7.1 System Requirements
 
@@ -156,7 +157,7 @@ Apache is not required when using the recommended CodeIgniter development server
 
 ### 7.4 Create the Database
 
-Open phpMyAdmin and create a new database named:
+Open HeidiSQL or phpMyAdmin (start Apache if needed for phpMyAdmin) and create a new database named:
 
 ```text
 peakgear
@@ -169,11 +170,11 @@ Import the supplied SQL files in the following order:
 | Order | SQL File | Purpose |
 |---|---|---|
 | 1 | `1. peakgear.sql` | Database structure |
-| 2 | `2. catalogue_2025.sql` | Equipment catalogue |
-| 3 | `3. admin & users.sql` | Initial user accounts |
-| 4 | `4. sample_data.sql` | Optional sample transactions |
+| 2 | `2. catalogue.sql` | Equipment catalogue |
+| 3 | `3. user & admin.sql` | Initial user accounts |
+| 4 | `4.  sample_data.sql` | Optional sample transactions |
 
-The numbered SQL files may be distributed separately from the repository. Use the supplied files that match the application version.
+All four SQL files are available in the [database/](database/) directory. Import them into the selected database in the order shown.
 
 The optional sample dataset is intended for coursework testing, reporting and demonstration.
 
@@ -228,19 +229,20 @@ To verify PHP platform requirements:
 composer check-platform-reqs
 ```
 
-Review and apply any outstanding database migrations required by the application version:
-
-```bash
-php spark migrate
-```
+For a fresh SQL-based installation, use the supplied schema. Review any pending migrations before applying them to an imported database.
 
 ### 7.7 Run the Website
 
-Open the Laragon terminal inside the project directory.
+Open the Laragon terminal and navigate to the project root (the folder containing the `spark` file).
 
-```bash
+```bat
+cd /d D:\app\laragon\www\peakgear
 php spark serve
 ```
+
+Replace the example path with your actual project location, such as `D:\app\laragon\www\peakgear-test`. Do not run Spark from the parent `www` directory.
+
+No Apache virtual host or rewrite configuration is required for Spark.
 
 Open the following address in your browser:
 
@@ -291,8 +293,6 @@ Available reporting functions include:
 - Date-based filtering
 - PDF document generation
 
-The application also provides CSV export routes for supported reports.
-
 ## 11. Danger Zone
 
 The Danger Zone allows authorised administrators to manage eligible database records.
@@ -338,7 +338,8 @@ The CodeIgniter development server is intended for local development only.
 |---|---|
 | Database connection failed | Check MySQL, database name, username, password and port |
 | Missing CSS or images | Verify that `app.baseURL` matches the browser address |
-| 403 Forbidden | Use the CodeIgniter development server or check Apache configuration |
+| 403 Forbidden | Open the Spark URL instead of the Apache project URL |
+| Could not open input file: spark | Navigate to the project root containing the spark file |
 | Missing Composer dependencies | Run `composer install` |
 | Unable to log in | Verify that the account SQL file has been imported |
 | Port 8080 unavailable | Use another port and update `app.baseURL` |
