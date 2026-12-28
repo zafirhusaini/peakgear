@@ -1,0 +1,7 @@
+/.env
+/vendor/
+/writable/*/*
+!/writable/*/index.html
+/public/uploads/equipment/*
+!/public/uploads/equipment/.htaccess
+*.zip

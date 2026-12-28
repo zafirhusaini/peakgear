@@ -1,0 +1,39 @@
+CREATE TABLE IF NOT EXISTS payments (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    rental_id BIGINT UNSIGNED NOT NULL,
+    transaction_reference VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+    amount DECIMAL(12,2) NOT NULL CHECK (amount > 0),
+    payment_method VARCHAR(32) NOT NULL,
+    provider VARCHAR(24) NOT NULL,
+    environment ENUM('test','live') NOT NULL,
+    status ENUM('pending','paid','failed','refunded') NOT NULL DEFAULT 'pending',
+    session_id VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
+    intent_id VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
+    paid_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    checked_at DATETIME NULL,
+    active_rental BIGINT UNSIGNED GENERATED ALWAYS AS (IF(status='failed',NULL,rental_id)) STORED,
+    UNIQUE KEY uq_active_payment (active_rental),
+    KEY payment_history (rental_id,id),
+    KEY payment_queue (environment,status,checked_at),
+    KEY payment_date (paid_at),
+    CONSTRAINT payment_booking FOREIGN KEY (rental_id) REFERENCES rentals(id) ON DELETE RESTRICT,
+    CONSTRAINT payment_verified CHECK ((status IN ('paid','refunded')) = (paid_at IS NOT NULL AND intent_id IS NOT NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS payment_refunds (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    payment_id BIGINT UNSIGNED NOT NULL,
+    administrator_id BIGINT UNSIGNED NOT NULL,
+    reference VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+    provider_id VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
+    status ENUM('pending','succeeded','failed') NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    active_payment BIGINT UNSIGNED GENERATED ALWAYS AS (IF(status='failed',NULL,payment_id)) STORED,
+    UNIQUE KEY uq_active_refund (active_payment),
+    KEY refund_history (payment_id,id),
+    CONSTRAINT refund_payment FOREIGN KEY (payment_id) REFERENCES payments(id) ON DELETE RESTRICT,
+    CONSTRAINT refund_admin FOREIGN KEY (administrator_id) REFERENCES users(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
