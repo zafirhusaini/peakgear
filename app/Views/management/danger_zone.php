@@ -5,11 +5,15 @@
 <div class="dz-policy-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="M12 8v4m0 4h.01"/></svg></div>
 <div><h2 id="deletion-policy" class="h5">Deletion policy</h2><p>Only selected, eligible records can be deleted. <strong>This action cannot be undone.</strong></p></div>
 </div>
-<div class="dz-policy-grid">
-<div><h3>Bookings &amp; payments</h3><p>Collected equipment must be returned and inspected. Outside simulated payment mode, only cancelled bookings without protected dependencies may be deleted. Completed bookings must be removed with their payment history.</p></div>
-<div><h3>Protected records</h3><p>Real payments, stock adjustment history, and hikers or equipment with linked history are protected. Only simulated payments and refunds can be deleted in simulated payment mode.</p></div>
-<div><h3>Verification &amp; review</h3><p>Review linked rental items, simulated payments and refunds before deleting bookings. Administrator password and typed confirmation are required. All deletions are audited.</p></div>
-</div>
+<ul class="dz-policy-list" role="list">
+<li><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 4 4-4 4"/></svg><span>Collected equipment must be returned and inspected before linked records can be deleted.</span></li>
+<li><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 4 4-4 4"/></svg><span>Only simulated payments and refunds may be removed in simulated payment mode. Real payment records remain protected.</span></li>
+<li><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 4 4-4 4"/></svg><span>Completed bookings must be deleted together with their payment history.</span></li>
+<li><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 4 4-4 4"/></svg><span>Outside simulated payment mode, only cancelled bookings without protected dependencies may be deleted.</span></li>
+<li><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 4 4-4 4"/></svg><span>Hikers and equipment with linked history, and all stock adjustment records, are protected.</span></li>
+<li><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 4 4-4 4"/></svg><span>Review linked rental items, simulated payments and refunds before confirming booking deletion.</span></li>
+<li><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 4 4-4 4"/></svg><span>Administrator password verification and typed confirmation are required. All deletions are audited.</span></li>
+</ul>
 </section>
 <section class="panel danger-panel">
 <form method="get" class="danger-search">
@@ -50,17 +54,15 @@
 .danger-page .dz-policy-heading h2{margin:0 0 4px;font-size:1.15rem}
 .danger-page .dz-policy-heading p{margin:0;color:#52685b;font-size:.9rem;line-height:1.5}
 .danger-page .dz-policy-heading strong{color:#945a20;font-weight:600}
-.danger-page .dz-policy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding-top:14px;border-top:1px solid #e1e6de}
-.danger-page .dz-policy-grid>div+div{border-left:1px solid #e1e6de;padding-left:20px}
-.danger-page .dz-policy-grid h3{font-size:.9rem;font-weight:650;margin:0 0 6px;color:#153c2e}
-.danger-page .dz-policy-grid p{font-size:.85rem;line-height:1.6;margin:0;color:#52685b}
-@media(max-width:850px){.danger-page .dz-policy-grid{grid-template-columns:1fr;gap:12px}.danger-page .dz-policy-grid>div+div{border-left:0;padding-left:0;border-top:1px solid #e1e6de;padding-top:12px}.danger-page .dz-policy{padding:16px}}
-
+@media(max-width:850px){
 .danger-page .dz-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
 .danger-page .dz-summary>div{background:#f5f7f3;border:1px solid #dce2d9;border-radius:9px;padding:12px 16px;display:grid;gap:4px}
 .danger-page .dz-summary strong{font-size:1.6rem;color:#153c2e;font-variant-numeric:tabular-nums}
 .danger-page .dz-eligible{color:#245b40;font-weight:600}.danger-page .dz-protected{color:#52685b;font-weight:600}
 @media(max-width:600px){.danger-page .dz-summary{gap:6px}.danger-page .dz-summary>div{padding:8px}}
+.danger-page .dz-policy-list{list-style:none;margin:0;padding:12px 0 0;border-top:1px solid #e1e6de;display:grid;gap:8px}
+.danger-page .dz-policy-list li{display:flex;align-items:flex-start;gap:10px;font-size:.88rem;line-height:1.5;color:#345347}
+.danger-page .dz-policy-list svg{flex:0 0 17px;margin-top:2px;color:#945a20}
 </style></main>
 <script>
 (()=>{
