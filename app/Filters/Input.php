@@ -9,13 +9,24 @@ class Input implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
+        $path = trim($request->getUri()->getRoutePath(), '/');
+        $reportRoute = in_array($path, ['management/reports','management/reports/pdf','management/reports/excel','management/reports/csv'], true);
         foreach ($request->getGet() as $key=>$value) {
+            // Advanced report state is bounded JSON, validated by ReportEnquiry.
+            if ($reportRoute && $key === 'enquiry') {
+                if (!is_string($value) || strlen($value) > 6000) return $this->invalid();
+                continue;
+            }
+            // Report search and report type errors are recoverable in Office::reports.
+            if ($reportRoute && in_array($key, ['q','type'], true)) {
+                if (!is_string($value) || strlen($value) > 6000) return $this->invalid();
+                continue;
+            }
             if (!is_string($value) || mb_strlen($value)>150 ||
                 ($key==='page' && !preg_match('/^[1-9]\d{0,6}$/D',$value))) {
                 return $this->invalid();
             }
         }
-        $path = trim($request->getUri()->getRoutePath(), '/');
         $route = preg_replace('~/[0-9]+(?=/|$)~', '/#', $path);
         $collectionRoute = in_array($route, [
             'management/collections', 'management/rentals/#', 'management/rentals/#/collect',
@@ -48,6 +59,7 @@ class Input implements FilterInterface
             'months'=>['all','6','12','24','36'], 'sort'=>in_array($path,['management/reports','management/reports/pdf','management/reports/excel','management/reports/csv'],true) ? ['newest','oldest','equipment_az','equipment_za','quantity_high','quantity_low','adjustment_type','pickup_asc','pickup_desc','amount_high','amount_low','customer_az','stock_high','stock_low','available_high','available_low','payment_high','payment_low'] : ['low','high'],
         ];
         foreach ($enums as $key=>$values) {
+            if ($reportRoute && $key === 'type') continue;
             if (queryValue($key)!=='' && !in_array(queryValue($key),$values,true)) return $this->invalid();
         }
         $from = queryValue('from');
