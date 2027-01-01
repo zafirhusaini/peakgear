@@ -100,6 +100,8 @@ peakgear/
 ├── app/
 ├── database/
 ├── public/
+├── report/
+├── tests/
 ├── vendor/
 ├── writable/
 ├── .env.example
@@ -116,6 +118,8 @@ peakgear/
 | `app/` | Controllers, models, views and application logic |
 | `database/` | Database SQL files |
 | `public/` | Public entry point, images, CSS and JavaScript |
+| `report/` | Academic report and user manual |
+| `tests/` | Automated tests |
 | `vendor/` | Composer dependencies |
 | `writable/` | Application logs, sessions and cache |
 
@@ -133,7 +137,7 @@ Required PHP extensions include MySQLi, Intl, Mbstring, DOM, XML, Fileinfo, Icon
 
 ### 7.2 Download the Project
 
-Download the repository as a ZIP file or clone it using Git.
+[Download the repository ZIP](https://github.com/zafirhusaini/peakgear/archive/refs/heads/main.zip) or clone it using Git.
 
 ```bash
 git clone https://github.com/zafirhusaini/peakgear.git
@@ -254,19 +258,27 @@ Press `Ctrl + C` to stop the development server.
 
 ### 7.8 Verify the installation
 
-Open the homepage, sign in with a supplied coursework account, and verify that the equipment catalogue loads. Sign in as an administrator and check the booking records and reports. Use simulated payments for local testing. If you imported the optional sample data, historical transactions should be available.
+Open the homepage, sign in with one of the preconfigured accounts listed in Section 8, and verify that the equipment catalogue loads. Sign in as an administrator and check the booking records and reports. Use simulated payments for local testing. If you imported the optional sample data, historical transactions should be available.
 
-## 8. User Accounts
+## 8. Preconfigured Login Accounts
 
-Hikers can register through the website or use the initial accounts supplied in the user SQL file.
+Three accounts have been created for local coursework assessment. Import `3. user & admin.sql` during database setup to make the supplied accounts available.
 
-Administrators can be provisioned through the supplied account SQL file or the administrator creation command:
+| Role | Email | Password |
+|---|---|---|
+| Administrator | admin@peakgear.com | `12345678` |
+| Hiker 1 | user1@peakgear.com | `12345678` |
+| Hiker 2 | user2@peakgear.com | `12345678` |
+
+Open [the local website](http://localhost:8080/), select **Log in**, and enter the credentials for the role you wish to test. New hikers can also register through the website.
+
+Administrators can alternatively be provisioned using:
 
 ```bash
 php spark peakgear:admin
 ```
 
-Initial coursework credentials are distributed separately. Change default passwords before using the system outside the local testing environment.
+> These shared credentials are intended only for local assessment with sample data. Do not reuse them on a publicly accessible deployment. Change default passwords and disable unnecessary test accounts before deployment.
 
 ## 9. Payment Management
 
@@ -359,7 +371,8 @@ Application error logs are available in `writable/logs/`.
 **Course:** IMS566  
 **Project:** Group Project  
 **System:** PeakGear Rent  
-**Submission Branch:** `main`
+**Submission Branch:** `main`  
+**Documentation:** [IMS566 Report and User Manual](report/IMS566_Report.pdf)
 
 The project demonstrates relational database design, database-driven application development, authentication, CRUD operations, transaction management, inventory management and information reporting.
 
