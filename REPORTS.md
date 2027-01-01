@@ -1,6 +1,6 @@
 # PeakGear Reports
 
-Open **Management → Reports**. Select a report and enter a keyword if needed, then select **Search**. Expand **Advanced search** for period, contextual filters, custom conditions, columns, summaries, sorting and maximum results. Changes do not affect the current results until Search; Reset clears the enquiry. Pagination and Export use the applied URL state. The same compiler validates each request.
+Open **Management → Reports**. Select a report and enter a keyword if needed, then select **Search**. Expand **Advanced search**, choose the filter you need and select **Add filter**. Only selected filters are displayed; choose **Reporting period** for calendar presets. Use additional filters and filter groups for combined enquiries. Columns, Grouped summaries, Calculations (when summary mode is enabled), Sorting and Result limit are independently expandable; they retain the existing reporting capabilities. Changes do not affect the current results until Search; Reset clears the enquiry. Pagination and Export use the applied URL state. The same compiler validates each request.
 
 ## Business coverage
 
