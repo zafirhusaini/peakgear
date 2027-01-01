@@ -24,9 +24,9 @@
 <form method="post" action="/management/danger-zone/preview" id="danger-selection">
 <?=csrf_field()?><input type="hidden" name="scope" value="<?=esc($scope)?>">
 <div class="danger-toolbar"><span><?=intval($count)?> of <?=intval($total)?> records · <span id="danger-count" aria-live="polite">0 selected</span></span><div class="danger-buttons"><button type="button" class="btn btn-outline-green" id="danger-clear" disabled>Clear selection</button><button class="btn btn-danger" id="danger-review" name="mode" value="selected" type="submit" disabled>Delete Selected</button></div></div>
-<div class="table-responsive"><table class="table align-middle"><thead><tr><th><input type="checkbox" id="danger-all" aria-label="Select eligible records on this page" title="Select eligible records on this page"></th><?=sortableHeading("Record","label")?><?=sortableHeading("Details","detail")?><th scope="col">Eligibility</th></tr></thead><tbody>
-<?php foreach ($rows as $row): ?><tr><td><input type="checkbox" name="selected[]" <?=$row['eligible']?'':'disabled'?> value="<?=esc($row['id'])?>" aria-label="Select <?=esc($row['label'])?>"></td><td><?=esc($row['label'])?></td><td><?=esc($row['detail'])?></td><td><div class="dz-status-cell"><span class="<?=$row['eligible']?'dz-eligible':'dz-protected'?>"><?=$row['eligible']?'Eligible':'Protected'?></span><button type="button" class="btn btn-outline-green dz-view" data-dz-view data-label="<?=esc($row['label'],'attr')?>" data-detail="<?=esc($row['detail'],'attr')?>" data-eligible="<?=$row['eligible']?'1':'0'?>" data-reason="<?=esc($row['reason'],'attr')?>" aria-haspopup="dialog" aria-label="View deletion eligibility for <?=esc($row['label'],'attr')?>"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> View</button></div></td></tr><?php endforeach ?>
-<?php if (!$rows): ?><tr><td colspan="4" class="text-center muted py-4">No records found.</td></tr><?php endif ?>
+<div class="table-responsive"><table class="table align-middle dz-record-table"><thead><tr><th scope="col" class="dz-select-col"><input type="checkbox" id="danger-all" aria-label="Select eligible records on this page" title="Select eligible records on this page"></th><?=sortableHeading("Record","label")?><?=sortableHeading("Details","detail")?><th scope="col" class="dz-eligibility-col">Eligibility</th><th scope="col" class="dz-action-col">Actions</th></tr></thead><tbody>
+<?php foreach ($rows as $row): $displayDetail=$scope==='bookings'?ucwords(str_replace('_',' ',$row['detail'])):$row['detail']; ?><tr><td><input type="checkbox" name="selected[]" <?=$row['eligible']?'':'disabled'?> value="<?=esc($row['id'])?>" aria-label="Select <?=esc($row['label'])?>"></td><td><?=esc($row['label'])?></td><td><?=esc($displayDetail)?></td><td><span class="dz-status-pill <?=$row['eligible']?'dz-eligible':'dz-protected'?>"><span aria-hidden="true" class="dz-status-dot"></span><?=$row['eligible']?'Eligible':'Protected'?></span></td><td class="dz-action-col"><button type="button" class="btn btn-outline-green dz-view" data-dz-view data-label="<?=esc($row['label'],'attr')?>" data-detail="<?=esc($displayDetail,'attr')?>" data-eligible="<?=$row['eligible']?'1':'0'?>" data-reason="<?=esc($row['reason'],'attr')?>" aria-haspopup="dialog" aria-label="View deletion eligibility for <?=esc($row['label'],'attr')?>"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> View</button></td></tr><?php endforeach ?>
+<?php if (!$rows): ?><tr><td colspan="5" class="text-center muted py-4">No records found.</td></tr><?php endif ?>
 </tbody></table></div></form>
 <?=view('includes/pages',['pages'=>max(1,(int)ceil($count/25)),'page'=>$page,'count'=>$count])?>
 </section>
@@ -95,6 +95,18 @@
 .dz-dialog-note{margin:12px 0;color:#52685b}
 .dz-eligibility-dialog[data-protected="1"] .dz-reason-panel{background:#fbf2e6;border-color:#ead9c1}
 .dz-eligibility-dialog button:focus-visible,.dz-view:focus-visible{outline:2px solid #245b40;outline-offset:3px}
+.danger-page .dz-record-table{width:100%;min-width:620px}
+.danger-page .dz-record-table th,.danger-page .dz-record-table td{vertical-align:middle;padding:10px 14px}
+.danger-page .dz-record-table .dz-select-col{width:48px}
+.danger-page .dz-record-table .dz-eligibility-col{width:22%}
+.danger-page .dz-record-table .dz-action-col{width:112px;text-align:right;white-space:nowrap}
+.danger-page .dz-record-table td:nth-child(2){font-weight:550;font-variant-numeric:tabular-nums}
+.danger-page .dz-record-table tbody tr:hover{background:#f7f9f6}
+.danger-page .dz-status-pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 9px;font-size:.8rem;line-height:1.4;white-space:nowrap}
+.danger-page .dz-status-pill.dz-eligible{background:#e8f3eb;color:#245b40}
+.danger-page .dz-status-pill.dz-protected{background:#f0f1ee;color:#52685b}
+.danger-page .dz-status-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.danger-page .dz-record-table .dz-view{min-height:34px;padding:5px 10px;font-weight:500}
 </style></main>
 <script>
 (()=>{
