@@ -1,15 +1,15 @@
 <main class="page-wrap operations-page danger-page">
 <header class="admin-heading"><div><span class="rental-eyebrow">SYSTEM ADMINISTRATION</span><h1>Danger Zone</h1><p>Review and permanently remove selected eligible records.</p></div></header>
 <section class="panel danger-panel dz-policy mb-3" aria-labelledby="deletion-policy">
-<h2 id="deletion-policy" class="h5">Deletion policy</h2>
+<h2 id="deletion-policy" class="h5"><span class="dz-policy-symbol"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="M12 8v4m0 4h.01"/></svg></span>Deletion policy</h2>
 <p class="dz-policy-warning">Only selected, eligible records can be deleted. <strong>This action cannot be undone.</strong></p>
 <details class="dz-policy-details">
-<summary><span class="dz-policy-view">View deletion policy</span><span class="dz-policy-hide">Hide deletion policy</span></summary>
+<summary><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span class="dz-policy-view">View deletion policy</span><span class="dz-policy-hide">Hide deletion policy</span></summary>
 <div class="dz-policy-content">
-<section><h3>Bookings</h3><p>Collected equipment must be returned and inspected before linked records can be deleted. Outside simulated payment mode, only cancelled bookings without protected dependencies may be deleted.</p></section>
-<section><h3>Payments and refunds</h3><p>Only simulated payments and refunds may be removed in simulated payment mode. Real payment records remain protected. Completed bookings must be deleted together with their payment history.</p></section>
-<section><h3>Protected records</h3><p>Hikers and equipment with linked history, and all stock adjustment records, are protected.</p></section>
-<section><h3>Verification and review</h3><p>Review linked rental items, simulated payments and refunds before confirming booking deletion. Administrator password verification and typed confirmation are required. All deletions are audited.</p></section>
+<section><h3><span class="dz-policy-symbol"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5 2 2 4-4"/></svg></span>Bookings</h3><p>Collected equipment must be returned and inspected before linked records can be deleted. Outside simulated payment mode, only cancelled bookings without protected dependencies may be deleted.</p></section>
+<section><h3><span class="dz-policy-symbol"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>Payments and refunds</h3><p>Only simulated payments and refunds may be removed in simulated payment mode. Real payment records remain protected. Completed bookings must be deleted together with their payment history.</p></section>
+<section><h3><span class="dz-policy-symbol"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4m-4 4v2"/></svg></span>Protected records</h3><p>Hikers and equipment with linked history, and all stock adjustment records, are protected.</p></section>
+<section><h3><span class="dz-policy-symbol"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5v18h14V3h-4"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 13 3 3 5-6"/></svg></span>Verification and review</h3><p>Review linked rental items, simulated payments and refunds before confirming booking deletion. Administrator password verification and typed confirmation are required. All deletions are audited.</p></section>
 </div>
 </details>
 </section>
@@ -65,6 +65,13 @@
 .danger-page .dz-summary strong{font-size:1.6rem;color:#153c2e;font-variant-numeric:tabular-nums}
 .danger-page .dz-eligible{color:#245b40;font-weight:600}.danger-page .dz-protected{color:#52685b;font-weight:600}
 @media(max-width:600px){.danger-page .dz-policy{padding:14px 16px}.danger-page .dz-policy-content{grid-template-columns:1fr;gap:12px}.danger-page .dz-summary{gap:6px}.danger-page .dz-summary>div{padding:8px}}
+.danger-page .dz-policy h2,.danger-page .dz-policy-content h3{display:flex;align-items:center;gap:9px}
+.danger-page .dz-policy-symbol{display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;border-radius:7px;background:#edf3ed;color:#245b40}
+.danger-page .dz-policy h2 .dz-policy-symbol{background:#fbf2e6;color:#945a20}
+.danger-page .dz-policy-details summary{gap:7px}
+.danger-page .dz-policy-details summary svg{flex-shrink:0}
+.danger-page .dz-policy-content section{min-width:0}
+.danger-page .dz-policy-content h3{margin-bottom:7px}
 </style></main>
 <script>
 (()=>{
