@@ -30,9 +30,9 @@ class DangerZone extends Site
         } else throw new \DomainException('Invalid record category.');
         return $db->query($sql.' ORDER BY 1')->getResultArray();
     }
-    private function plan($db, string $scope, array $ids, bool $clear=false): array
+    private function plan($db, string $scope, array $ids): array
     {
-        if (!isset(self::CATEGORIES[$scope]) && !in_array($scope,['reset','history'],true)) throw new \DomainException('Invalid category.');
+        if (!isset(self::CATEGORIES[$scope])) throw new \DomainException('Invalid category.');
         // Keep unknown financial dependencies protected.
         $tables = $db->listTables();
         foreach ($tables as $table) {
@@ -40,23 +40,14 @@ class DangerZone extends Site
             if (preg_match('/payment|transaction|invoice|refund/i',$table)) throw new \DomainException('Financial records detected. A retention policy is required before deletion.');
         }
         $available = array_map('strval',array_column($this->records($db,$scope),'id'));
-        if ($clear && !in_array($scope,['reset','history'],true)) $ids=$available;
         $ids=array_values(array_unique($ids)); sort($ids,SORT_STRING);
-        if (!in_array($scope,['reset','history'],true) && (!$ids || (!$clear && count($ids)>5000) || array_diff($ids,$available))) throw new \DomainException('No records selected, selection changed, or batch exceeds 5,000 records.');
+        if (!$ids || count($ids)>5000 || array_diff($ids,$available)) throw new \DomainException('No records selected, selection changed, or batch exceeds 5,000 records.');
         $keys=static function($builder): array {
             $result=array_map('strval',array_column($builder->select('id')->get()->getResultArray(),'id'));
             sort($result,SORT_STRING); return $result;
         };
         $rentals=[]; $users=[]; $equipment=[]; $adjustments=[]; $payments=[];
-        if ($scope==='history') {
-            if (!\App\Libraries\StripeCheckout::simulated()) throw new \DomainException('History cleanup requires simulated payment mode.');
-            $rentals=$keys($db->table('rentals'));
-        } elseif ($scope==='reset') {
-            $rentals=$keys($db->table('rentals'));
-            $users=$keys($db->table('users')->where('role','hiker'));
-            $equipment=$keys($db->table('equipment_items'));
-            $adjustments=$keys($db->table('stock_adjustments'));
-        } elseif ($scope==='hikers') {
+        if ($scope==='hikers') {
             $users=$ids;
             $rentals=$keys($db->table('rentals')->groupStart()->whereIn('user_id',$ids)->orWhereIn('collected_by',$ids)->orWhereIn('returned_by',$ids)->groupEnd());
             $adjustments=$keys($db->table('stock_adjustments')->whereIn('admin_id',$ids));
@@ -81,7 +72,6 @@ class DangerZone extends Site
             throw new \DomainException('Return and inspect all collected equipment before deleting these records.');
         }
         if (!\App\Libraries\StripeCheckout::simulated()) {
-            if ($scope==='reset') throw new \DomainException('Full reset is available only in simulated payment mode.');
             if ($rentals && $db->table('rentals')->whereIn('id',$rentals)->whereNotIn('status',['cancelled'])->countAllResults()) {
                 throw new \DomainException('Only cancelled bookings may be permanently deleted outside simulated payment mode.');
             }
@@ -143,24 +133,13 @@ class DangerZone extends Site
         $scope=$this->request->getPost('scope');
         $ids=$this->request->getPost('selected')??[];
         $mode=$this->request->getPost('mode')??'selected';
-        if (!in_array($mode,['selected','clear','reset','history'],true)) return $this->fail('Invalid operation.');
-        if (in_array($mode,['reset','history'],true)) $scope=$mode;
-        elseif (in_array($scope,['reset','history'],true)) return $this->fail('Invalid operation.');
-        $clear=$mode!=='selected';
+        if ($mode!=='selected') return $this->fail('Only selected record deletion is allowed.');
         if (!is_string($scope)||!is_array($ids)||count($ids)>5000) return $this->fail('Invalid selection.');
         foreach ($ids as $id) if (!is_string($id)||!preg_match('/^[1-9][0-9]{0,17}$/D',$id)) return $this->fail('Invalid record identifier.');
         try {
             $db=db_connect();
-            if ($mode==='clear') {
-                $ids=[];
-                foreach ($this->records($db,$scope) as $row) {
-                    try { $this->plan($db,$scope,[(string)$row['id']]); $ids[]=(string)$row['id']; }
-                    catch (\DomainException $e) {}
-                }
-                $clear=false;
-            }
-            $plan=$this->plan($db,$scope,$ids,$clear);
-            session()->set('danger_review',['scope'=>$scope,'clear'=>$clear,'mode'=>$mode,'ids'=>$ids,'plan'=>$plan,'token'=>bin2hex(random_bytes(32)),'expires'=>time()+300,'actor'=>(string)session('uid')]);
+            $plan=$this->plan($db,$scope,$ids);
+            session()->set('danger_review',['scope'=>$scope,'mode'=>$mode,'ids'=>$ids,'plan'=>$plan,'token'=>bin2hex(random_bytes(32)),'expires'=>time()+300,'actor'=>(string)session('uid')]);
             return redirect()->to(base_url(self::URL).'?scope='.$scope);
         } catch (\DomainException $e) {return $this->fail($e->getMessage());}
         catch (\Throwable $e) {return $this->fail('Unable to prepare deletion. No records changed.');}
@@ -174,7 +153,7 @@ class DangerZone extends Site
     {
         $review=session('danger_review'); session()->remove('danger_review');
         $token=$this->request->getPost('token'); $password=$this->request->getPost('password');
-        if (!$review||$review['expires']<time()||$review['actor']!==(string)session('uid')||!is_string($token)||!hash_equals($review['token'],$token)||$this->request->getPost('confirm')!=='DELETE') return $this->fail('Confirmation expired or incorrect. Review the records again.');
+        if (!$review||($review['mode']??null)!=='selected'||!empty($review['clear'])||$review['expires']<time()||$review['actor']!==(string)session('uid')||!is_string($token)||!hash_equals($review['token'],$token)||$this->request->getPost('confirm')!=='DELETE') return $this->fail('Confirmation expired or incorrect. Review the records again.');
         if (!service('throttler')->check('danger_'.hash('sha256',(string)session('uid')),5,60)) return $this->fail('Too many attempts. Wait one minute.');
         $db=db_connect(); $actor=$db->table('users')->where(['id'=>session('uid'),'role'=>'admin'])->get()->getRowArray();
         if (!$actor||!is_string($password)||strlen($password)>72||!password_verify($password,$actor['password'])) return $this->fail('Administrator password is incorrect.');
@@ -188,7 +167,7 @@ class DangerZone extends Site
             $db->query('SELECT id FROM equipment_items ORDER BY id FOR UPDATE')->getResultArray();
             $db->query('SELECT id FROM rentals ORDER BY id FOR UPDATE')->getResultArray();
             $db->query('SELECT id FROM users ORDER BY id FOR UPDATE')->getResultArray();
-            $plan=$this->plan($db,$review['scope'],$review['ids'],$review['clear']??false);
+            $plan=$this->plan($db,$review['scope'],$review['ids']);
             if ($plan!==$review['plan']) throw new \DomainException('Records changed. Review the updated selection.');
             $this->audit($event+['outcome'=>'intent']);
             foreach ($plan as $table=>$ids) {
@@ -199,7 +178,7 @@ class DangerZone extends Site
             if (!$db->transStatus()||!$db->transCommit()) throw new \RuntimeException();
             $committed=true;
             $this->audit($event+['outcome'=>'committed']);
-            return redirect()->to(base_url(self::URL))->with('notice',array_sum(array_map('count',$plan)).' records permanently deleted.');
+            return redirect()->to(base_url(self::URL).'?scope='.$review['scope'])->with('notice',array_sum(array_map('count',$plan)).' records permanently deleted.');
         } catch (\Throwable $e) {
             if ($started&&!$committed) $db->transRollback();
             try {$this->audit($event+['outcome'=>$committed?'committed_audit_warning':'failed']);} catch (\Throwable $ignored) {}
