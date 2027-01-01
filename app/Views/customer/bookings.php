@@ -18,12 +18,12 @@
 <?php foreach (['confirmed'=>'Confirmed (including missed)', 'picked_up'=>'Collected (including overdue)'] as $s=>$label): ?>
 <?php if (queryValue('status')===$s): ?><option value="<?=$s?>" selected><?=esc($label)?></option><?php endif ?>
 <?php endforeach ?></select></label>
-<?php if ($admin): ?><details class="rental-more" <?= (queryValue('from') || queryValue('until') || queryValue('missed') || queryValue('overdue') || queryValue('due_today')) ? 'open' : '' ?>><summary>Advanced search</summary><div class="rental-more-grid"><div class="rental-date-group"><span class="rental-filter-caption">Pickup date range</span><div class="rental-date-fields"><?php foreach (['from','until'] as $d): ?><label>Pickup <?=$d==='from'?'from':'until'?><input type="date" class="form-control" name="<?=$d?>" value="<?=esc(queryValue($d))?>"></label><?php endforeach; ?></div></div><fieldset class="rental-flags"><legend class="rental-filter-caption">Rental conditions</legend><?php endif ?>
+<?php if ($admin): ?><details class="rental-more" <?= (queryValue('from') || queryValue('until') || queryValue('missed') || queryValue('overdue') || queryValue('due_today')) ? 'open' : '' ?>><summary>Advanced search</summary><div class="rental-more-grid"><div class="rental-date-group"><span class="rental-filter-caption">Pickup date range</span><div class="rental-date-fields"><?php foreach (['from','until'] as $d): ?><label>Pickup <?=$d==='from'?'from':'until'?><input type="date" class="form-control" name="<?=$d?>" value="<?=esc(queryValue($d))?>"></label><?php endforeach; ?></div></div><?php endif ?>
 <?php if ($admin): ?>
-<label class="rental-check"><input type="checkbox" name="missed" value="1" <?=queryValue('missed')==='1'?'checked':''?>> Collection period ended</label>
+
 <?php if (queryValue('due_today')==='1'): ?><input type="hidden" name="due_today" value="1"><b>Due today</b><?php endif ?>
-<label class="rental-check"><input type="checkbox" name="overdue" value="1" <?=queryValue('overdue')==='1'?'checked':''?>> Overdue only</label>
-</fieldset></div><p class="rental-date-error" id="rental-date-error" role="status"></p></details><?php if (ctype_digit(queryValue('customer'))): ?><input name="customer" type="hidden" value="<?=intval(queryValue('customer'))?>"><?php endif; endif ?>
+
+</div><p class="rental-date-error" id="rental-date-error" role="status"></p></details><?php if (ctype_digit(queryValue('customer'))): ?><input name="customer" type="hidden" value="<?=intval(queryValue('customer'))?>"><?php endif; endif ?>
 <button type="submit" class="btn btn-green">Apply filters</button><a class="btn btn-outline-green" href="<?=esc(base_url($admin?'management/rentals':'bookings').($admin && ctype_digit(queryValue('customer'))?'?customer='.intval(queryValue('customer')):''))?>">Reset</a></form>
 <?php if (!$admin): ?><div class="booking-history-heading"><h2>Booking history</h2><a href="/payments">Payment History →</a></div><?php endif ?>
 <section class="<?= $admin ? 'panel admin-results' : 'booking-results' ?>" aria-label="Bookings">
@@ -40,7 +40,7 @@
 #operations-rental-filters .rental-more summary::-webkit-details-marker{display:none}
 #operations-rental-filters .rental-more summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:5px}
 #operations-rental-filters .rental-more[open] summary::after{transform:rotate(225deg)}
-#operations-rental-filters .rental-more-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-top:12px;padding:14px;background:#f4f6f2;border-radius:8px;align-items:start}
+#operations-rental-filters .rental-more-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:12px;padding:14px;background:#f4f6f2;border-radius:8px;align-items:start}
 #operations-rental-filters .rental-filter-caption{display:block;font-size:13px;font-weight:600;margin:0 0 8px;color:#52665a;float:none;width:auto}
 #operations-rental-filters .rental-date-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #operations-rental-filters .rental-date-fields label{min-width:0;margin:0;font-size:14px}
