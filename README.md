@@ -41,7 +41,7 @@ PeakGear Rent provides two authenticated user roles: Hiker and Administrator. Th
 - Customer management
 - Payment and refund management
 - Equipment utilisation monitoring
-- Report generation and PDF export
+- Report generation, advanced search, summaries and PDF/CSV export
 - Danger Zone data management
 
 ## 3. Technology Stack
@@ -119,7 +119,7 @@ peakgear/
 | `vendor/` | Composer dependencies |
 | `writable/` | Application logs, sessions and cache |
 
-## 7. Local Installation (CodeIgniter Spark)
+## 7. Local Installation (Laragon + CodeIgniter Spark)
 
 ### 7.1 System Requirements
 
@@ -252,6 +252,10 @@ Keep MySQL and the terminal running while using the system.
 
 Press `Ctrl + C` to stop the development server.
 
+### 7.8 Verify the installation
+
+Open the homepage, sign in with a supplied coursework account, and verify that the equipment catalogue loads. Sign in as an administrator and check the booking records and reports. Use simulated payments for local testing. If you imported the optional sample data, historical transactions should be available.
+
 ## 8. User Accounts
 
 Hikers can register through the website or use the initial accounts supplied in the user SQL file.
@@ -280,18 +284,9 @@ Live payment processing requires valid gateway credentials, secure hosting and a
 
 ## 10. Reports and Analytics
 
-The administrator dashboard provides operational and historical performance monitoring.
+The dashboard provides operational and historical performance monitoring. The Reports module supports seven read-only reports: rentals, inventory, stock adjustments, payments, rental items, customers and refunds.
 
-Available reporting functions include:
-
-- Rental performance
-- Booking history
-- Payment and revenue records
-- Equipment inventory
-- Stock adjustments
-- Equipment utilisation
-- Date-based filtering
-- PDF document generation
+Select a report type, enter an optional keyword and expand Advanced Search to apply relevant filters. Depending on the report, these include date periods, statuses, categories, numerical ranges, sorting and predefined summaries. Select Search to apply changes. Reset clears the filters. Results are paginated, and the Export menu provides PDF and CSV downloads subject to export limits.
 
 ## 11. Danger Zone
 
