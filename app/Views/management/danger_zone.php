@@ -1,17 +1,15 @@
 <main class="page-wrap operations-page danger-page">
 <header class="admin-heading"><div><span class="rental-eyebrow">SYSTEM ADMINISTRATION</span><h1>Danger Zone</h1><p>Review and permanently remove selected eligible records.</p></div></header>
-<section class="panel danger-panel mb-3" aria-labelledby="deletion-policy">
-<h2 id="deletion-policy" class="h5">Deletion policy</h2>
-<p class="muted mb-2">Only explicitly selected, eligible records can be permanently deleted. Deletion cannot be undone.</p>
-<ul class="mb-0">
-<li>Collected equipment must be returned and inspected before linked records can be deleted.</li>
-<li>Only simulated payments and refunds may be removed in simulated payment mode. Real payment records remain protected.</li>
-<li>Delete completed bookings with their payment history rather than removing their payments separately.</li>
-<li>Outside simulated payment mode, only cancelled bookings without protected dependencies can be removed; stock adjustment history is protected.</li>
-<li>Hikers and equipment with linked history are protected. Stock adjustment records cannot be deleted.</li>
-<li>Linked rental items, simulated payments and refunds may be removed with a selected booking; review the affected records before confirming.</li>
-<li>Administrator password verification and typed confirmation are required. All deletions are audited.</li>
-</ul>
+<section class="panel danger-panel dz-policy mb-3" aria-labelledby="deletion-policy">
+<div class="dz-policy-heading">
+<div class="dz-policy-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="M12 8v4m0 4h.01"/></svg></div>
+<div><h2 id="deletion-policy" class="h5">Deletion policy</h2><p>Only selected, eligible records can be deleted. <strong>This action cannot be undone.</strong></p></div>
+</div>
+<div class="dz-policy-grid">
+<div><h3>Bookings &amp; payments</h3><p>Collected equipment must be returned and inspected. Outside simulated payment mode, only cancelled bookings without protected dependencies may be deleted. Completed bookings must be removed with their payment history.</p></div>
+<div><h3>Protected records</h3><p>Real payments, stock adjustment history, and hikers or equipment with linked history are protected. Only simulated payments and refunds can be deleted in simulated payment mode.</p></div>
+<div><h3>Verification &amp; review</h3><p>Review linked rental items, simulated payments and refunds before deleting bookings. Administrator password and typed confirmation are required. All deletions are audited.</p></div>
+</div>
 </section>
 <section class="panel danger-panel">
 <form method="get" class="danger-search">
@@ -46,6 +44,18 @@
 </form></dialog>
 <?php endif ?>
 <style>
+.danger-page .dz-policy{padding:20px 24px;border-left:3px solid #b77938}
+.danger-page .dz-policy-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.danger-page .dz-policy-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:9px;background:#fbf2e6;color:#945a20}
+.danger-page .dz-policy-heading h2{margin:0 0 4px;font-size:1.15rem}
+.danger-page .dz-policy-heading p{margin:0;color:#52685b;font-size:.9rem;line-height:1.5}
+.danger-page .dz-policy-heading strong{color:#945a20;font-weight:600}
+.danger-page .dz-policy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding-top:14px;border-top:1px solid #e1e6de}
+.danger-page .dz-policy-grid>div+div{border-left:1px solid #e1e6de;padding-left:20px}
+.danger-page .dz-policy-grid h3{font-size:.9rem;font-weight:650;margin:0 0 6px;color:#153c2e}
+.danger-page .dz-policy-grid p{font-size:.85rem;line-height:1.6;margin:0;color:#52685b}
+@media(max-width:850px){.danger-page .dz-policy-grid{grid-template-columns:1fr;gap:12px}.danger-page .dz-policy-grid>div+div{border-left:0;padding-left:0;border-top:1px solid #e1e6de;padding-top:12px}.danger-page .dz-policy{padding:16px}}
+
 .danger-page .dz-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
 .danger-page .dz-summary>div{background:#f5f7f3;border:1px solid #dce2d9;border-radius:9px;padding:12px 16px;display:grid;gap:4px}
 .danger-page .dz-summary strong{font-size:1.6rem;color:#153c2e;font-variant-numeric:tabular-nums}
