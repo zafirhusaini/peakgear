@@ -10,38 +10,64 @@ class DangerZone extends Site
     {
         return redirect()->to(base_url(self::URL))->with('error',$message);
     }
-    private function records($db, string $scope): array
+    private function financialProtection($db): bool
     {
-        if (in_array($scope,['bookings','collections','returns','inspections','demo','reset','history'],true)) {
-            $sql = "SELECT id,rental_code AS label,status AS detail FROM rentals WHERE 1=1";
-            if ($scope==='collections') $sql .= " AND actual_pickup_date IS NOT NULL";
-            if (in_array($scope,['returns','inspections'],true)) $sql .= " AND actual_return_date IS NOT NULL";
-            if ($scope==='demo') $sql .= " AND rental_code REGEXP '^PGDEMO-[0-9]+$'";
+        foreach ($db->listTables() as $table) {
+            if (!in_array($table,['payments','payment_refunds'],true) && preg_match('/payment|transaction|invoice|refund/i',$table)) return true;
+        }
+        return false;
+    }
+
+    // One SQL projection for the listing, counts and selected-ID validation.
+    private function records(string $scope): string
+    {
+        switch ($scope) {
+            case 'bookings': return "SELECT r.id,r.rental_code AS label,r.status AS detail FROM rentals r";
+            case 'payments': return "SELECT p.id,p.transaction_reference AS label,CONCAT(r.rental_code,' / RM ',p.amount,' / ',p.status) AS detail FROM payments p JOIN rentals r ON r.id=p.rental_id WHERE p.environment='test' AND p.provider='simulated'";
+            case 'hikers': return "SELECT u.id,u.name AS label,u.email AS detail FROM users u WHERE u.role='hiker'";
+            case 'equipment': return "SELECT e.id,e.name AS label,e.item_code AS detail FROM equipment_items e";
+            case 'adjustments': return "SELECT s.id,CONCAT(e.item_code,' / ',s.id) AS label,CONCAT(s.adjustment_type,' × ',s.quantity) AS detail FROM stock_adjustments s JOIN equipment_items e ON e.id=s.equipment_id";
+            default: throw new \DomainException('Invalid record category.');
+        }
+    }
+
+    private function eligibilitySql($db,string $scope): string
+    {
+        $base=$this->records($scope);
+        $simulated=\App\Libraries\StripeCheckout::simulated();
+        $rules=[];
+        if ($this->financialProtection($db)) {
+            $rules['1=1']='Financial records detected. A retention policy is required before deletion.';
+        } elseif ($scope==='bookings') {
+            $rules["b.detail='picked_up'"]='Return and inspect all collected equipment before deleting these records.';
+            if (!$simulated) $rules["b.detail<>'cancelled'"]='Only cancelled bookings may be permanently deleted outside simulated payment mode.';
+            $condition=$simulated?" AND (p.environment<>'test' OR p.provider<>'simulated')":"";
+            $rules["EXISTS (SELECT 1 FROM payments p WHERE p.rental_id=b.id".$condition.")"]='Only simulated payments may be deleted in simulated payment mode.';
         } elseif ($scope==='payments') {
-            $sql = "SELECT p.id,p.transaction_reference AS label, CONCAT(r.rental_code,' / RM ',p.amount,' / ',p.status) AS detail FROM payments p JOIN rentals r ON r.id=p.rental_id WHERE p.environment='test' AND p.provider='simulated'";
+            $rules["EXISTS (SELECT 1 FROM payments p JOIN rentals r ON r.id=p.rental_id WHERE p.id=b.id AND r.status='picked_up')"]='Return active rentals before deleting their payments.';
+            if (!$simulated) $rules['1=1']='Only simulated payments may be deleted in simulated payment mode.';
+            $rules["EXISTS (SELECT 1 FROM payments p JOIN rentals r ON r.id=p.rental_id WHERE p.id=b.id AND r.status='returned')"]='Delete the completed booking together with its payment history instead of deleting its payment alone.';
         } elseif ($scope==='hikers') {
-            $sql = "SELECT u.id,u.name AS label,u.email AS detail FROM users u WHERE u.role='hiker'";
+            $rules["EXISTS (SELECT 1 FROM rentals r WHERE r.user_id=b.id) OR EXISTS (SELECT 1 FROM rentals r WHERE r.collected_by=b.id) OR EXISTS (SELECT 1 FROM rentals r WHERE r.returned_by=b.id) OR EXISTS (SELECT 1 FROM stock_adjustments s WHERE s.admin_id=b.id)"]='Remove linked history explicitly before deleting hikers.';
         } elseif ($scope==='equipment') {
-            $sql = "SELECT e.id,e.name AS label,e.item_code AS detail FROM equipment_items e";
-        } elseif ($scope==='lines') {
-            $sql="SELECT i.id, CONCAT(r.rental_code,' / ',e.item_code) AS label, CONCAT(e.name,' × ',i.quantity) AS detail FROM rental_items i JOIN rentals r ON r.id=i.rental_id JOIN equipment_items e ON e.id=i.equipment_id";
-        } elseif ($scope==='adjustments') {
-            $sql="SELECT s.id, CONCAT(e.item_code,' / ',s.id) AS label, CONCAT(s.adjustment_type,' × ',s.quantity) AS detail FROM stock_adjustments s JOIN equipment_items e ON e.id=s.equipment_id";
-        } else throw new \DomainException('Invalid record category.');
-        return $db->query($sql.' ORDER BY 1')->getResultArray();
+            $rules["EXISTS (SELECT 1 FROM rental_items i WHERE i.equipment_id=b.id) OR EXISTS (SELECT 1 FROM stock_adjustments s WHERE s.equipment_id=b.id)"]='Remove linked rental and adjustment history explicitly before deleting equipment.';
+        } else {
+            $rules['1=1']='Protected: inventory adjustment history. Use a corrective stock adjustment instead.';
+        }
+        $case='CASE';
+        foreach ($rules as $condition=>$reason) $case.=' WHEN '.$condition.' THEN '.$db->escape($reason);
+        return "SELECT b.*, ".$case." ELSE '' END AS reason FROM (".$base.") b";
     }
     private function plan($db, string $scope, array $ids): array
     {
         if (!isset(self::CATEGORIES[$scope])) throw new \DomainException('Invalid category.');
         // Keep unknown financial dependencies protected.
-        $tables = $db->listTables();
-        foreach ($tables as $table) {
-            if (in_array($table, ['payments','payment_refunds'], true)) continue;
-            if (preg_match('/payment|transaction|invoice|refund/i',$table)) throw new \DomainException('Financial records detected. A retention policy is required before deletion.');
-        }
-        $available = array_map('strval',array_column($this->records($db,$scope),'id'));
+        if ($this->financialProtection($db)) throw new \DomainException('Financial records detected. A retention policy is required before deletion.');
         $ids=array_values(array_unique($ids)); sort($ids,SORT_STRING);
-        if (!$ids || count($ids)>5000 || array_diff($ids,$available)) throw new \DomainException('No records selected, selection changed, or batch exceeds 5,000 records.');
+        if (!$ids || count($ids)>5000) throw new \DomainException('No records selected, selection changed, or batch exceeds 5,000 records.');
+        $placeholders=implode(',',array_fill(0,count($ids),'?'));
+        $available=(int)$db->query('SELECT COUNT(*) AS n FROM ('.$this->records($scope).') b WHERE b.id IN ('.$placeholders.')',$ids)->getRowArray()['n'];
+        if ($available!==count($ids)) throw new \DomainException('Selection changed. Review the records again.');
         $keys=static function($builder): array {
             $result=array_map('strval',array_column($builder->select('id')->get()->getResultArray(),'id'));
             sort($result,SORT_STRING); return $result;
@@ -102,27 +128,30 @@ class DangerZone extends Site
         $scope=queryValue('scope');
         $categories=$this->categories();
         if (!isset($categories[$scope])) $scope='bookings';
-        $db=db_connect(); $rows=$this->records($db,$scope);
-        $total=count($rows);
-        // Evaluate eligibility using the same policy as the deletion preview.
-        foreach ($rows as &$row) {
-            try { $this->plan($db,$scope,[(string)$row['id']]); $row['eligible']=true; $row['reason']=''; }
-            catch (\DomainException $e) { $row['eligible']=false; $row['reason']=$e->getMessage(); }
-        }
-        unset($row);
-        $eligibleCount=count(array_filter($rows,static fn($r)=>$r['eligible']));
+        $db=db_connect();
+        $source='('.$this->eligibilitySql($db,$scope).') dz';
+        $stats=$db->query("SELECT COUNT(*) AS total,COALESCE(SUM(reason=''),0) AS eligible FROM ".$source)->getRowArray();
+        $total=(int)$stats['total']; $eligibleCount=(int)$stats['eligible'];
         $eligibility=queryValue('eligibility');
-        if (in_array($eligibility,['eligible','protected'],true)) $rows=array_values(array_filter($rows,static fn($r)=>$r['eligible']===($eligibility==='eligible')));
-        $order=queryValue('order');
-        if (in_array($order,['label','detail'],true)) {
-            $dir=queryValue('dir')==='desc'?-1:1;
-            usort($rows,static fn($a,$b)=>$dir*strnatcasecmp($a[$order],$b[$order]) ?: ((int)$a['id']<=>(int)$b['id']));
-        }
         $q=mb_substr(queryValue('q'),0,150);
-        if ($q!=='') $rows=array_values(array_filter($rows,static fn($r)=>mb_stripos($r['label'].' '.$r['detail'],$q)!==false));
-        $eligibleIds=array_values(array_map('strval',array_column(array_filter($rows,static fn($r)=>$r['eligible']),'id')));
-        $count=count($rows); $page=max(1,min((int)ceil($count/25),max(1,(int)queryValue('page'))));
-        $rows=array_slice($rows,($page-1)*25,25);
+        $conditions=[]; $binds=[];
+        if ($eligibility==='eligible') $conditions[]="reason=''";
+        if ($eligibility==='protected') $conditions[]="reason<>''";
+        if ($q!=='') {
+            $conditions[]="LOCATE(LOWER(?),LOWER(CONCAT(label,' ',detail)))>0";
+            $binds[]=$q;
+        }
+        $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';
+        $count=$conditions?(int)$db->query('SELECT COUNT(*) AS n FROM '.$source.$where,$binds)->getRowArray()['n']:$total;
+        $page=max(1,min((int)ceil($count/25),max(1,(int)queryValue('page'))));
+        $order=queryValue('order');
+        $sort=in_array($order,['label','detail'],true)?$order.(queryValue('dir')==='desc'?' DESC':' ASC').', id ASC':'id ASC';
+        $rows=$db->query('SELECT * FROM '.$source.$where.' ORDER BY '.$sort.' LIMIT 25 OFFSET '.(($page-1)*25),$binds)->getResultArray();
+        foreach ($rows as &$row) $row['eligible']=$row['reason']==='';
+        unset($row);
+        // Keep only IDs, not full records, for selection persistence across pages.
+        $eligibleWhere=$where?$where." AND reason=''":" WHERE reason=''";
+        $eligibleIds=$eligibility==='protected'?[]:array_map('strval',array_column($db->query('SELECT id FROM '.$source.$eligibleWhere,$binds)->getResultArray(),'id'));
         $review=session('danger_review');
         if ($review && $review['expires']<time()) {session()->remove('danger_review'); $review=null;}
         return $this->page('Danger Zone','management/danger_zone',compact('scope','rows','q','count','page','review','categories','total','eligibleCount','eligibility','eligibleIds'));
