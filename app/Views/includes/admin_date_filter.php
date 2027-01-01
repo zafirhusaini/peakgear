@@ -1,5 +1,5 @@
-<details class="admin-date-advanced" style="flex:1 0 100%;order:2;width:100%;border-top:1px solid #e1e5df;padding-top:12px">
-<summary style="cursor:pointer;font-weight:600">Advanced search <?=queryValue('from')||queryValue('until')?' · Date filter applied':''?></summary>
+<details class="admin-date-advanced">
+<summary>Advanced search <?=queryValue('from')||queryValue('until')?' · Date filter applied':''?></summary>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-top:12px;max-width:520px">
 <label><?=esc($dateLabel)?> from<input type="date" name="from" class="form-control" value="<?=esc(queryValue('from'),'attr')?>"></label>
 <label><?=esc($dateLabel)?> until<input type="date" name="until" class="form-control" value="<?=esc(queryValue('until'),'attr')?>"></label>

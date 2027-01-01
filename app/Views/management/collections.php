@@ -24,10 +24,10 @@ $cards = [
 <a class="rental-tab <?=$filters['tab']===$key?'is-active':''?>" <?=$filters['tab']===$key?'aria-current="page"':''?> href="?tab=<?=$key?>"><i class="bi bi-<?=$icon?>" aria-hidden="true"></i> <?=esc($label)?> <span class="rental-tab-count"><?=intval($number)?></span></a>
 <?php endforeach ?>
 </nav>
-<form class="filters" data-manual-filters method="get" action="/management/collections">
+<form class="filters admin-unified-filters" data-manual-filters method="get" action="/management/collections">
     <input type="hidden" name="tab" value="<?=esc($filters['tab'])?>">
     <label>Search<input class="form-control" name="q" maxlength="150" value="<?=esc($filters['q'])?>" placeholder="Booking reference or customer"></label>
-    <details class="collection-date-advanced" style="flex:1 0 100%;order:2"><summary>Advanced search</summary><div class="d-flex flex-wrap gap-3 mt-2"><label>Scheduled collection<input class="form-control" type="date" name="date" value="<?=esc($filters['date'])?>"></label>
+    <details class="collection-date-advanced"><summary>Advanced search</summary><div class="d-flex flex-wrap gap-3 mt-2"><label>Scheduled collection<input class="form-control" type="date" name="date" value="<?=esc($filters['date'])?>"></label>
     <label>Return due<input class="form-control" type="date" name="due" value="<?=esc($filters['due'])?>"></label>
     </div></details>
     <label>Status<select class="form-select" name="status">
@@ -105,3 +105,17 @@ $cards = [
 @media(max-width:1100px){.collection-page .queue-table{min-width:960px}}
 </style>
 </main>
+<style>
+.operations-page form.admin-unified-filters.filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding:16px;background:#edf1eb;border:1px solid #dce2d9;border-radius:12px}
+.operations-page form.admin-unified-filters.filters>label{flex:1 1 180px;min-width:0;max-width:none;width:auto;margin:0;display:grid;gap:6px}
+.operations-page form.admin-unified-filters.filters>.collection-buttons,.operations-page form.admin-unified-filters.filters>.d-flex{display:flex;flex:0 0 auto;gap:8px;margin:0;align-items:center}
+.operations-page form.admin-unified-filters.filters>.btn{flex:0 0 auto;margin:0}
+.operations-page form.admin-unified-filters.filters :is(.form-control,.form-select,.btn){min-height:44px}
+.operations-page form.admin-unified-filters.filters>details{flex:0 0 100%;width:100%;max-width:none;order:2;margin:0;padding:0;border:0;border-top:1px solid #dce2d9;background:transparent}
+.operations-page form.admin-unified-filters.filters>details>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-weight:600;color:#173e30;padding:12px 0 2px;margin:0}
+.operations-page form.admin-unified-filters.filters>details>summary::-webkit-details-marker{display:none}
+.operations-page form.admin-unified-filters.filters>details>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:5px}
+.operations-page form.admin-unified-filters.filters>details[open]>summary::after{transform:rotate(225deg)}
+.operations-page form.admin-unified-filters.filters>details>p:empty{display:none}
+@media(max-width:600px){.operations-page form.admin-unified-filters.filters>label{flex-basis:100%}}
+</style>

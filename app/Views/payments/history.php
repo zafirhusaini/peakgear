@@ -11,7 +11,7 @@ $headings = ['Transaction','Booking',...($admin?['Hiker']:[]),'Amount','Method',
 <a class="page-back" href="/bookings">← My bookings</a>
 <header class="review-heading history-heading"><h1>Payment history</h1><p>Track your rental payments and download your receipts.</p></header>
 <?php endif ?>
-<form class="filters payment-filters <?=$admin?'':'panel'?>" data-manual-filters method="get" action="<?=$path?>">
+<form class="filters payment-filters <?=$admin?'admin-unified-filters':'panel'?>" data-manual-filters method="get" action="<?=$path?>">
 <label>Search<input type="search" name="q" maxlength="150" class="form-control" placeholder="<?=$admin?'Reference or hiker':'Transaction or booking'?>" value="<?=esc($params['q'])?>"></label>
 <label>Payment status<select class="form-select" name="status"><option value="">All statuses</option>
 <?php foreach (PaymentModel::STATUSES as $value=>$label): ?><option value="<?=$value?>" <?=$value===$params['status']?'selected':''?>><?=$label?></option><?php endforeach ?>
@@ -74,3 +74,18 @@ $headings = ['Transaction','Booking',...($admin?['Hiker']:[]),'Amount','Method',
 </style>
 <?php endif ?>
 </main>
+
+<?php if ($admin): ?><style>
+.operations-page form.admin-unified-filters.filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding:16px;background:#edf1eb;border:1px solid #dce2d9;border-radius:12px}
+.operations-page form.admin-unified-filters.filters>label{flex:1 1 180px;min-width:0;max-width:none;width:auto;margin:0;display:grid;gap:6px}
+.operations-page form.admin-unified-filters.filters>.collection-buttons,.operations-page form.admin-unified-filters.filters>.d-flex{display:flex;flex:0 0 auto;gap:8px;margin:0;align-items:center}
+.operations-page form.admin-unified-filters.filters>.btn{flex:0 0 auto;margin:0}
+.operations-page form.admin-unified-filters.filters :is(.form-control,.form-select,.btn){min-height:44px}
+.operations-page form.admin-unified-filters.filters>details{flex:0 0 100%;width:100%;max-width:none;order:2;margin:0;padding:0;border:0;border-top:1px solid #dce2d9;background:transparent}
+.operations-page form.admin-unified-filters.filters>details>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-weight:600;color:#173e30;padding:12px 0 2px;margin:0}
+.operations-page form.admin-unified-filters.filters>details>summary::-webkit-details-marker{display:none}
+.operations-page form.admin-unified-filters.filters>details>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:5px}
+.operations-page form.admin-unified-filters.filters>details[open]>summary::after{transform:rotate(225deg)}
+.operations-page form.admin-unified-filters.filters>details>p:empty{display:none}
+@media(max-width:600px){.operations-page form.admin-unified-filters.filters>label{flex-basis:100%}}
+</style><?php endif ?>

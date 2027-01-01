@@ -9,7 +9,7 @@
 <a href="/management/customers">← Customers</a><h2><?=esc($customer['name'])?></h2>
 <p>All time · <?=$customer['bookings']?> bookings · <?=$customer['active']?> collected and out · <?=$customer['completed']?> returned</p>
 <?php endif ?>
-<form class="filters<?= $admin ? '' : ' panel booking-filters' ?>" <?= $admin ? 'id="operations-rental-filters" data-manual-filters method="get" action="'.esc(base_url('management/rentals'),'attr').'"' : 'id="booking-filters"' ?>>
+<form class="filters<?= $admin ? ' admin-unified-filters' : ' panel booking-filters' ?>" <?= $admin ? 'id="operations-rental-filters" data-manual-filters method="get" action="'.esc(base_url('management/rentals'),'attr').'"' : 'id="booking-filters"' ?>>
 <label>Search<input class="form-control" name="q" maxlength="150" placeholder="<?= $admin ? 'Booking reference or customer' : 'Booking reference' ?>" value="<?=esc(queryValue('q'))?>"></label>
 <label>Status<select class="form-select" name="status"><option value="">All statuses</option>
 <?php foreach (\App\Libraries\Reports::COLLECTION_STATUSES as $s=>$label): ?>
@@ -52,4 +52,19 @@
 #operations-rental-filters .rental-date-error:empty{display:none}
 @media(max-width:950px){#operations-rental-filters .rental-more-grid{grid-template-columns:1fr}}
 @media(max-width:480px){#operations-rental-filters .rental-date-fields{grid-template-columns:1fr}}
+</style><?php endif ?>
+
+<?php if ($admin): ?><style>
+.operations-page form.admin-unified-filters.filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding:16px;background:#edf1eb;border:1px solid #dce2d9;border-radius:12px}
+.operations-page form.admin-unified-filters.filters>label{flex:1 1 180px;min-width:0;max-width:none;width:auto;margin:0;display:grid;gap:6px}
+.operations-page form.admin-unified-filters.filters>.collection-buttons,.operations-page form.admin-unified-filters.filters>.d-flex{display:flex;flex:0 0 auto;gap:8px;margin:0;align-items:center}
+.operations-page form.admin-unified-filters.filters>.btn{flex:0 0 auto;margin:0}
+.operations-page form.admin-unified-filters.filters :is(.form-control,.form-select,.btn){min-height:44px}
+.operations-page form.admin-unified-filters.filters>details{flex:0 0 100%;width:100%;max-width:none;order:2;margin:0;padding:0;border:0;border-top:1px solid #dce2d9;background:transparent}
+.operations-page form.admin-unified-filters.filters>details>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-weight:600;color:#173e30;padding:12px 0 2px;margin:0}
+.operations-page form.admin-unified-filters.filters>details>summary::-webkit-details-marker{display:none}
+.operations-page form.admin-unified-filters.filters>details>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:5px}
+.operations-page form.admin-unified-filters.filters>details[open]>summary::after{transform:rotate(225deg)}
+.operations-page form.admin-unified-filters.filters>details>p:empty{display:none}
+@media(max-width:600px){.operations-page form.admin-unified-filters.filters>label{flex-basis:100%}}
 </style><?php endif ?>
