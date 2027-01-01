@@ -27,8 +27,9 @@ $cards = [
 <form class="filters" data-manual-filters method="get" action="/management/collections">
     <input type="hidden" name="tab" value="<?=esc($filters['tab'])?>">
     <label>Search<input class="form-control" name="q" maxlength="150" value="<?=esc($filters['q'])?>" placeholder="Booking reference or customer"></label>
-    <label>Scheduled collection<input class="form-control" type="date" name="date" value="<?=esc($filters['date'])?>"></label>
+    <details class="collection-date-advanced" style="flex:1 0 100%;order:2"><summary>Advanced search</summary><div class="d-flex flex-wrap gap-3 mt-2"><label>Scheduled collection<input class="form-control" type="date" name="date" value="<?=esc($filters['date'])?>"></label>
     <label>Return due<input class="form-control" type="date" name="due" value="<?=esc($filters['due'])?>"></label>
+    </div></details>
     <label>Status<select class="form-select" name="status">
         <option value="">All statuses</option>
         <?php foreach ($labels as $key=>$label): if (!in_array($key, match($filters['tab']) {'ongoing'=>['collected','overdue'],'today'=>['awaiting','collected','overdue','missed'],default=>['awaiting','missed']},true)) continue; ?>

@@ -39,6 +39,12 @@ class Payments extends Site
         }
         tableOrder($q,['transaction_reference'=>'p.transaction_reference','rental_code'=>'r.rental_code','hiker'=>'u.name','amount'=>'p.amount','payment_method'=>'p.payment_method','paid_at'=>'p.paid_at','status'=>'p.status'],'p.id','DESC')->orderBy('p.id','DESC');
         $params = ['q'=>$search,'status'=>$status];
+        if ($admin) {
+            $from=queryValue('from'); $until=queryValue('until');
+            if ($from) $q->where('p.created_at >=',$from.' 00:00:00');
+            if ($until) $q->where('p.created_at <=',$until.' 23:59:59');
+            $params += compact('from','until');
+        }
         if ($admin && $format==='pdf') {
             $rows = $q->get()->getResultArray();
             foreach ($rows as &$p) {

@@ -17,6 +17,7 @@ $headings = ['Transaction','Booking',...($admin?['Hiker']:[]),'Amount','Method',
 <?php foreach (PaymentModel::STATUSES as $value=>$label): ?><option value="<?=$value?>" <?=$value===$params['status']?'selected':''?>><?=$label?></option><?php endforeach ?>
 <?php if ($admin): ?><option value="refund_due" <?=$params['status']==='refund_due'?'selected':''?>>Refund due</option><?php endif ?>
 </select></label>
+<?php if ($admin): ?><?=view('includes/admin_date_filter',['dateLabel'=>'Transaction creation date'])?><?php endif ?>
 <div class="d-flex gap-2"><button type="submit" class="btn btn-green">Apply filters</button><a class="btn btn-outline-green" href="<?=$path?>">Reset</a></div>
 </form>
 <section class="panel admin-results">

@@ -11,6 +11,8 @@ class Operations extends Site
         $query = db_connect()->table('users u')
             ->select('u.id,u.name,COUNT(r.id) AS bookings,MAX(r.created_at) AS latest_booking')
             ->join('rentals r','r.user_id=u.id','left')->where('u.role','hiker');
+        if ($from = queryValue('from')) $query->where('u.created_at >=',$from.' 00:00:00');
+        if ($until = queryValue('until')) $query->where('u.created_at <=',$until.' 23:59:59');
         if (($term = queryValue('q')) !== '') {
             $query->groupStart()->like('u.name',$term)->orWhere('u.email',$term)->groupEnd();
         }
