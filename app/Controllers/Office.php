@@ -78,148 +78,73 @@ class Office extends Site
     }
     public function reports($format = null)
     {
-        $types = ['rentals' => ['rental_report','rental_code','customer_name','pickup_date','return_due_date','status','total_amount','payment_status','net_revenue'],
-            'inventory' => ['inventory_report','item_code','equipment_name','category','total_stock','available_stock','company_hold_stock','damaged_stock'],
-            'payments' => ['payment_report','transaction_reference','rental_code','customer_name','amount','payment_method','payment_status','paid_at'],
-            'adjustments' => ['stock_adjustment_report','created_at','item_code','equipment_name','adjustment_type','quantity','reason','admin_name']];
-        $type = queryValue('type') ?? 'rentals';
-        if (!isset($types[$type])) {
-            $type = 'rentals';
-        }
-        $columns = $types[$type];
-        $q = \App\Libraries\Reports::query(array_shift($columns));
-        $filters = [];
-        $periods = ['all'=>'All Time','today'=>'Today','week'=>'This Week','month'=>'This Month','last_month'=>'Last Month','year'=>'This Year','custom'=>'Custom Range'];
-        $period = queryValue('period') ?: ((queryValue('from') || queryValue('until')) ? 'custom' : 'all');
-        $today = new \DateTimeImmutable('today');
-        $from = $until = '';
-        $error = '';
-        if ($type === 'inventory') $period = 'all';
-        elseif ($period === 'custom') {
-            $from = queryValue('from'); $until = queryValue('until');
-            if (!validDay($from) || !validDay($until) || $until < $from) $error = 'Choose valid start and end dates in chronological order.';
-        } elseif ($period !== 'all') {
-            [$start,$end] = match($period) {
-                'today'=>[$today,$today], 'week'=>[$today->modify('monday this week'),$today->modify('sunday this week')],
-                'month'=>[$today->modify('first day of this month'),$today->modify('last day of this month')],
-                'last_month'=>[$today->modify('first day of last month'),$today->modify('last day of last month')],
-                'year'=>[$today->modify('first day of january'),$today->modify('last day of december')],
-                default=>[$today,$today],
-            };
-            $from=$start->format('Y-m-d'); $until=$end->format('Y-m-d');
-        }
-        $params=['type'=>$type,'q'=>queryValue('q')];
-        if ($type !== 'inventory') { $params['period']=$period; if ($period==='custom') $params += compact('from','until'); }
-        if ($type==='adjustments') $params['action']=queryValue('action');
-        $sortOptions = [
-            'rentals'=>['newest'=>'Newest booking first','oldest'=>'Oldest booking first','pickup_asc'=>'Pickup date (earliest first)','pickup_desc'=>'Pickup date (latest first)','amount_high'=>'Booking value (high to low)','amount_low'=>'Booking value (low to high)','customer_az'=>'Customer (A–Z)'],
-            'inventory'=>['equipment_az'=>'Equipment (A–Z)','equipment_za'=>'Equipment (Z–A)','stock_high'=>'Total stock (high to low)','stock_low'=>'Total stock (low to high)','available_high'=>'Available stock (high to low)','available_low'=>'Available stock (low to high)'],
-            'payments'=>['newest'=>'Newest transaction first','oldest'=>'Oldest transaction first','payment_high'=>'Amount (high to low)','payment_low'=>'Amount (low to high)','customer_az'=>'Customer (A–Z)'],
-            'adjustments'=>['newest'=>'Newest first','oldest'=>'Oldest first','equipment_az'=>'Equipment (A–Z)','quantity_high'=>'Quantity (high to low)','quantity_low'=>'Quantity (low to high)','adjustment_type'=>'Adjustment type'],
-        ];
-        $sort = queryValue('sort');
-        if (!isset($sortOptions[$type][$sort])) $sort = array_key_first($sortOptions[$type]);
-        $params['sort']=$sort;
-        $category = $type==='inventory' ? queryValue('category') : '';
-        if ($type==='inventory') {
-            $params['category']=$category;
-            if ($category!=='') { $q->where('category',$category); $filters[]='Category: '.$category; }
-        }
-        $periodLabel=$type==='inventory'?'Current inventory':($periods[$period]??'All Time').($from && $until && !$error ? ' ('.$from.' to '.$until.')' : '');
-        $filters[]=$periodLabel;
-        if ($error && $format) return $this->done('/management/reports?'.http_build_query($params),$error);
-        if (($search = queryValue('q')) !== '') {
-            $q->groupStart();
-            foreach ($columns as $col) {
-                $q->orLike($col, $search);
-            }$q->groupEnd();
-            $filters[] = 'Search: '.$search;
-        }
-        if ($type==='adjustments' && queryValue('action')!=='') {
-            $q->where('adjustment_type',queryValue('action'));
-            $filters[] = queryValue('action');
-        }
-        if ($error) $q->where('1=0',null,false);
-        elseif ($type !== 'inventory' && $from && $until) {
-            $date = $type === 'rentals' ? 'pickup_date' : 'DATE(created_at)';
-            $q->where($date.' >=',$from)->where($date.' <=',$until);
-        }
-        $reportStatus=queryValue('status') ?? '';
-        $allowedStatuses=$type==='rentals'?['confirmed','picked_up','returned','cancelled']:($type==='payments'?['pending','paid','failed','refunded','expired']:[]);
-        if (!in_array($reportStatus,$allowedStatuses,true)) $reportStatus='';
-        if ($reportStatus) { $q->where($type==='rentals'?'status':'payment_status',$reportStatus); $params['status']=$reportStatus; $filters[]='Status: '.$reportStatus; }
-        $metrics=[];
-        if ($type==='rentals') {
-            $m=(clone $q)->select("COUNT(*) AS bookings, COALESCE(SUM(status='returned'),0) AS completed, COALESCE(SUM(status='cancelled'),0) AS cancelled, COALESCE(SUM(net_revenue),0) AS revenue",false)->get()->getRowArray();
-            $metrics=['Bookings'=>$m['bookings'],'Completed'=>$m['completed'],'Cancelled'=>$m['cancelled'],'Net revenue'=>rm_currency($m['revenue'])];
-        } elseif ($type==='inventory') {
-            $m=(clone $q)->select('COALESCE(SUM(total_stock),0) AS total, COALESCE(SUM(available_stock),0) AS available, COALESCE(SUM(company_hold_stock),0) AS held, COALESCE(SUM(damaged_stock),0) AS damaged',false)->get()->getRowArray();
-            $metrics=['Total units'=>$m['total'],'Available units'=>$m['available'],'Company-held units'=>$m['held'],'Damaged units'=>$m['damaged']];
-        } elseif ($type==='payments') {
-            $env=\App\Libraries\StripeCheckout::simulated()?'test':'live'; $provider=$env==='test'?'simulated':'stripe';
-            $m=(clone $q)->select("COUNT(*) AS transactions, COALESCE(SUM(payment_status='paid'),0) AS paid, COALESCE(SUM(payment_status='refunded'),0) AS refunded",false)->get()->getRowArray();
-            $net=(clone $q)->where('payment_status','paid')->where('environment',$env)->where('provider',$provider)->selectSum('amount','net')->get()->getRow()->net??0;
-            $metrics=['Transactions'=>$m['transactions'],'Paid transactions'=>$m['paid'],'Refunded transactions'=>$m['refunded'],'Net revenue'=>rm_currency($net)];
-        } else {
-            $m=(clone $q)->select("COUNT(*) AS adjustments, COALESCE(SUM(CASE WHEN adjustment_type='stock_in' THEN quantity ELSE 0 END),0) AS added, COALESCE(SUM(CASE WHEN adjustment_type='stock_out' THEN quantity ELSE 0 END),0) AS removed, COALESCE(SUM(CASE WHEN adjustment_type='damaged' THEN quantity ELSE 0 END),0) AS damaged",false)->get()->getRowArray();
-            $metrics=['Adjustments'=>$m['adjustments'],'Stock added'=>$m['added'],'Stock removed'=>$m['removed'],'Damage recorded'=>$m['damaged']];
-        }
-        $column = ['rentals'=>'net_revenue','inventory'=>'total_stock','adjustments'=>'quantity','payments'=>'amount'][$type];
-        $sum = (clone $q)->selectSum($column,'amount')->get()->getRow()->amount ?? 0;
-        [$sortColumn,$direction] = match($sort) {
-            'oldest'=>['created_at','ASC'],
-            'newest'=>[$type==='rentals'?'id':'created_at','DESC'],
-            'equipment_az'=>['equipment_name','ASC'], 'equipment_za'=>['equipment_name','DESC'],
-            'pickup_asc'=>['pickup_date','ASC'], 'pickup_desc'=>['pickup_date','DESC'],
-            'amount_high'=>['total_amount','DESC'], 'amount_low'=>['total_amount','ASC'],
-            'customer_az'=>['customer_name','ASC'],
-            'payment_high'=>['amount','DESC'], 'payment_low'=>['amount','ASC'],
-            'stock_high'=>['total_stock','DESC'], 'stock_low'=>['total_stock','ASC'],
-            'available_high'=>['available_stock','DESC'], 'available_low'=>['available_stock','ASC'],
-            'quantity_high'=>['quantity','DESC'], 'quantity_low'=>['quantity','ASC'],
-            'adjustment_type'=>['adjustment_type','ASC'],
-        };
-        $q->orderBy($sortColumn,$direction);
-        if (in_array($format,['pdf','csv','excel'],true)) {
-            $rows=$q->orderBy('id','DESC')->get()->getResultArray();
-            $results=['rows'=>$rows,'count'=>count($rows)];
-            if ($type==='rentals') {
-                $sum=\App\Libraries\RentalService::decimal(array_sum(array_map(static fn($row)=>(int)str_replace('.','',$row['net_revenue']),$rows)));
-            } else $sum=array_sum(array_column($rows,$column));
-        } else $results = resultPage($q->orderBy('id','DESC'),25);
-        $summary = implode(' · ',array_merge($filters,[$results['count'].((int)$results['count']===1?' record':' records'), match ($type) {
-            'rentals'=>rm_currency($sum).' net revenue.',
-            'inventory'=>$sum.' units in physical inventory across matching items.',
-            'payments'=>rm_currency($sum).' total recorded transaction amounts (all matching statuses; not net revenue).',
-            'adjustments'=>$sum.' units moved across all matching adjustments, counting both directions.',
-        }]));
-        if ($format === 'pdf' && in_array($type,['rentals','payments'],true) && \App\Libraries\StripeCheckout::simulated()) $summary .= ' · Test data — not proof of payment.';
-        if ($format === 'pdf') return $this->pdf(ucfirst($type).' report',$columns,$results['rows'],$summary);
-        if (in_array($format,['csv','excel'],true)) {
-            $stream = fopen('php://temp','w+');
-            fwrite($stream,"\xEF\xBB\xBF");
-            $financial=in_array($type,['rentals','payments'],true);
-            $headers=array_map(static fn($c)=>ucwords(str_replace('_',' ',$c)),$columns);
-            if ($financial) $headers[]='Payment Environment';
-            fputcsv($stream,$headers,',','"','');
-            $numeric=['amount','total_amount','net_revenue','total_stock','available_stock','company_hold_stock','damaged_stock','quantity'];
-            foreach ($results['rows'] as $row) {
-                $values=[];
-                foreach ($columns as $col) {
-                    $value=(string)($row[$col]??'');
-                    // Prevent spreadsheet formula execution in user-controlled text.
-                    if (!(in_array($col,$numeric,true)&&is_numeric($value)) && preg_match('/^[\s\x00-\x1f]*[=+@-]|^[\t\r\n]/u',$value)) $value="'".$value;
-                    $values[]=$value;
-                }
-                if ($financial) $values[]=$row['payment_environment']??$row['environment']??'';
-                fputcsv($stream,$values,',','"','');
+        $service = \App\Libraries\ReportEnquiry::class;
+        $definitions = $service::definitions();
+        $type = $this->request->getGet('type') ?? 'rentals';
+        $keyword = $this->request->getGet('q') ?? '';
+        $raw = $this->request->getGet('enquiry') ?? '';
+        $error = ''; $state = []; $plan = null;
+        $results = ['rows'=>[], 'count'=>0, 'pages'=>1, 'page'=>1];
+        $this->response->setHeader('Cache-Control','private, no-store')->setHeader('Referrer-Policy','no-referrer');
+        try {
+            if (!is_string($type) || !isset($definitions[$type]) || !is_string($keyword) || !is_string($raw) || strlen($raw)>6000) {
+                throw new \InvalidArgumentException('Choose a valid report and use fewer search conditions.');
             }
-            rewind($stream);
-            $csv=stream_get_contents($stream);
-            fclose($stream);
-            $suffix=$financial && \App\Libraries\StripeCheckout::simulated()?'-test':'';
-            return $this->response->download('peakgear-'.$type.$suffix.'.csv',$csv)->setContentType('text/csv','UTF-8');
+            $state = $raw==='' ? [] : json_decode($raw,true,16,JSON_THROW_ON_ERROR);
+            if (!is_array($state)) throw new \InvalidArgumentException('Invalid advanced search. Reset and try again.');
+            $plan = $service::compile($type,trim($keyword),$state);
+            $requestedPage = $this->request->getGet('page');
+            $page = is_string($requestedPage)&&ctype_digit($requestedPage) ? max(1,(int)$requestedPage) : 1;
+            if ($format==='pdf' && count($plan['columns'])>10) throw new \InvalidArgumentException('Choose at most ten columns for PDF, or download CSV for a wider table.');
+            $results = $service::results($plan,$page,$format);
+            if ($format && !$results['count']) throw new \InvalidArgumentException('No matching records to export.');
+            if ($format) return $this->exportEnquiry($format,$plan,$results);
+        } catch (\InvalidArgumentException $e) {
+            $error=$e->getMessage();
+        } catch (\JsonException $e) {
+            $error='Invalid advanced search. Reset and try again.';
+        } catch (\Throwable $e) {
+            log_message('error','Reports query or export failed: {class}',['class'=>get_class($e)]);
+            $error='The report could not be generated. Try narrowing your search or try again later.';
         }
-        return $this->page('Reports','management/reports',compact('type','columns','summary','period','periods','from','until','params','error','sortOptions','sort','category','metrics','reportStatus','allowedStatuses')+$results);
+        if ($format) return $this->response->setStatusCode(422)->setContentType('text/plain')->setBody($error);
+        if (!is_string($type)||!isset($definitions[$type])) $type='rentals';
+        if (!is_string($keyword)||strlen($keyword)>150) $keyword='';
+        $params=['type'=>$type,'q'=>$keyword,'enquiry'=>is_string($raw)&&strlen($raw)<=6000?$raw:''];
+        $columns=$plan['columns']??array_intersect_key($definitions[$type]['fields'],array_flip($definitions[$type]['defaults']));
+        $active=$plan['active']??0;
+        return $this->page('Reports','management/reports',compact('definitions','type','keyword','state','params','columns','active','error')+$results);
+    }
+
+    private function exportEnquiry(string $format,array $plan,array $results)
+    {
+        $service=\App\Libraries\ReportEnquiry::class;
+        $columns=$plan['columns']; $rows=$results['rows']; $title=$plan['label'];
+        $filename='PeakGear_'.str_replace(' ','_',ucwords($title)).'_'.date('Y-m-d');
+        if ($format==='csv') {
+            $stream=fopen('php://temp','w+');
+            fwrite($stream,"\xEF\xBB\xBF");
+            fputcsv($stream,array_column($columns,'label'),',','"','');
+            foreach ($rows as $row) {
+                $cells=[];
+                foreach ($columns as $key=>$meta) $cells[]=$service::csvCell($row[$key]??null,$meta);
+                fputcsv($stream,$cells,',','"','');
+            }
+            rewind($stream); $csv=stream_get_contents($stream); fclose($stream);
+            return $this->response->download($filename.'.csv',$csv)->setContentType('text/csv','UTF-8')->setHeader('Cache-Control','private, no-store');
+        }
+        $size=0;
+        foreach ($rows as $row) foreach ($row as $value) $size+=strlen((string)$value);
+        if ($size>350000) throw new \InvalidArgumentException('This PDF contains too much text. Narrow the search, remove long-text columns or download CSV.');
+        $notes=$plan['notes'];
+        $notes[]=\App\Libraries\StripeCheckout::simulated()?'Revenue mode: simulated test data (not proof of payment)':'Revenue mode: live Stripe';
+        $administrator=(string)session('name');
+        $timestamp=date('Y-m-d H:i').' MYT';
+        $pdf=new \Dompdf\Dompdf(['isRemoteEnabled'=>false,'isPhpEnabled'=>false]);
+        $pdf->loadHtml(view('management/report_pdf',compact('title','columns','rows','notes','administrator','timestamp')));
+        $pdf->setPaper('A4',count($columns)>5?'landscape':'portrait');
+        $pdf->render();
+        $pdf->getCanvas()->page_text(32,20,'PeakGear Rent  |  {PAGE_NUM} / {PAGE_COUNT}',null,9);
+        return $this->response->download($filename.'.pdf',$pdf->output())->setHeader('Cache-Control','private, no-store');
     }
 }

@@ -45,7 +45,7 @@ SQL,
 SELECT `sa`.`id` AS `id`, `e`.`item_code` AS `item_code`, `e`.`name` AS `equipment_name`, `e`.`category` AS `category`, `u`.`name` AS `admin_name`, `sa`.`adjustment_type` AS `adjustment_type`, `sa`.`quantity` AS `quantity`, `sa`.`reason` AS `reason`, `sa`.`created_at` AS `created_at` FROM ((`stock_adjustments` `sa` join `equipment_items` `e` on((`e`.`id` = `sa`.`equipment_id`))) join `users` `u` on((`u`.`id` = `sa`.`admin_id`)))
 SQL,
     ];
-    private static function sql(string $name): string
+    public static function sourceSql(string $name): string
     {
         $sql = self::QUERIES[$name];
         if ($name === 'rental_report' && StripeCheckout::simulated()) {
@@ -57,7 +57,8 @@ SQL,
     public static function query(string $name, string $alias = 'report_rows')
     {
         $db = db_connect();
-        $source = $db->newQuery()->select(new \CodeIgniter\Database\RawSql(substr(self::sql($name), 7)));
+        $source = $db->newQuery()->select(new \CodeIgniter\Database\RawSql(substr(self::sourceSql($name), 7)));
         return $db->newQuery()->fromSubquery($source, $alias);
     }
 }
+

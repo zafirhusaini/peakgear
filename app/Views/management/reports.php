@@ -1,37 +1,46 @@
-<?php $labels=['rentals'=>'Rental report','inventory'=>'Inventory report','adjustments'=>'Stock adjustment report','payments'=>'Payment report']; ?>
-<main class="page-wrap operations-page report-page"><header class="admin-heading"><div><h1>Reports</h1><p>View and download rental, inventory and payment records.</p></div></header>
-<form data-report-type="<?=esc($type)?>" data-custom="<?=$period==='custom'?'true':'false'?>" class="filters report-filter-panel" method="get" action="<?=esc(base_url('management/reports'))?>" data-manual-filters id="report-filters">
-<label class="report-type">Report type<select class="form-select" name="type"><?php foreach($labels as $key=>$name): ?><option value="<?=$key?>" <?=$type===$key?'selected':''?>><?=esc($name)?></option><?php endforeach ?></select></label>
-<label class="report-search">Search<input class="form-control" name="q" maxlength="150" placeholder="<?=esc($type==='adjustments'?'Equipment, item code or reason':'Search records')?>" value="<?=esc(queryValue('q')??'')?>"></label>
-<label data-report-period <?=$type==='inventory'?'hidden':''?>>Reporting period<select class="form-select" name="period" <?=$type==='inventory'?'disabled':''?>><?php foreach($periods as $key=>$label): ?><option value="<?=esc($key)?>" <?=$period===$key?'selected':''?>><?=esc($label)?></option><?php endforeach ?></select></label>
-<label data-report-action <?=$type!=='adjustments'?'hidden':''?>>Adjustment<select name="action" class="form-select" <?=$type!=='adjustments'?'disabled':''?>><option value="">All adjustments</option><?php foreach(\App\Controllers\Gear::TYPES as $action): ?><option value="<?=esc($action)?>" <?=queryValue('action')===$action?'selected':''?>><?=esc(['stock_in'=>'Stock in','stock_out'=>'Stock out','company_hold'=>'Place on hold','company_release'=>'Release from hold','damaged'=>'Damage recorded','repaired'=>'Repair recorded'][$action]??$action)?></option><?php endforeach ?></select></label>
-<label data-report-category <?=$type!=='inventory'?'hidden':''?>>Category<select class="form-select" name="category" <?=$type!=='inventory'?'disabled':''?>><option value="">All categories</option><?php foreach(\App\Controllers\Shop::CATEGORIES as $c): ?><option value="<?=esc($c)?>" <?=$category===$c?'selected':''?>><?=esc($c)?></option><?php endforeach ?></select></label>
-<?php if($allowedStatuses): ?><label data-report-status>Status<select name="status" class="form-select"><option value="">All statuses</option><?php foreach($allowedStatuses as $s): ?><option value="<?=esc($s)?>" <?=$reportStatus===$s?'selected':''?>><?=esc($s==='picked_up'?'Collected':ucfirst($s))?></option><?php endforeach ?></select></label><?php endif ?>
-<label data-report-sort>Sort by<select class="form-select" name="sort"><?php foreach($sortOptions[$type] as $key=>$label): ?><option value="<?=esc($key)?>" <?=$sort===$key?'selected':''?>><?=esc($label)?></option><?php endforeach ?></select></label>
-<?php foreach(['from'=>'Start date','until'=>'End date'] as $k=>$label): ?><label data-report-date <?=$type==='inventory'||$period!=='custom'?'hidden':''?>><?=$label?><input type="date" class="form-control" name="<?=$k?>" aria-describedby="report-date-error" <?=$type==='inventory'||$period!=='custom'?'disabled':'required'?> value="<?=esc($period==='custom'?($k==='from'?$from:$until):'')?>"></label><?php endforeach ?>
-<div class="report-filter-actions"><button class="btn btn-green" type="submit">Apply filters</button><a class="btn btn-outline-green" href="<?=esc(base_url('management/reports'))?>">Reset filters</a></div>
-<p class="admin-date-error text-danger" id="report-date-error" aria-live="polite" <?=$error?'':'hidden'?>><?=esc($error)?></p></form>
-<div class="report-kpi-grid"><?php foreach($metrics as $label=>$value): ?><div class="report-kpi"><span><?=esc($label)?></span><strong><?=esc(is_numeric($value)?number_format((int)$value):$value)?></strong><small>Matching records</small></div><?php endforeach ?></div>
-<p class="admin-note"><?=esc($type==='rentals'?'Reporting period uses pickup date.':($type==='inventory'?'Current inventory snapshot.':'Reporting period uses record creation date.'))?></p>
-<section class="panel admin-results"><div class="admin-heading"><div><h2><?=esc($labels[$type])?></h2><p class="admin-note"><?=esc($summary)?></p></div><?php if($count && !$error): ?><div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-green" href="<?=esc(base_url('management/reports/pdf').'?'.http_build_query($params))?>"><i class="bi bi-download" aria-hidden="true"></i> Download PDF</a><a class="btn btn-outline-green" href="<?=esc(base_url('management/reports/csv').'?'.http_build_query($params))?>"><i class="bi bi-download" aria-hidden="true"></i> Export CSV</a></div><?php endif ?></div>
-<?=view('includes/table',compact('columns','rows'))?></section><?=view('includes/pages',compact('pages','page'))?></main>
-<script>(()=>{const f=document.getElementById('report-filters'),t=f.elements.type,p=f.elements.period,a=f.elements.from,b=f.elements.until,m=document.getElementById('report-date-error');function sync(){const inventory=t.value==='inventory',custom=!inventory&&p.value==='custom';for(const l of f.querySelectorAll('[data-report-date],[data-report-action],[data-report-period],[data-report-category]')){const hide=l.hasAttribute('data-report-date')?!custom:l.hasAttribute('data-report-period')?inventory:l.hasAttribute('data-report-category')?!inventory:t.value!=='adjustments';l.hidden=hide;l.querySelector('input,select').disabled=hide;}a.required=b.required=custom;b.min=custom?a.value:'';const e=custom&&(!a.value||!b.value)?'Select both start and end dates.':custom&&b.value<a.value?'End date must be on or after the start date.':'';b.setCustomValidity(e);b.classList.toggle('report-invalid',!!e);b.setAttribute('aria-invalid',String(!!e));m.textContent=e;m.hidden=!e;f.dataset.reportType=t.value;f.dataset.custom=String(custom);return !e;}t.addEventListener('change',()=>{p.value='all';a.value=b.value='';f.elements.action.value='';f.elements.category.value='';const options=<?=json_encode($sortOptions,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>;f.elements.sort.replaceChildren(...Object.entries(options[t.value]).map(([key,label])=>new Option(label,key)));f.elements.q.value='';if(f.elements.status)f.elements.status.value='';sync();f.requestSubmit();});p.addEventListener('change',()=>{if(p.value!=='custom')a.value=b.value='';sync();});f.addEventListener('change',sync);f.addEventListener('input',sync);f.addEventListener('submit',e=>{if(!sync()||!f.checkValidity()){e.preventDefault();f.reportValidity();}});sync();})();</script>
-
+<?php
+use App\Libraries\ReportEnquiry;
+$url=base_url('management/reports');
+$query=http_build_query($params);
+$jsonFlags=JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE;
+?>
+<main class="page-wrap operations-page report-page">
+<header class="admin-heading"><h1>Reports</h1></header>
+<form id="report-filters" class="panel enquiry-panel" method="get" action="<?=esc($url)?>" data-manual-filters>
+    <div class="enquiry-toolbar">
+        <label>Report type<select class="form-select" name="type" id="enquiry-type"><?php foreach($definitions as $key=>$def): ?><option value="<?=esc($key)?>" <?=$type===$key?'selected':''?>><?=esc($def['label'])?></option><?php endforeach ?></select></label>
+        <label>Keyword<input class="form-control" type="search" name="q" maxlength="150" value="<?=esc($keyword)?>" placeholder="Search records"></label>
+        <div class="enquiry-actions"><button type="submit" class="btn btn-green" id="enquiry-search"><i class="bi bi-search" aria-hidden="true"></i> Search</button><a class="btn btn-outline-green" href="<?=esc($url)?>">Reset</a></div>
+    </div>
+    <input type="hidden" name="enquiry" id="enquiry-state" value="<?=esc($params['enquiry'],'attr')?>">
+    <details class="enquiry-advanced" id="enquiry-advanced" <?=$error?'open':''?>>
+        <summary aria-expanded="<?=$error?'true':'false'?>"><i class="bi bi-sliders" aria-hidden="true"></i> Advanced search <span id="enquiry-active" class="enquiry-count" <?=$active?'':'hidden'?>><?=$active?> applied</span></summary>
+        <div id="enquiry-controls"></div>
+        <noscript><p>Enable JavaScript to configure advanced search. Keyword search remains available.</p></noscript>
+    </details>
+    <p id="enquiry-message" class="enquiry-message" role="status" hidden></p>
+    <?php if($error): ?><p class="text-danger enquiry-message" role="alert"><?=esc($error)?></p><?php endif ?>
+</form>
+<section class="panel enquiry-results" aria-labelledby="enquiry-heading">
+    <div class="enquiry-result-head"><div><h2 id="enquiry-heading"><?=esc($definitions[$type]['label'])?></h2><p class="admin-note"><?=number_format($count)?> matching <?=$count===1?'result':'results'?><?php if($count): ?> · Showing <?=($page-1)*25+1?>–<?=min($page*25,$count)?><?php endif ?></p></div>
+    <div class="dropdown"><button class="btn btn-outline-green dropdown-toggle" type="button" id="enquiry-export" data-bs-toggle="dropdown" aria-expanded="false" <?=$count&&!$error?'':'disabled'?>><i class="bi bi-download" aria-hidden="true"></i> Export</button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="enquiry-export">
+            <li><a class="dropdown-item" data-enquiry-export href="<?=esc($url.'/pdf?'.$query,'attr')?>"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download PDF (.pdf)</a></li>
+            <li><a class="dropdown-item" data-enquiry-export href="<?=esc($url.'/csv?'.$query,'attr')?>"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Download CSV (.csv)</a></li>
+        </ul>
+    </div></div>
+    <p id="enquiry-export-message" role="status" class="enquiry-message" hidden></p>
+    <?php if($rows): ?>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Report results"><table class="table align-middle enquiry-table"><thead><tr><?php foreach($columns as $meta): ?><th scope="col" class="<?=$meta['type']==='number'?'enquiry-numeric':''?>"><?=esc($meta['label'])?></th><?php endforeach ?></tr></thead><tbody>
+    <?php foreach($rows as $row): ?><tr><?php foreach($columns as $key=>$meta): ?><td class="<?=$meta['type']==='number'?'enquiry-numeric':''?>"><?=esc(ReportEnquiry::display($row[$key]??null,$meta))?></td><?php endforeach ?></tr><?php endforeach ?>
+    </tbody></table></div>
+    <?php else: ?><p class="enquiry-empty"><i class="bi bi-search" aria-hidden="true"></i> <?=$error?'Correct the search settings and try again.':'No matching records. Try changing your search.'?></p><?php endif ?>
+    <?php if($count): ?><?=view('includes/pages',compact('page','pages'))?><?php endif ?>
+</section>
+</main>
+<script type="application/json" id="enquiry-config"><?=json_encode(['definitions'=>$definitions,'state'=>$state,'operators'=>ReportEnquiry::OPERATORS,'calculations'=>ReportEnquiry::CALCULATIONS,'periods'=>ReportEnquiry::PERIODS],$jsonFlags)?></script>
+<script defer src="<?=esc(base_url('assets/js/report-enquiry.js'))?>"></script>
 <style>
-.report-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.report-kpi{display:flex;flex-direction:column;gap:7px;padding:16px 18px;background:#fff;border:1px solid #dce2d9;border-radius:12px;color:#153c2e;min-width:0}.report-kpi span{font-size:.85rem;font-weight:600;color:#40594d}.report-kpi strong{font-size:clamp(1.35rem,2vw,2rem);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.report-kpi small{font-size:.75rem;color:#52685b}@media(max-width:800px){.report-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-.layout .report-page>.report-filter-panel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:12px}
-.report-filter-panel label{min-width:0;margin:0;grid-column:span 2}
-.report-filter-panel label[hidden],.report-filter-panel p[hidden]{display:none!important}
-.report-filter-panel label input,.report-filter-panel label select{width:100%;margin-top:6px}
-.report-filter-panel [data-report-date]{grid-column:span 3}
-.report-filter-panel .report-filter-actions{grid-column:5/-1;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
-.report-filter-panel .report-filter-actions .btn{white-space:nowrap;min-width:0}
-.report-filter-panel[data-custom="true"] .report-filter-actions{grid-column:1/-1}
-@media(max-width:1100px){.report-filter-panel .report-filter-actions{grid-column:1/-1}}
-@media(max-width:550px){.report-filter-panel .report-filter-actions .btn{flex:1}}
-.report-filter-panel .admin-date-error{grid-column:1/-1;margin:0;font-size:13px}
-.report-filter-panel .report-invalid{border-color:#a32232!important}
-@media(max-width:1100px){.layout .report-page>.report-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.report-filter-panel label,.report-filter-panel [data-report-date]{grid-column:auto}}
-@media(max-width:550px){.layout .report-page>.report-filter-panel{grid-template-columns:1fr}}
+.report-page .enquiry-panel{padding:16px;margin-bottom:16px}.enquiry-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) minmax(200px,2fr) auto;gap:12px;align-items:end}.enquiry-toolbar label,.enquiry-controls label{display:grid;gap:5px;min-width:0;font-size:.85rem;font-weight:600;color:#344d40}.enquiry-actions{display:flex;gap:8px;flex-wrap:wrap}.enquiry-advanced{border-top:1px solid #dce2d9;margin-top:14px;padding-top:12px}.enquiry-advanced summary{cursor:pointer;color:#245b40;font-weight:600;font-size:.9rem;display:list-item;min-height:32px}.enquiry-count{display:inline-block;margin-left:8px;border-radius:20px;background:#edf3ed;color:#245b40;padding:2px 8px;font-size:.75rem}.enquiry-count[hidden],.enquiry-message[hidden],.enquiry-controls [hidden]{display:none!important}.enquiry-message{margin:10px 0 0;font-size:.85rem}.enquiry-controls{display:grid;gap:18px;padding:8px 0 0}.enquiry-controls fieldset{min-width:0;border:0;margin:0;padding:0}.enquiry-controls legend{float:none;width:auto;font-size:.95rem;font-weight:700;margin:0 0 10px}.enquiry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end}.enquiry-group{border-left:2px solid #dce2d9;padding:8px 0 8px 12px;margin:8px 0}.enquiry-condition{display:grid;grid-template-columns:minmax(135px,1.2fr) minmax(115px,1fr) minmax(120px,1.5fr) auto;gap:8px;align-items:end;margin:8px 0}.enquiry-condition .enquiry-values{display:grid;gap:6px}.enquiry-small-actions{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:8px 0}.enquiry-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px}.enquiry-checks label{display:flex;gap:8px;align-items:center;font-weight:400}.enquiry-controls .btn-sm{white-space:normal}.enquiry-result-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.enquiry-result-head h2{font-size:1.1rem;margin:0 0 4px}.enquiry-result-head p{margin:0}.enquiry-table td{overflow-wrap:anywhere;max-width:340px;vertical-align:middle}.enquiry-table th{white-space:normal;min-width:90px}.enquiry-table .enquiry-numeric{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.enquiry-empty{text-align:center;padding:36px 12px;color:#52685b}.report-page :focus-visible{outline:2px solid #245b40;outline-offset:2px}.enquiry-controls select,.enquiry-controls input{width:100%;min-width:0}.enquiry-checks input{width:auto}.enquiry-controls .form-control,.enquiry-controls .form-select{font-size:.85rem}.enquiry-controls .enquiry-icon-btn{align-self:end;min-height:38px}.enquiry-results{min-width:0}.enquiry-controls .admin-note{font-size:.8rem;margin:0 0 8px}
+@media(max-width:850px){.enquiry-toolbar{grid-template-columns:1fr 1fr}.enquiry-actions{grid-column:1/-1;justify-content:flex-end}.enquiry-condition{grid-template-columns:1fr 1fr}.enquiry-values{grid-column:1/-1}.enquiry-condition>.btn{justify-self:start}}@media(max-width:520px){.enquiry-toolbar,.enquiry-grid,.enquiry-condition{grid-template-columns:1fr}.enquiry-actions{justify-content:stretch}.enquiry-actions>*{flex:1}.enquiry-group{padding-left:8px}.enquiry-result-head{align-items:start}.enquiry-panel{padding:12px!important}}
 </style>
