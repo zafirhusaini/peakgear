@@ -31,8 +31,8 @@ $jsonFlags=JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UT
     </div></div>
     <p id="enquiry-export-message" role="status" class="enquiry-message" hidden></p>
     <?php if($rows): ?>
-    <div class="table-responsive" tabindex="0" role="region" aria-label="Report results"><table class="table align-middle enquiry-table"><thead><tr><?php foreach($columns as $meta): ?><th scope="col" class="<?=$meta['type']==='number'?'enquiry-numeric':''?>"><?=esc($meta['label'])?></th><?php endforeach ?></tr></thead><tbody>
-    <?php foreach($rows as $row): ?><tr><?php foreach($columns as $key=>$meta): ?><td class="<?=$meta['type']==='number'?'enquiry-numeric':''?>"><?=esc(ReportEnquiry::display($row[$key]??null,$meta))?></td><?php endforeach ?></tr><?php endforeach ?>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Report results"><table class="table align-middle enquiry-table"><thead><tr><?php foreach($columns as $meta): ?><th scope="col" class="<?=$meta['type']==='number'?'enquiry-numeric':''?>"><?=esc($key==='net_revenue'?'Net revenue (RM)':$meta['label'])?></th><?php endforeach ?></tr></thead><tbody>
+    <?php foreach($rows as $row): ?><tr><?php foreach($columns as $key=>$meta): ?><td class="<?=$meta['type']==='number'?'enquiry-numeric':''?>"><?php $value=$row[$key]??null; $display=ReportEnquiry::display($value,$meta); if(in_array($key,['status','payment_status','refund_status','equipment_status','collection_status'],true)&&$value!==null): $status=strtolower((string)$value); $tone=in_array($status,['paid','returned','available','succeeded','confirmed'],true)?'positive':(in_array($status,['failed','cancelled','overdue','unavailable','missed'],true)?'negative':'neutral'); ?><span class="report-status report-status-<?=esc($tone)?>"><?=esc(ucwords(str_replace('_',' ',$status)))?></span><?php elseif(in_array($key,['payment_method','adjustment_type'],true)&&$value!==null): ?><?=esc(ucwords(str_replace('_',' ',(string)$value)))?><?php elseif(($meta['kind']??'')==='d'&&is_string($value)&&preg_match('/^\d{4}-\d{2}-\d{2}$/D',$value)): ?><?=esc(date('d M Y',strtotime($value)))?><?php else: ?><?=esc($display)?><?php endif ?></td><?php endforeach ?></tr><?php endforeach ?>
     </tbody></table></div>
     <?php else: ?><p class="enquiry-empty"><i class="bi bi-search" aria-hidden="true"></i> <?=$error?'Correct the search settings and try again.':'No matching records. Try changing your search.'?></p><?php endif ?>
     <?php if($count): ?><?=view('includes/pages',compact('page','pages'))?><?php endif ?>
@@ -52,4 +52,14 @@ $jsonFlags=JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UT
 @media(max-width:1050px){.report-page .enquiry-controls .enquiry-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.report-page .enquiry-controls .enquiry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.report-page .enquiry-controls .enquiry-grid{grid-template-columns:minmax(0,1fr)}}
+
+.report-page .enquiry-table th{font-size:.75rem;letter-spacing:.025em;vertical-align:middle;line-height:1.4}
+.report-page .enquiry-table td{font-size:.875rem;padding:12px 14px;line-height:1.45}
+.report-page .enquiry-table th{padding:12px 14px}
+.report-page .enquiry-table tbody tr:hover{background:#f5f8f4}
+.report-page .enquiry-table td:first-child{font-weight:600}
+.report-page .report-status{display:inline-block;padding:3px 9px;border-radius:6px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.report-page .report-status-positive{background:#e7f2e9;color:#245b40}
+.report-page .report-status-negative{background:#fbeceb;color:#923c36}
+.report-page .report-status-neutral{background:#eef0ed;color:#46574c}
 </style>
