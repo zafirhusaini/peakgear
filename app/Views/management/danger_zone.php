@@ -25,13 +25,20 @@
 <?=csrf_field()?><input type="hidden" name="scope" value="<?=esc($scope)?>">
 <div class="danger-toolbar"><span><?=intval($count)?> of <?=intval($total)?> records · <span id="danger-count" aria-live="polite">0 selected</span></span><div class="danger-buttons"><button type="button" class="btn btn-outline-green" id="danger-clear" disabled>Clear selection</button><button class="btn btn-danger" id="danger-review" name="mode" value="selected" type="submit" disabled>Delete Selected</button></div></div>
 <div class="table-responsive"><table class="table align-middle"><thead><tr><th><input type="checkbox" id="danger-all" aria-label="Select eligible records on this page" title="Select eligible records on this page"></th><?=sortableHeading("Record","label")?><?=sortableHeading("Details","detail")?><th scope="col">Eligibility</th></tr></thead><tbody>
-<?php foreach ($rows as $row): ?><tr><td><input type="checkbox" name="selected[]" <?=$row['eligible']?'':'disabled'?> value="<?=esc($row['id'])?>" aria-label="Select <?=esc($row['label'])?>"></td><td><?=esc($row['label'])?></td><td><?=esc($row['detail'])?></td><td><?php if ($row['eligible']): ?><span class="dz-eligible">Eligible</span><?php else: ?><span class="dz-protected">Protected</span><small class="d-block muted"><?=esc($row['reason'])?></small><?php endif ?></td></tr><?php endforeach ?>
+<?php foreach ($rows as $row): ?><tr><td><input type="checkbox" name="selected[]" <?=$row['eligible']?'':'disabled'?> value="<?=esc($row['id'])?>" aria-label="Select <?=esc($row['label'])?>"></td><td><?=esc($row['label'])?></td><td><?=esc($row['detail'])?></td><td><div class="dz-status-cell"><span class="<?=$row['eligible']?'dz-eligible':'dz-protected'?>"><?=$row['eligible']?'Eligible':'Protected'?></span><button type="button" class="btn btn-outline-green dz-view" data-dz-view data-label="<?=esc($row['label'],'attr')?>" data-detail="<?=esc($row['detail'],'attr')?>" data-eligible="<?=$row['eligible']?'1':'0'?>" data-reason="<?=esc($row['reason'],'attr')?>" aria-haspopup="dialog" aria-label="View deletion eligibility for <?=esc($row['label'],'attr')?>"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> View</button></div></td></tr><?php endforeach ?>
 <?php if (!$rows): ?><tr><td colspan="4" class="text-center muted py-4">No records found.</td></tr><?php endif ?>
 </tbody></table></div></form>
 <?=view('includes/pages',['pages'=>max(1,(int)ceil($count/25)),'page'=>$page,'count'=>$count])?>
 </section>
 
 
+<dialog id="dz-eligibility-dialog" class="danger-dialog dz-eligibility-dialog" aria-labelledby="dz-eligibility-title">
+<div class="dz-dialog-header"><h2 id="dz-eligibility-title">Deletion eligibility</h2><button type="button" class="dz-dialog-close" aria-label="Close eligibility details" data-dz-close autofocus>×</button></div>
+<dl class="dz-record-info"><div><dt>Record</dt><dd id="dz-record-label"></dd></div><div><dt>Details</dt><dd id="dz-record-detail"></dd></div><div><dt>Status</dt><dd id="dz-record-status"></dd></div></dl>
+<div class="dz-reason-panel"><h3 id="dz-reason-title"></h3><p id="dz-record-reason"></p></div>
+<p class="dz-dialog-note" id="dz-record-note"></p>
+<div class="danger-dialog-actions"><button type="button" class="btn btn-outline-green" data-dz-close>Close</button></div>
+</dialog>
 <?php if ($review): ?>
 <dialog id="danger-confirm" class="danger-dialog" aria-labelledby="danger-title"><form method="post" action="/management/danger-zone/delete">
 <?=csrf_field()?><input type="hidden" name="token" value="<?=esc($review['token'])?>">
@@ -72,6 +79,22 @@
 .danger-page .dz-policy-details summary svg{flex-shrink:0}
 .danger-page .dz-policy-content section{min-width:0}
 .danger-page .dz-policy-content h3{margin-bottom:7px}
+.danger-page .dz-status-cell{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.danger-page .dz-view{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;padding:5px 10px;white-space:nowrap}
+.dz-eligibility-dialog{width:min(480px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:24px;border:1px solid #dce2d9;border-radius:12px}
+.dz-eligibility-dialog .dz-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.dz-eligibility-dialog h2{font-size:1.2rem;margin:0;color:#153c2e}
+.dz-dialog-close{border:0;background:transparent;color:#52685b;font-size:1.6rem;line-height:1;min-width:36px;min-height:36px;cursor:pointer}
+.dz-record-info{display:grid;gap:10px;margin:0 0 16px}
+.dz-record-info>div{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px}
+.dz-record-info dt{font-size:.85rem;color:#52685b;font-weight:500}
+.dz-record-info dd{margin:0;overflow-wrap:anywhere}
+.dz-reason-panel{padding:14px;border:1px solid #dce2d9;border-radius:8px;background:#f5f7f3}
+.dz-reason-panel h3{font-size:.95rem;margin:0 0 6px}
+.dz-reason-panel p,.dz-dialog-note{font-size:.88rem;line-height:1.55;margin:0}
+.dz-dialog-note{margin:12px 0;color:#52685b}
+.dz-eligibility-dialog[data-protected="1"] .dz-reason-panel{background:#fbf2e6;border-color:#ead9c1}
+.dz-eligibility-dialog button:focus-visible,.dz-view:focus-visible{outline:2px solid #245b40;outline-offset:3px}
 </style></main>
 <script>
 (()=>{
@@ -104,6 +127,32 @@ form.addEventListener('submit',event=>{
  form.querySelectorAll('[name="selected[]"]').forEach(x=>x.disabled=true);
  for(const id of selected){const input=document.createElement('input');input.type='hidden';input.name='selected[]';input.value=id;form.append(input)}
 });
+const eligibilityDialog=document.getElementById('dz-eligibility-dialog');
+let eligibilityTrigger=null;
+const eligibleReasons={
+ bookings:'This booking meets the current deletion eligibility rules: no active collection or protected payment dependency prevents deletion.',
+ payments:'This simulated payment meets the current payment deletion rules.',
+ hikers:'No rental or stock adjustment history covered by the current eligibility rules is linked to this hiker.',
+ equipment:'No rental item or stock adjustment history is linked to this equipment.'
+};
+form.addEventListener('click',event=>{
+ const trigger=event.target.closest('[data-dz-view]');
+ if(!trigger)return;
+ eligibilityTrigger=trigger;
+ const eligible=trigger.dataset.eligible==='1';
+ const put=(id,value)=>{document.getElementById(id).textContent=value};
+ put('dz-record-label',trigger.dataset.label);
+ put('dz-record-detail',trigger.dataset.detail);
+ put('dz-record-status',eligible?'Eligible':'Protected');
+ document.getElementById('dz-record-status').className=eligible?'dz-eligible':'dz-protected';
+ put('dz-reason-title',eligible?'Why this record is eligible':'Why this record is protected');
+ put('dz-record-reason',eligible?(eligibleReasons[scope]||'This record meets the current deletion eligibility rules.'):trigger.dataset.reason);
+ put('dz-record-note',eligible?'You may select this record for deletion. Dependencies will be checked again during review and final confirmation.':'This record cannot be selected for deletion under the current policy.');
+ eligibilityDialog.dataset.protected=eligible?'0':'1';
+ eligibilityDialog.showModal();
+});
+eligibilityDialog.querySelectorAll('[data-dz-close]').forEach(control=>control.addEventListener('click',()=>eligibilityDialog.close()));
+eligibilityDialog.addEventListener('close',()=>eligibilityTrigger?.focus());
 const dialog=document.getElementById('danger-confirm');
 if(dialog){
  dialog.querySelector('form').addEventListener('submit',()=>{try{sessionStorage.removeItem(key)}catch(e){}});
