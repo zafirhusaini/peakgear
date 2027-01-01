@@ -27,7 +27,7 @@ $cards = [
 <form class="filters admin-unified-filters" data-manual-filters method="get" action="/management/collections">
     <input type="hidden" name="tab" value="<?=esc($filters['tab'])?>">
     <label>Search<input class="form-control" name="q" maxlength="150" value="<?=esc($filters['q'])?>" placeholder="Booking reference or customer"></label>
-    <details class="collection-date-advanced"><summary>Advanced search</summary><div class="d-flex flex-wrap gap-3 mt-2"><label>Scheduled collection<input class="form-control" type="date" name="date" value="<?=esc($filters['date'])?>"></label>
+    <details class="collection-date-advanced"><summary>Advanced search</summary><div class="admin-date-pair"><label>Scheduled collection<input class="form-control" type="date" name="date" value="<?=esc($filters['date'])?>"></label>
     <label>Return due<input class="form-control" type="date" name="due" value="<?=esc($filters['due'])?>"></label>
     </div></details>
     <label>Status<select class="form-select" name="status">
@@ -118,4 +118,10 @@ $cards = [
 .operations-page form.admin-unified-filters.filters>details[open]>summary::after{transform:rotate(225deg)}
 .operations-page form.admin-unified-filters.filters>details>p:empty{display:none}
 @media(max-width:600px){.operations-page form.admin-unified-filters.filters>label{flex-basis:100%}}
+</style>
+<style>
+.operations-page form.admin-unified-filters .admin-date-pair{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:none;margin-top:12px;align-items:end}
+.operations-page form.admin-unified-filters .admin-date-pair>label{display:grid;gap:6px;width:100%;min-width:0;max-width:none;margin:0}
+.operations-page form.admin-unified-filters .admin-date-pair input{width:100%;min-width:0;margin:0;box-sizing:border-box}
+@media(max-width:600px){.operations-page form.admin-unified-filters .admin-date-pair{grid-template-columns:minmax(0,1fr)}}
 </style>

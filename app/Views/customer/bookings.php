@@ -18,7 +18,7 @@
 <?php foreach (['confirmed'=>'Confirmed (including missed)', 'picked_up'=>'Collected (including overdue)'] as $s=>$label): ?>
 <?php if (queryValue('status')===$s): ?><option value="<?=$s?>" selected><?=esc($label)?></option><?php endif ?>
 <?php endforeach ?></select></label>
-<?php if ($admin): ?><details class="rental-more" <?= (queryValue('from') || queryValue('until') || queryValue('missed') || queryValue('overdue') || queryValue('due_today')) ? 'open' : '' ?>><summary>Advanced search</summary><div class="rental-more-grid"><div class="rental-date-group"><span class="rental-filter-caption">Pickup date range</span><div class="rental-date-fields"><?php foreach (['from','until'] as $d): ?><label>Pickup <?=$d==='from'?'from':'until'?><input type="date" class="form-control" name="<?=$d?>" value="<?=esc(queryValue($d))?>"></label><?php endforeach; ?></div></div><?php endif ?>
+<?php if ($admin): ?><details class="rental-more" <?= (queryValue('from') || queryValue('until') || queryValue('missed') || queryValue('overdue') || queryValue('due_today')) ? 'open' : '' ?>><summary>Advanced search</summary><div class="rental-more-grid"><div class="rental-date-group"><span class="rental-filter-caption">Pickup date range</span><div class="rental-date-fields admin-date-pair"><?php foreach (['from','until'] as $d): ?><label>Pickup <?=$d==='from'?'from':'until'?><input type="date" class="form-control" name="<?=$d?>" value="<?=esc(queryValue($d))?>"></label><?php endforeach; ?></div></div><?php endif ?>
 <?php if ($admin): ?>
 
 <?php if (queryValue('due_today')==='1'): ?><input type="hidden" name="due_today" value="1"><b>Due today</b><?php endif ?>
@@ -67,4 +67,11 @@
 .operations-page form.admin-unified-filters.filters>details[open]>summary::after{transform:rotate(225deg)}
 .operations-page form.admin-unified-filters.filters>details>p:empty{display:none}
 @media(max-width:600px){.operations-page form.admin-unified-filters.filters>label{flex-basis:100%}}
+</style><?php endif ?>
+<?php if ($admin): ?>
+<style>
+.operations-page form.admin-unified-filters .admin-date-pair{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:none;margin-top:12px;align-items:end}
+.operations-page form.admin-unified-filters .admin-date-pair>label{display:grid;gap:6px;width:100%;min-width:0;max-width:none;margin:0}
+.operations-page form.admin-unified-filters .admin-date-pair input{width:100%;min-width:0;margin:0;box-sizing:border-box}
+@media(max-width:600px){.operations-page form.admin-unified-filters .admin-date-pair{grid-template-columns:minmax(0,1fr)}}
 </style><?php endif ?>
